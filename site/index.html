@@ -285,7 +285,7 @@ function nowRow(p){
   return h?`<div class="nowrow">${h}</div>`:"";
 }
 function statusCell(g){
-  const L=LIVE[g.eid]; const state=L?L.state:g.state; const det=L?L.detail:g.detail;
+  const L=LIVE[g.eid]; const state=L?L.state:g.state; const det=L?liveDetail(L):g.detail;
   if(state==="in") return `<span class="time">${hm(g.kick)}<span class="st live">● ${esc(det||"진행 중")}</span></span>`;
   if(state==="post") return `<span class="time">${hm(g.kick)}<span class="st">${esc(det||"종료")}</span></span>`;
   return `<span class="time">${hm(g.kick)}<span class="st lu2">${g.pick&&g.pick.lineup?"라인업 확정":""}</span></span>`;
@@ -335,38 +335,68 @@ async function renderList(){
   app.innerHTML=h; startLive();
 }
 // ── 실시간 점수 (ESPN에서 직접, 1분마다)
+// ── 실시간 점수
+// ESPN 정보 한 경기를 LIVE에 넣기 (경기 시간은 받아온 순간부터 화면에서 계속 흘러가게)
+function putLive(e){
+  const cp=e.competitions[0],st=cp.status,t=st.type;const H=cp.competitors.find(x=>x.homeAway==="home"),A=cp.competitors.find(x=>x.homeAway==="away");
+  LIVE[e.id]={state:t.state,name:t.name,short:t.shortDetail,disp:st.displayClock,clk:st.clock,per:st.period,at:Date.now(),score:{h:+H.score,a:+A.score}};
+  LIVE[e.id].detail=liveDetail(LIVE[e.id]);
+  return t.state==="in";
+}
+function liveDetail(L){
+  if(!L) return "";
+  if(L.state!=="in") return L.short||"";
+  if(/HALFTIME/.test(L.name||"")) return "하프타임";
+  if(/END_PERIOD|END_OF_REGULATION/.test(L.name||"")) return "휴식";
+  const disp=L.disp||L.short||"";
+  if(/\+/.test(disp)||L.clk==null||!L.per) return disp;          // 추가시간은 그대로
+  const cap=[0,45,90,105,120][L.per]||999;
+  const m=Math.min(cap,Math.ceil((L.clk+(Date.now()-L.at)/1000)/60));
+  return m+"'";
+}
+let lastOk=0, lastFull=0;
+function liveBadge(any){
+  const el=document.getElementById("live"); if(!el) return;
+  const t=lastOk?new Date(lastOk).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}):"";
+  el.innerHTML=any?`<span class="dot"></span>실시간 ${t}`:(lastOk&&Date.now()-lastOk>90e3?`<span style="color:var(--red)">점수 갱신 안 됨</span>`:"");
+}
+async function fetchOne(comp,eid){const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${comp}/scoreboard/${eid}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);return putLive(await r.json())}
 async function pollGame(){
   if(!G) return;
-  try{const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${G.comp}/scoreboard/${G.eid}`);const e=await r.json();
-    const cp=e.competitions[0],t=cp.status.type;const H=cp.competitors.find(x=>x.homeAway==="home"),A=cp.competitors.find(x=>x.homeAway==="away");
-    LIVE[e.id]={state:t.state,detail:t.state==="in"?(cp.status.displayClock||t.shortDetail):t.shortDetail,score:{h:+H.score,a:+A.score}};
-    updateGameScore();
-  }catch(e){}
+  try{const any=await fetchOne(G.comp,G.eid);lastOk=Date.now();liveBadge(any);updateGameScore()}catch(e){liveBadge(false)}
 }
-let lastFull=0;
+let polling=false;
 async function pollLive(){
-  if(!cur) return;
+  if(!cur||polling) return; polling=true;
+  try{
   const r0=route();
   if(r0.v==="game"&&G){const k=Date.parse(G.kick);if(Date.now()>k-20*60e3&&Date.now()<k+4*3600e3) await pollGame(); return;}
-  // 목록: 지금 진행 중이거나 곧 시작하는 경기가 있는 대회만, 15초마다 (없으면 1분마다)
   const D=DAY[cur]; const now=Date.now();
-  const hot=D?[...new Set(D.games.filter(g=>{const k=Date.parse(g.kick);const L=LIVE[g.eid];return (L?L.state==="in":false)||(now>k-20*60e3&&now<k+3*3600e3&&!(L&&L.state==="post"))}).map(g=>g.comp))]:null;
-  if(hot&&!hot.length&&now-lastFull<60e3) return;
-  lastFull=now;
-  const d=new Date(cur+"T00:00:00Z"); const a=new Date(d.getTime()-86400e3);
-  const f=x=>x.toISOString().slice(0,10).replace(/-/g,"");
-  const days=[f(a),f(d)]; let any=false;
-  const list=hot&&hot.length?COMPS.filter(([c])=>hot.includes(c)):COMPS;
-  await Promise.all(list.map(async([c])=>{for(const dd of days){try{
-    const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${c}/scoreboard?dates=${dd}`);const j=await r.json();
-    (j.events||[]).forEach(e=>{const cp=e.competitions[0],t=cp.status.type;const H=cp.competitors.find(x=>x.homeAway==="home"),A=cp.competitors.find(x=>x.homeAway==="away");
-      LIVE[e.id]={state:t.state,detail:t.state==="in"?(cp.status.displayClock||t.shortDetail):t.shortDetail,score:{h:+H.score,a:+A.score}};if(t.state==="in")any=true});
-  }catch(e){}}}));
-  document.getElementById("live").innerHTML=any?`<span class="dot"></span>실시간`:"";
+  // 진행 중이거나 곧 시작하는 경기
+  const hotG=D?D.games.filter(g=>{const k=Date.parse(g.kick);const L=LIVE[g.eid];return (L?L.state==="in":false)||(now>k-20*60e3&&now<k+3*3600e3&&!(L&&L.state==="post"))}):[];
+  let any=false, ok=0;
+  if(D&&hotG.length&&hotG.length<=12){
+    // 경기 수가 적으면 경기별로 가볍게(경기당 12KB)
+    await Promise.all(hotG.map(async g=>{try{if(await fetchOne(g.comp,g.eid))any=true;ok++}catch(e){}}));
+  }else{
+    if(D&&!hotG.length&&now-lastFull<60e3) return;
+    lastFull=now;
+    const hot=[...new Set(hotG.map(g=>g.comp))];
+    const d=new Date(cur+"T00:00:00Z"); const a=new Date(d.getTime()-86400e3);
+    const f=x=>x.toISOString().slice(0,10).replace(/-/g,"");
+    const list=hot.length?COMPS.filter(([c])=>hot.includes(c)):COMPS;
+    await Promise.all(list.map(async([c])=>{for(const dd of [f(a),f(d)]){try{
+      const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${c}/scoreboard?dates=${dd}`,{cache:"no-store"});const j=await r.json();ok++;
+      (j.events||[]).forEach(e=>{if(putLive(e))any=true});
+    }catch(e){}}}));
+  }
+  if(ok)lastOk=Date.now();
+  liveBadge(any);
   const r=route(); if(r.v==="list") renderListQuick(); else if(r.v==="game") updateGameScore(); else if(r.v==="picks") renderPicks();
+  }finally{polling=false}
 }
 function renderListQuick(){document.querySelectorAll(".gc").forEach(()=>{});renderList()}
-function startLive(){if(liveTimer)return;pollLive();liveTimer=setInterval(()=>{if(document.visibilityState==="visible")pollLive()},15e3)}
+function startLive(){if(liveTimer)return;pollLive();liveTimer=setInterval(()=>{if(document.visibilityState==="visible")pollLive()},15e3);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pollLive()})}
 // ── 경기 상세
 let G=null, tab="all";
 function teamName(s){return s==="h"?G.h.ko:G.a.ko}
@@ -378,7 +408,7 @@ async function renderGame(eid){
   let h=`<div><button class="back" onclick="history.length>1?history.back():location.hash='#/'">‹ 목록</button></div>`;
   h+=`<div class="card pad"><div class="small" style="text-align:center">${esc(G.compKo)} · ${(()=>{const d=kst(G.kick);return (d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+DOW[d.getUTCDay()]+") "+hm(G.kick)})()}${G.venue?" · "+esc(G.venue):""}</div>
    <div class="mh" style="margin-top:8px"><div>${img(G.h)}<div class="nm">${esc(G.h.ko)}</div><div class="small">홈</div></div>
-   <div id="gscore">${L&&L.state!=="pre"?`<div class="big n">${L.score.h} : ${L.score.a}</div><div class="small">${esc(L.detail)}</div>`:`<div class="small">예상 득점</div><div class="big n">${an.lam.h} : ${an.lam.a}</div>`}</div>
+   <div id="gscore">${L&&L.state!=="pre"?`<div class="big n">${L.score.h} : ${L.score.a}</div><div class="small">${esc(liveDetail(L))}</div>`:`<div class="small">예상 득점</div><div class="big n">${an.lam.h} : ${an.lam.a}</div>`}</div>
    <div>${img(G.a)}<div class="nm">${esc(G.a.ko)}</div><div class="small">원정</div></div></div>
    </div>`;
   // 픽: 첫 픽(고정)이 메인, 지금 판단은 달라졌을 때 따로
@@ -424,7 +454,7 @@ async function renderGame(eid){
    <div class="note" style="margin-top:8px">기본 전력(최근 3시즌 득실 레이팅) 예상 득점 ${an.base?an.base.h+" : "+an.base.a:"–"} → 다섯 갈래 보정 배수 홈 ×${an.mult.h} / 원정 ×${an.mult.a} → ${an.lam.h} : ${an.lam.a}. 분석 갱신 ${esc(G.updated)}</div></div>`;
   app.innerHTML=h; startLive();
 }
-function updateGameScore(){if(!G)return;const L=LIVE[G.eid];if(L&&L.state!=="pre"){const e=document.getElementById("gscore");if(e)e.innerHTML=`<div class="big n" style="${L.state==="in"?"color:var(--red)":""}">${L.score.h} : ${L.score.a}</div><div class="small">${esc(L.detail)}</div>`}}
+function updateGameScore(){if(!G)return;const L=LIVE[G.eid];if(L&&L.state!=="pre"){const e=document.getElementById("gscore");if(e)e.innerHTML=`<div class="big n" style="${L.state==="in"?"color:var(--red)":""}">${L.score.h} : ${L.score.a}</div><div class="small">${esc(liveDetail(L))}</div>`}}
 function secH2H(an){
   const x=an.h2h; let h=`<div class="card pad"><h2>상성</h2>`;
   if(x.n){h+=`<dl class="kv"><dt>최근 10년</dt><dd><b>${esc(G.h.ko)}</b> 기준 ${recStr(x.rec)} · ${x.n}경기 · 경기당 ${((x.rec.gf+x.rec.ga)/x.n).toFixed(1)}골 · 2.5골 이상 ${x.rec.o25}회 · 양팀 득점 ${x.rec.btts}회</dd>
