@@ -135,7 +135,7 @@ async function tick(env) {
         if (st[eid] && st[eid].done) return;
         let e;
         try {
-          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${g.comp}/scoreboard/${eid}`, { cf: { cacheTtl: 0 } });
+          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${g.comp}/scoreboard/${eid}?_=${Math.floor(Date.now() / 1000)}`, { cf: { cacheTtl: 0 } });
           if (!r.ok) return;
           e = await r.json();
         } catch (x) { return; }
@@ -145,7 +145,7 @@ async function tick(env) {
         const hs = +H.score || 0, as = +A.score || 0, state = c.status.type.state, nm = c.status.type.name || "";
         const prev = st[eid];
         const url = `${SITE}#/g/${eid}`;
-        if (!prev) { st[eid] = { hs, as, state, nm, sent: [] }; stDirty = true; return; }
+        if (!prev) { st[eid] = { hs, as, state, nm, sent: [], ev: nm === "STATUS_HALFTIME" || nm === "STATUS_SECOND_HALF" ? { ht: 1 } : {} }; stDirty = true; return; }
         const tot = k => String(k).split("-").reduce((x, y) => x + (+y || 0), 0);
         let sent = prev.sent || [];
         if (hs !== prev.hs || as !== prev.as) {
@@ -178,12 +178,13 @@ async function tick(env) {
         if (state === "post" && prev.state !== "post") {
           msgs.push({ eid, title: "🏁 경기 종료", body: `${g.h} ${hs} : ${as} ${g.a}`, tag: `${eid}-ft`, url });
         }
-        if (prev.nm && nm !== prev.nm) {
-          if (nm === "STATUS_HALFTIME") msgs.push({ eid, title: "⏸ 전반 종료", body: `${g.h} ${hs} : ${as} ${g.a}`, tag: `${eid}-ht`, url });
-          else if (nm === "STATUS_SECOND_HALF" && prev.nm === "STATUS_HALFTIME") msgs.push({ eid, title: "▶ 후반 시작", body: `${g.h} ${hs} : ${as} ${g.a}`, tag: `${eid}-2h`, url });
-        }
-        if (hs !== prev.hs || as !== prev.as || state !== prev.state || nm !== prev.nm || prev.pd) {
-          st[eid] = { hs, as, state, nm, sent, done: state === "post" }; stDirty = true;
+        // 전반 종료·후반 시작은 경기당 딱 한 번만 (자료가 잠깐 이전 상태로 돌아와도 다시 안 보냄)
+        const ev = { ...(prev.ev || {}) };
+        if (nm === "STATUS_HALFTIME" && !ev.ht) { msgs.push({ eid, title: "⏸ 전반 종료", body: `${g.h} ${hs} : ${as} ${g.a}`, tag: `${eid}-ht`, url }); ev.ht = 1; }
+        else if (nm === "STATUS_SECOND_HALF" && !ev.h2 && ev.ht) { msgs.push({ eid, title: "▶ 후반 시작", body: `${g.h} ${hs} : ${as} ${g.a}`, tag: `${eid}-2h`, url }); ev.h2 = 1; }
+        const evChg = JSON.stringify(ev) !== JSON.stringify(prev.ev || {});
+        if (hs !== prev.hs || as !== prev.as || state !== prev.state || nm !== prev.nm || evChg || prev.pd) {
+          st[eid] = { hs, as, state, nm, sent, ev, done: state === "post" }; stDirty = true;
         }
       }));
       if (stDirty) {
