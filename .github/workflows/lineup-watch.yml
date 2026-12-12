@@ -1,0 +1,46 @@
+name: 라인업 확인 (킥오프 60분 전부터)
+
+# 5분마다 아주 가볍게 확인: 킥오프 60분 안쪽이고 아직 라인업이 안 나온 경기가 있을 때만
+# 데이터 갱신(update.yml)을 한 번 더 돌린다. 라인업이 나오거나 픽이 고정되면 그 경기는 더 안 본다.
+on:
+  schedule:
+    - cron: "*/5 9-23 * * *"      # 한국 18시~다음날 08시 55분 (유럽 경기 시간)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: model/picks.json
+          sparse-checkout-cone-mode: false
+      - id: chk
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, datetime as dt
+          now = dt.datetime.now(dt.timezone.utc)
+          P = json.load(open("model/picks.json"))
+          n = 0
+          for p in P.values():
+              if p.get("locked") or p.get("lineup") or not p.get("date"):
+                  continue
+              k = dt.datetime.fromisoformat(p["date"].replace("Z", "+00:00"))
+              m = (k - now).total_seconds() / 60
+              if 0 < m <= 62:
+                  n += 1
+          print("n=%d" % n)
+          print("go=%s" % ("true" if n else "false"))
+          PY
+      - name: 라인업 기다리는 경기가 있으면 데이터 갱신
+        if: steps.chk.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "라인업 기다리는 경기 ${{ steps.chk.outputs.n }}개 → 데이터 갱신 실행"
+          gh workflow run update.yml -R "${{ github.repository }}"
