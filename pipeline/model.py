@@ -1,0 +1,955 @@
+"""경기 전 분석 모델.
+
+기본 전력: 최근 3시즌(시간 가중) 득실 포아송 레이팅 → 두 팀 기대 득점.
+그 위에 다섯 갈래를 '엮어서' 보정한다. 하나만 보고 결론 내지 않고, 각 갈래가 어느 쪽을 미는지와
+서로 상쇄·증폭되는 관계(예: 연패 중 결장했던 주전 복귀, 피로 + 원정)를 함께 본다.
+  1 상성   : 최근 10년 맞대결(홈·원정·득점·무승부), 장기 역사 기록(2010~), 스타일 상성
+  2 흐름   : 최근 경기 결과·득점 흐름, 연승·연패와 그 기간의 결장자
+  3 일정   : 휴식일, 직전·다음 경기(컵 포함), 원정 연속, 로테이션 가능성
+  4 홈·원정: 홈/원정 성적과 레이팅 대비 차이
+  5 라인업 : 확정 라인업 또는 예상 라인업, 결장자(FotMob·FPL·명단 추정), 득점 비중
+"""
+import os, sys, math, json, glob, datetime as dt
+from collections import defaultdict
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import CACHE, MODEL, MAIN, COMP_KO, ALL_COMP_KO, load, parse_utc, now_kst, KST
+
+SUM = os.path.join(CACHE, "sum")
+UTC = dt.timezone.utc
+EUROPE = {"uefa.champions", "uefa.europa", "uefa.europa.conf"}
+RATE_COMPS = set(MAIN) | {"uefa.europa.conf"}
+KO = load(os.path.join(MODEL, "names_ko.json"), {}) or {}
+
+
+def tko(t):
+    return KO.get(str(t["id"])) or KO.get("name:" + (t.get("name") or "")) or t.get("short") or t.get("name")
+
+
+def summ(mid):
+    return load(os.path.join(SUM, str(mid) + ".json"))
+
+
+def season_start(d):
+    y = d.year if d.month >= 7 else d.year - 1
+    return dt.datetime(y, 7, 1, tzinfo=UTC)
+
+
+# ───────────────────────── 레이팅 ─────────────────────────
+def fit_ratings(ms, now, years=3.0, half_life=240.0):
+    lo = now - dt.timedelta(days=365 * years)
+    rows = [m for m in ms if m["done"] and m["comp"] in RATE_COMPS and m.get("hs") is not None
+            and lo <= parse_utc(m["date"]) <= now]
+    teams = sorted({m[s]["id"] for m in rows for s in "ha"})
+    ix = {t: i for i, t in enumerate(teams)}
+    comps = sorted({m["comp"] for m in rows})
+    cx = {c: i for i, c in enumerate(comps)}
+    n = len(rows)
+    H = np.array([ix[m["h"]["id"]] for m in rows]); A = np.array([ix[m["a"]["id"]] for m in rows])
+    C = np.array([cx[m["comp"]] for m in rows])
+    gh = np.array([m["hs"] for m in rows], float); ga = np.array([m["as"] for m in rows], float)
+    age = np.array([(now - parse_utc(m["date"])).days for m in rows], float)
+    w = 0.5 ** (age / half_life)
+    neu = np.array([0.0 if m.get("neutral") else 1.0 for m in rows])
+    # 팀의 주 리그(가장 최근 경기 기준) — 레이팅 사전값을 리그 평균으로
+    league_of = {}
+    for m in sorted(rows, key=lambda m: m["date"]):
+        if m["comp"] not in EUROPE:
+            league_of[m["h"]["id"]] = m["comp"]; league_of[m["a"]["id"]] = m["comp"]
+    cnt = np.bincount(H, minlength=len(teams)) + np.bincount(A, minlength=len(teams))
+    recent = now - dt.timedelta(days=200)
+    rcnt = defaultdict(int)
+    for m in rows:
+        if parse_utc(m["date"]) >= recent:
+            rcnt[m["h"]["id"]] += 1; rcnt[m["a"]["id"]] += 1
+    att = np.zeros(len(teams)); de = np.zeros(len(teams)); hadv = np.full(len(comps), 0.25); mu = 0.25
+    lam = 3.0   # 사전분포(리그 평균) 세기 ≈ 2~3경기 분량
+    lg = np.array([league_of.get(t, "x") for t in teams])
+    newbie = np.array([1.0 if cnt[i] < 12 else 0.0 for i in range(len(teams))])
+    lr = 0.6
+    for it in range(400):
+        lh = np.exp(mu + hadv[C] * neu + att[H] - de[A]); la = np.exp(mu + att[A] - de[H])
+        rh = w * (gh - lh); ra = w * (ga - la)
+        # 리그 평균으로 당기는 사전값 (승격팀처럼 표본이 적으면 리그 평균보다 약하게)
+        pa = np.zeros(len(teams)); pd = np.zeros(len(teams))
+        for L in set(lg):
+            sel = lg == L
+            pa[sel] = att[sel].mean(); pd[sel] = de[sel].mean()
+        pa -= 0.12 * newbie; pd -= 0.12 * newbie
+        g_att = np.bincount(H, rh, len(teams)) + np.bincount(A, ra, len(teams)) - lam * (att - pa)
+        g_de = -np.bincount(A, rh, len(teams)) - np.bincount(H, ra, len(teams)) - lam * (de - pd)
+        hes_a = np.bincount(H, w * lh, len(teams)) + np.bincount(A, w * la, len(teams)) + lam
+        hes_d = np.bincount(A, w * lh, len(teams)) + np.bincount(H, w * la, len(teams)) + lam
+        att += lr * g_att / hes_a; de += lr * g_de / hes_d
+        att -= att.mean(); de -= de.mean()
+        g_mu = (rh.sum() + ra.sum()) / (w * (lh + la)).sum()
+        mu += lr * g_mu
+        g_h = np.bincount(C, rh * neu, len(comps)) / np.maximum(np.bincount(C, w * lh * neu, len(comps)), 1e-9)
+        hadv += lr * 0.5 * g_h
+    R = {"mu": float(mu), "hadv": {c: float(hadv[cx[c]]) for c in comps},
+         "att": {t: float(att[ix[t]]) for t in teams}, "def": {t: float(de[ix[t]]) for t in teams},
+         "n": {t: int(cnt[ix[t]]) for t in teams}, "league": league_of}
+    return R
+
+
+def exp_goals(R, h, a, comp, neutral=False):
+    ah, dh = R["att"].get(h, -0.15), R["def"].get(h, -0.15)
+    aa, da = R["att"].get(a, -0.15), R["def"].get(a, -0.15)
+    hv = 0.0 if neutral else R["hadv"].get(comp, 0.22)
+    return math.exp(R["mu"] + hv + ah - da), math.exp(R["mu"] + aa - dh)
+
+
+# ───────────────────────── 확률 ─────────────────────────
+def pois(l, k):
+    return math.exp(-l) * l ** k / math.factorial(k)
+
+
+def score_matrix(lh, la, rho=-0.06, draw_boost=0.0, N=11):
+    M = np.array([[pois(lh, i) * pois(la, j) for j in range(N)] for i in range(N)])
+    # Dixon-Coles 저득점 보정
+    M[0, 0] *= 1 - lh * la * rho; M[0, 1] *= 1 + lh * rho; M[1, 0] *= 1 + la * rho; M[1, 1] *= 1 - rho
+    if draw_boost:
+        for i in range(N):
+            M[i, i] *= 1 + draw_boost
+    return M / M.sum()
+
+
+def probs(M):
+    N = M.shape[0]
+    ph = float(np.tril(M, -1).sum()); pa = float(np.triu(M, 1).sum()); pd = float(np.trace(M))
+    return ph, pd, pa
+
+
+def p_over(M, line):
+    N = M.shape[0]; tot = np.add.outer(np.arange(N), np.arange(N))
+    win = float(M[tot > line].sum()); push = float(M[tot == line].sum()) if float(line).is_integer() else 0.0
+    return win, push
+
+
+def ah_result_prob(M, line):
+    """홈 기준 핸디(line=홈에 더하는 값, 예 -0.5). 쿼터 라인은 반반으로 쪼갬. (승, 반승, 적특, 반패, 패) 기대값을
+    '이길 확률' 하나로 환산: 승=1, 적특=0.5."""
+    def single(l):
+        N = M.shape[0]; d = np.subtract.outer(np.arange(N), np.arange(N)) + l
+        return float(M[d > 1e-9].sum()), float(M[np.abs(d) <= 1e-9].sum())
+    frac = abs(line * 4) % 2
+    if frac == 1:  # 쿼터 라인
+        a, b = line - 0.25, line + 0.25
+        w1, p1 = single(a); w2, p2 = single(b)
+        return (w1 + w2) / 2, (p1 + p2) / 2
+    return single(line)
+
+
+def am_to_p(x):
+    if x in (None, 0):
+        return None
+    x = float(x)
+    return 100 / (x + 100) if x > 0 else -x / (-x + 100)
+
+
+# ───────────────────────── 팀 일정·흐름 ─────────────────────────
+class Book:
+    def __init__(self, ms):
+        self.ms = ms
+        self.by_team = defaultdict(list)
+        self.by_pair = defaultdict(list)
+        for m in ms:
+            for s in "ha":
+                self.by_team[m[s]["id"]].append(m)
+            self.by_pair[frozenset((m["h"]["id"], m["a"]["id"]))].append(m)
+
+    def before(self, tid, t, done=True):
+        return [m for m in self.by_team[tid] if parse_utc(m["date"]) < t and (m["done"] or not done)
+                and m.get("hs") is not None]
+
+    def after(self, tid, t):
+        return [m for m in self.by_team[tid] if parse_utc(m["date"]) > t + dt.timedelta(hours=2)]
+
+
+def res_of(m, tid):
+    me, op = ("h", "a") if m["h"]["id"] == tid else ("a", "h")
+    gf, ga = m[me + "s"], m[op + "s"]
+    if gf is None or ga is None:
+        return None
+    r = "W" if gf > ga else ("L" if gf < ga else "D")
+    return {"r": r, "gf": gf, "ga": ga, "home": me == "h", "opp": m[op], "comp": m["comp"],
+            "date": m["date"], "id": m["id"]}
+
+
+def streaks(rs):
+    """rs: 최근→과거 순. 현재 이어지는 연승/연패/무패/무승/득점/무실점."""
+    out = {}
+    def run(pred):
+        n = 0
+        for r in rs:
+            if pred(r):
+                n += 1
+            else:
+                break
+        return n
+    out["W"] = run(lambda r: r["r"] == "W"); out["L"] = run(lambda r: r["r"] == "L")
+    out["D"] = run(lambda r: r["r"] == "D")
+    out["unbeaten"] = run(lambda r: r["r"] != "L"); out["winless"] = run(lambda r: r["r"] != "W")
+    out["scored"] = run(lambda r: r["gf"] > 0); out["blank"] = run(lambda r: r["gf"] == 0)
+    out["cs"] = run(lambda r: r["ga"] == 0)
+    return out
+
+
+def wdl(rs):
+    w = sum(r["r"] == "W" for r in rs); d = sum(r["r"] == "D" for r in rs); l = sum(r["r"] == "L" for r in rs)
+    gf = sum(r["gf"] for r in rs); ga = sum(r["ga"] for r in rs)
+    n = len(rs)
+    return {"n": n, "w": w, "d": d, "l": l, "gf": gf, "ga": ga,
+            "o25": sum(r["gf"] + r["ga"] > 2.5 for r in rs), "btts": sum(r["gf"] > 0 and r["ga"] > 0 for r in rs)}
+
+
+# ───────────────────────── 선수·라인업 ─────────────────────────
+def pos_group(p):
+    p = (p or "").upper()
+    if p in ("G", "GK"):
+        return "GK"
+    if p in ("D", "CB", "LB", "RB", "LWB", "RWB", "SW") or p.startswith("CD") or p.endswith("B"):
+        return "DEF"
+    if p in ("F", "ST", "CF", "LW", "RW", "LF", "RF", "SS") or p.startswith("CF") or p.startswith("F"):
+        return "FWD"
+    return "MID"
+
+
+def team_players(book, tid, t, n_recent=8):
+    """이번 시즌 라인업 기록으로 선수별 선발 비중·출전시간·득점 기여, 최근 경기 명단."""
+    ss = season_start(t)
+    games = [m for m in book.before(tid, t) if m["comp"] in MAIN and parse_utc(m["date"]) >= ss]
+    games = sorted(games, key=lambda m: m["date"], reverse=True)
+    P = {}
+    lineups = []   # 최근→과거: (경기, 선발 id 집합, 명단 id 집합)
+    team_goals = 0
+    for gi, m in enumerate(games):
+        s = summ(m["id"])
+        if not s or tid not in s.get("rost", {}):
+            continue
+        ro = s["rost"][tid]["p"]
+        starters = {p[0] for p in ro if p[3]}
+        squad = {p[0] for p in ro}
+        lineups.append((m, starters, squad, s["rost"][tid].get("f")))
+        rec = len(lineups) <= n_recent
+        for pid, name, pos, st, mins in ro:
+            q = P.setdefault(pid, {"id": pid, "name": name, "pos": pos_group(pos), "st": 0, "st_r": 0, "mins": 0,
+                                    "apps": 0, "g": 0, "a": 0, "last": None})
+            if pos and pos_group(pos) != "MID":
+                q["pos"] = pos_group(pos)
+            q["st"] += st; q["mins"] += mins; q["apps"] += 1 if mins else 0
+            if rec:
+                q["st_r"] += st
+            if q["last"] is None:
+                q["last"] = m["date"]
+        for e in s.get("ev", []):
+            typ, minute, etid = e[0], e[1], e[2]
+            if "goal" in typ and "own" not in typ and etid == tid:
+                team_goals += 1
+                if len(e) > 3 and e[3] in P:
+                    P[e[3]]["g"] += 1
+                if len(e) > 4 and e[4] in P:
+                    P[e[4]]["a"] += 1
+            elif "own" in typ and etid != tid:
+                team_goals += 1
+    nl = len(lineups); nr = min(nl, n_recent)
+    for q in P.values():
+        q["share"] = q["st"] / nl if nl else 0
+        q["share_r"] = q["st_r"] / nr if nr else 0
+        q["gshare"] = (q["g"] + 0.6 * q["a"]) / max(team_goals, 1)
+    return P, lineups, team_goals
+
+
+POSW_ATT = {"FWD": 1.0, "MID": 0.7, "DEF": 0.25, "GK": 0.0}
+POSW_DEF = {"GK": 1.4, "DEF": 1.0, "MID": 0.5, "FWD": 0.1}
+
+
+def imp_att(q):
+    return 0.25 * q["gshare"] + 0.05 * q["share_r"] * POSW_ATT[q["pos"]]
+
+
+def imp_def(q):
+    return 0.05 * q["share_r"] * POSW_DEF[q["pos"]]
+
+
+def name_match(a, b):
+    import difflib, unicodedata, re
+    def n(s):
+        s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
+        return re.sub(r"[^a-z ]+", "", s).strip()
+    a, b = n(a), n(b)
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    la, lb = a.split()[-1], b.split()[-1]
+    if la == lb and (a[0] == b[0] or len(a.split()) == 1 or len(b.split()) == 1):
+        return True
+    return difflib.SequenceMatcher(None, a, b).ratio() > 0.86
+
+
+def find_player(P, name):
+    for q in P.values():
+        if name_match(q["name"], name):
+            return q
+    return None
+
+
+WHY_KO = {"injury": "부상", "suspension": "징계", "suspended": "징계", "doubtful": "출전 불투명", "unavailable": "결장",
+          "international": "대표팀 차출", "illness": "질병", "unknown": "결장", "red": "퇴장 징계"}
+
+
+def absences_for(tid, P, lineups, absent_src, kick):
+    """결장자 목록: 외부 소스(FotMob·FPL) + 최근 명단 제외 추정 + 직전 경기 퇴장."""
+    out = []
+    src = (absent_src or {}).get(tid) or {}
+    for x in src.get("list", []):
+        q = find_player(P, x["name"]) or (find_player(P, x["short"]) if x.get("short") else None)
+        why = WHY_KO.get((x.get("why") or "").lower(), x.get("why") or "결장")
+        ch = x.get("chance")
+        if ch is not None and ch >= 75:
+            continue   # 출전 가능성 높음
+        out.append({"id": q["id"] if q else None, "name": q["name"] if q else x["name"], "why": why,
+                    "chance": ch, "back": x.get("back"), "news": x.get("news"), "src": x.get("src"),
+                    "q": q})
+    have = {o["id"] for o in out if o["id"]}
+    ext_ok = bool(src.get("src")) and any(s_ == "FotMob" for s_ in src.get("src", []))
+    if lineups:
+        m0, st0, sq0, _ = lineups[0]
+        days = (kick - parse_utc(m0["date"])).days
+        if days <= 12 and not ext_ok:
+            for q in P.values():
+                if q["id"] in have:
+                    continue
+                if q["share_r"] >= 0.5 and q["id"] not in sq0 and q["last"] and q["last"] < m0["date"]:
+                    out.append({"id": q["id"], "name": q["name"], "why": "직전 경기 명단 제외(부상·결장 추정)",
+                                "src": "ESPN 명단", "q": q, "guess": True})
+                    have.add(q["id"])
+        s0 = summ(m0["id"])
+        if s0:
+            for e in s0.get("ev", []):
+                if ("red" in e[0]) and e[2] == tid and len(e) > 3:
+                    q = P.get(e[3])
+                    if q and q["id"] not in have:
+                        out.append({"id": q["id"], "name": q["name"], "why": "직전 경기 퇴장(징계 가능성)",
+                                    "src": "ESPN", "q": q, "guess": True})
+                        have.add(q["id"])
+    return out
+
+
+def regular_xi(P):
+    qs = sorted(P.values(), key=lambda q: (q["share_r"], q["share"], q["mins"]), reverse=True)
+    xi, gk = [], 0
+    for q in qs:
+        if q["pos"] == "GK":
+            if gk:
+                continue
+            gk = 1
+        xi.append(q)
+        if len(xi) == 11:
+            break
+    return xi
+
+
+def predicted_xi(P, absent_ids, ext_pred):
+    if ext_pred:
+        xi = [find_player(P, n) for n in ext_pred]
+        xi = [q for q in xi if q]
+        if len(xi) >= 9:
+            return xi, "FotMob 예상"
+    qs = sorted((q for q in P.values() if q["id"] not in absent_ids),
+                key=lambda q: (q["share_r"], q["share"], q["mins"]), reverse=True)
+    xi, gk = [], 0
+    for q in qs:
+        if q["pos"] == "GK":
+            if gk:
+                continue
+            gk = 1
+        xi.append(q)
+        if len(xi) == 11:
+            break
+    return xi, "모델 예상(최근 선발 기준)"
+
+
+# ───────────────────────── 경기 분석 ─────────────────────────
+def fmt_rec(x):
+    return f"{x['w']}승 {x['d']}무 {x['l']}패"
+
+
+def kdate(s):
+    d = parse_utc(s).astimezone(KST)
+    return f"{d.year % 100:02d}.{d.month}.{d.day}"
+
+
+class Factor:
+    """한 갈래의 신호. side: +면 홈 쪽 유리, -면 원정 쪽 유리 / tot: +면 득점 많아지는 쪽."""
+    def __init__(self, grp, text, side=0.0, tot=0.0, draw=0.0, w=1.0):
+        self.grp, self.text, self.side, self.tot, self.draw, self.w = grp, text, side, tot, draw, w
+
+    def js(self):
+        return {"g": self.grp, "t": self.text, "s": round(self.side, 3), "o": round(self.tot, 3), "d": round(self.draw, 3)}
+
+
+def analyze(m, book, R, absent_src, now):
+    kick = parse_utc(m["date"])
+    H, A = m["h"], m["a"]
+    hid, aid = H["id"], A["id"]
+    comp = m["comp"]
+    neutral = bool(m.get("neutral"))
+    base_h, base_a = exp_goals(R, hid, aid, comp, neutral)
+    lh, la = base_h, base_a
+    F = []           # 요인 목록
+    mult = {"h": 1.0, "a": 1.0}
+    draw_boost = 0.0
+    info = {}
+
+    hn, an = tko(H), tko(A)
+
+    # ── 레이팅 기본 정보
+    info["base"] = {"h": round(base_h, 2), "a": round(base_a, 2)}
+    lg = {t: R["league"].get(t) for t in (hid, aid)}
+
+    # ── 5 라인업
+    s_up = summ(m["id"]) or {}
+    lineup = {}
+    for side, tid, T in (("h", hid, H), ("a", aid, A)):
+        P, lineups, tg = team_players(book, tid, kick)
+        ext = (absent_src or {}).get(tid) or {}
+        abs_list = absences_for(tid, P, lineups, absent_src, kick)
+        absent_ids = {x["id"] for x in abs_list if x.get("id")}
+        ro = (s_up.get("rost") or {}).get(tid)
+        confirmed = bool(ro and sum(p[3] for p in ro["p"]) >= 11)
+        reg = regular_xi(P)
+        if confirmed:
+            xi_ids = [p[0] for p in ro["p"] if p[3]]
+            xi = [P.get(pid) or {"id": pid, "name": next(p[1] for p in ro["p"] if p[0] == pid), "pos": pos_group(next(p[2] for p in ro["p"] if p[0] == pid)),
+                                   "share_r": 0, "share": 0, "gshare": 0, "g": 0, "a": 0, "mins": 0} for pid in xi_ids]
+            how = "확정 라인업"
+        else:
+            xi, how = predicted_xi(P, absent_ids, ext.get("pred"))
+        xi_set = {q["id"] for q in xi}
+        missing = [q for q in reg if q["id"] not in xi_set]
+        guessed = {x["id"] for x in abs_list if x.get("guess")}
+        wq = lambda q: 0.5 if (not confirmed and q["id"] in guessed) else 1.0
+        att_loss = sum(imp_att(q) * wq(q) for q in missing)
+        def_loss = sum(imp_def(q) * wq(q) for q in missing)
+        # 결장자 중 주전이 아닌데 득점 비중이 큰 선수(교체 자원 득점원)
+        for x in abs_list:
+            q = x.get("q")
+            if q and q["id"] not in {r["id"] for r in reg} and q["gshare"] >= 0.12:
+                att_loss += 0.25 * q["gshare"] * 0.5
+        att_loss = min(att_loss, 0.30); def_loss = min(def_loss, 0.25)
+        mult[side] *= 1 - att_loss
+        mult["a" if side == "h" else "h"] *= 1 + def_loss
+        nm = hn if side == "h" else an
+        sgn = 1 if side == "h" else -1
+        key_missing = sorted(missing, key=lambda q: imp_att(q) + imp_def(q), reverse=True)
+        if key_missing and (att_loss + def_loss) >= 0.03:
+            names = ", ".join(f"{q['name']}" + (f"({q['g']}골)" if q.get("g") else "") for q in key_missing[:4])
+            why = "확정 라인업에서 빠짐" if confirmed else "결장/제외 예상"
+            F.append(Factor("라인업", f"{nm} 주전 {len(missing)}명 {why}: {names} → 공격 {att_loss*100:.0f}%↓, 수비 {def_loss*100:.0f}% 약화",
+                            side=-sgn * (att_loss + def_loss), tot=-att_loss * 0.6 + def_loss * 0.6, w=1.2))
+        elif reg:
+            F.append(Factor("라인업", f"{nm} 주전 전력 대부분 가동 ({how})", side=sgn * 0.01, w=0.4))
+        lineup[side] = {
+            "how": how, "confirmed": confirmed, "formation": (ro or {}).get("f") if confirmed else (lineups[0][3] if lineups else None),
+            "xi": [{"n": q["name"], "p": q["pos"], "g": q.get("g", 0), "a": q.get("a", 0), "st": round(q.get("share", 0), 2)} for q in xi],
+            "abs": [{"n": x["name"], "w": x["why"], "c": x.get("chance"), "b": x.get("back"), "news": x.get("news"),
+                     "src": x.get("src"), "reg": bool(x.get("q") and x["q"]["id"] in {r["id"] for r in reg}),
+                     "g": (x.get("q") or {}).get("g", 0)} for x in abs_list],
+            "miss": [q["name"] for q in missing], "att_loss": round(att_loss, 3), "def_loss": round(def_loss, 3),
+            "scorers": [{"n": q["name"], "g": q["g"], "a": q["a"]} for q in sorted(P.values(), key=lambda q: (q["g"], q["a"]), reverse=True)[:4] if q["g"] or q["a"]],
+            "_P": P, "_lineups": lineups, "_reg": reg,
+        }
+
+    # ── 2 흐름 (+ 라인업과 엮기)
+    flow = {}
+    for side, tid in (("h", hid), ("a", aid)):
+        prev = sorted(book.before(tid, kick), key=lambda x: x["date"], reverse=True)
+        rs = [r for r in (res_of(x, tid) for x in prev[:12]) if r]
+        st = streaks(rs)
+        l5, l10 = wdl(rs[:5]), wdl(rs[:10])
+        # 레이팅 대비 최근 6경기 득실 차이 (흐름 보정)
+        exp_f = exp_a = act_f = act_a = 0.0; k = 0
+        for x in prev[:8]:
+            if x["comp"] not in RATE_COMPS or x.get("hs") is None:
+                continue
+            eh, ea = exp_goals(R, x["h"]["id"], x["a"]["id"], x["comp"], bool(x.get("neutral")))
+            if x["h"]["id"] == tid:
+                exp_f += eh; exp_a += ea; act_f += x["hs"]; act_a += x["as"]
+            else:
+                exp_f += ea; exp_a += eh; act_f += x["as"]; act_a += x["hs"]
+            k += 1
+            if k == 6:
+                break
+        res_att = (act_f - exp_f) / max(k, 1); res_def = (act_a - exp_a) / max(k, 1)
+        fa = max(-0.08, min(0.08, 0.12 * res_att)); fd = max(-0.08, min(0.08, 0.12 * res_def))
+        mult[side] *= 1 + fa
+        mult["a" if side == "h" else "h"] *= 1 + fd
+        flow[side] = {"l5": l5, "l10": l10, "st": st, "seq": "".join(r["r"] for r in rs[:6]),
+                      "res_att": round(res_att, 2), "res_def": round(res_def, 2),
+                      "games": [{"r": r["r"], "s": f"{r['gf']}-{r['ga']}", "o": tko(r["opp"]), "h": r["home"],
+                                 "c": ALL_COMP_KO.get(r["comp"], r["comp"]), "d": kdate(r["date"])} for r in rs[:6]],
+                      "_rs": rs}
+        nm = hn if side == "h" else an
+        sgn = 1 if side == "h" else -1
+        if st["W"] >= 3:
+            F.append(Factor("흐름", f"{nm} {st['W']}연승 중", side=sgn * 0.03 * min(st["W"], 6) / 3))
+        elif st["unbeaten"] >= 5:
+            F.append(Factor("흐름", f"{nm} {st['unbeaten']}경기 무패", side=sgn * 0.03))
+        if st["L"] >= 3:
+            F.append(Factor("흐름", f"{nm} {st['L']}연패 중", side=-sgn * 0.03 * min(st["L"], 6) / 3))
+        elif st["winless"] >= 5:
+            F.append(Factor("흐름", f"{nm} {st['winless']}경기 무승", side=-sgn * 0.03))
+        gpg = l5["gf"] / max(l5["n"], 1); apg = l5["ga"] / max(l5["n"], 1)
+        if l5["n"] >= 4:
+            if l5["o25"] >= 4:
+                F.append(Factor("흐름", f"{nm} 최근 {l5['n']}경기 중 {l5['o25']}경기 2.5골 이상 (경기당 득 {gpg:.1f} / 실 {apg:.1f})", tot=0.04))
+            elif l5["o25"] <= 1:
+                F.append(Factor("흐름", f"{nm} 최근 {l5['n']}경기 중 2.5골 이상 {l5['o25']}경기뿐 (경기당 득 {gpg:.1f} / 실 {apg:.1f})", tot=-0.04))
+            if st["blank"] >= 2:
+                F.append(Factor("흐름", f"{nm} {st['blank']}경기 연속 무득점", side=-sgn * 0.02, tot=-0.03))
+        if abs(res_att) >= 0.4 or abs(res_def) >= 0.4:
+            t1 = f"득점 {'+' if res_att>=0 else ''}{res_att:.1f}" ; t2 = f"실점 {'+' if res_def>=0 else ''}{res_def:.1f}"
+            F.append(Factor("흐름", f"{nm} 최근 6경기 전력 대비 경기당 {t1}, {t2}",
+                            side=sgn * (fa - fd) * 0.5, tot=(fa + fd) * 0.5, w=0.8))
+        # 엮기: 연패/연승 기간의 결장자 vs 이번 경기
+        L = lineup[side]
+        P, lineups, reg = L["_P"], L["_lineups"], L["_reg"]
+        reg_ids = {q["id"] for q in reg}
+        xi_now = {x["n"] for x in L["xi"]}
+        run_len = st["L"] if st["L"] >= 2 else (st["winless"] if st["winless"] >= 3 else 0)
+        if run_len and lineups:
+            gone = defaultdict(int)
+            run_ids = {r["id"] for r in rs[:run_len]}
+            for (mm, starters, squad, _) in lineups:
+                if mm["id"] in run_ids:
+                    for q in reg:
+                        if q["id"] not in starters:
+                            gone[q["id"]] += 1
+            back = [P[i]["name"] for i, c in gone.items() if c >= max(1, run_len - 1) and P[i]["name"] in xi_now]
+            if back:
+                lbl = f"{st['L']}연패" if st["L"] >= 2 else f"{st['winless']}경기 무승"
+                F.append(Factor("흐름×라인업", f"{nm} {lbl} 동안 빠졌던 {', '.join(back[:3])} 복귀 예정 → 흐름이 끊길 조건", side=sgn * 0.04, w=1.3))
+        run_w = st["W"] if st["W"] >= 2 else (st["unbeaten"] if st["unbeaten"] >= 4 else 0)
+        if run_w and L["miss"]:
+            key = [n for n in L["miss"] if any(q["name"] == n and (q["g"] >= 2 or q["share_r"] >= 0.75) for q in reg)]
+            if key:
+                lbl = f"{st['W']}연승" if st["W"] >= 2 else f"{st['unbeaten']}경기 무패"
+                F.append(Factor("흐름×라인업", f"{nm} {lbl} 중인데 그 흐름의 주축 {', '.join(key[:3])} 이번엔 빠짐 → 흐름이 끊길 위험", side=-sgn * 0.04, w=1.3))
+
+    # ── 3 일정 / 피로도 / 로테이션
+    sched = {}
+    for side, tid in (("h", hid), ("a", aid)):
+        nm = hn if side == "h" else an
+        sgn = 1 if side == "h" else -1
+        prev = sorted(book.before(tid, kick, done=False), key=lambda x: x["date"], reverse=True)
+        nxt = sorted(book.after(tid, kick), key=lambda x: x["date"])
+        last = prev[0] if prev else None
+        rest = (kick - parse_utc(last["date"])).total_seconds() / 86400 if last else 9
+        n14 = sum(1 for x in prev if (kick - parse_utc(x["date"])).days < 14)
+        nx = nxt[0] if nxt else None
+        gap_next = (parse_utc(nx["date"]) - kick).total_seconds() / 86400 if nx else 9
+        last_away = bool(last and last["a"]["id"] == tid)
+        fat = 0.0
+        if rest < 2.6:
+            fat = 0.05
+        elif rest < 3.6:
+            fat = 0.03
+        if last_away and rest < 3.6:
+            fat += 0.015
+        if n14 >= 4:
+            fat += 0.015
+        rot = 0.0
+        big_next = nx and (nx["comp"] in ("uefa.champions", "uefa.europa") or (nx["comp"] in MAIN and gap_next < 3.6))
+        if not lineup[side]["confirmed"] and gap_next < 3.6 and nx and nx["comp"] in ({"uefa.champions", "uefa.europa", "uefa.europa.conf"} | set(MAIN)):
+            rot = 0.02
+        if not lineup[side]["confirmed"] and comp not in EUROPE and nx and nx["comp"] in ("uefa.champions",) and gap_next < 4:
+            rot = 0.03
+        mult[side] *= 1 - fat - rot
+        mult["a" if side == "h" else "h"] *= 1 + fat * 0.7 + rot * 0.5
+        lm = None
+        if last:
+            r = res_of(last, tid)
+            lm = {"d": kdate(last["date"]), "c": ALL_COMP_KO.get(last["comp"], last["comp"]), "o": tko(last["a"] if last["h"]["id"] == tid else last["h"]),
+                  "h": last["h"]["id"] == tid, "r": (f"{r['r']} {r['gf']}-{r['ga']}" if r else last.get("detail"))}
+        nm2 = None
+        if nx:
+            nm2 = {"d": kdate(nx["date"]), "c": ALL_COMP_KO.get(nx["comp"], nx["comp"]), "o": tko(nx["a"] if nx["h"]["id"] == tid else nx["h"]),
+                   "h": nx["h"]["id"] == tid, "gap": round(gap_next, 1)}
+        sched[side] = {"rest": round(rest, 1), "n14": n14, "last": lm, "next": nm2, "fat": round(fat, 3), "rot": round(rot, 3)}
+        if fat >= 0.03:
+            extra = " + 직전 원정" if last_away and rest < 3.6 else ""
+            F.append(Factor("일정", f"{nm} {rest:.0f}일 만의 경기{extra} (최근 14일 {n14}경기) → 피로 누적", side=-sgn * fat, tot=-fat * 0.3))
+        elif rest >= 6 and last:
+            F.append(Factor("일정", f"{nm} {rest:.0f}일 휴식 후 경기", side=sgn * 0.01, w=0.5))
+        if rot:
+            F.append(Factor("일정", f"{nm} {gap_next:.0f}일 뒤 {nm2['c']} {'홈' if nm2['h'] else '원정'} {nm2['o']}전 → 로테이션 가능성", side=-sgn * rot))
+        if last and last["comp"] in CUPS_SET and rest < 4.5:
+            F.append(Factor("일정", f"{nm} 직전 {lm['c']} {'홈' if lm['h'] else '원정'} 경기 소화({lm['r']})"
+                             + (" — 홈이라 이동 부담은 적음" if lm["h"] else " — 원정 이동까지"), side=-sgn * (0.005 if lm["h"] else 0.015), w=0.7))
+    # 엮기: 피로 vs 홈/상성은 아래 상성 뒤에서
+
+    # ── 4 홈·원정
+    ha = {}
+    for side, tid in (("h", hid), ("a", aid)):
+        nm = hn if side == "h" else an
+        sgn = 1 if side == "h" else -1
+        venue_home = side == "h"
+        ss = season_start(kick)
+        prev = [x for x in book.before(tid, kick) if x["comp"] in RATE_COMPS]
+        this = [res_of(x, tid) for x in prev if parse_utc(x["date"]) >= ss and ((x["h"]["id"] == tid) == venue_home)]
+        lastS = [res_of(x, tid) for x in prev if ss - dt.timedelta(days=365) <= parse_utc(x["date"]) < ss and ((x["h"]["id"] == tid) == venue_home)]
+        this = [r for r in this if r]; lastS = [r for r in lastS if r]
+        # 레이팅 대비 홈/원정 차이 (최근 2시즌)
+        ef = ea = af = aa_ = 0.0; k = 0
+        for x in prev:
+            if parse_utc(x["date"]) < ss - dt.timedelta(days=365) or ((x["h"]["id"] == tid) != venue_home):
+                continue
+            eh, eaa = exp_goals(R, x["h"]["id"], x["a"]["id"], x["comp"], bool(x.get("neutral")))
+            if venue_home:
+                ef += eh; ea += eaa; af += x["hs"]; aa_ += x["as"]
+            else:
+                ef += eaa; ea += eh; af += x["as"]; aa_ += x["hs"]
+            k += 1
+        rf = (af - ef) / max(k, 1); rd = (aa_ - ea) / max(k, 1)
+        sh_ = k / (k + 10)
+        fa = max(-0.08, min(0.08, 0.15 * rf * sh_)); fd = max(-0.08, min(0.08, 0.15 * rd * sh_))
+        mult[side] *= 1 + fa
+        mult["a" if side == "h" else "h"] *= 1 + fd
+        tr = wdl(this); lr = wdl(lastS)
+        rs_v = sorted(this, key=lambda r: r["date"], reverse=True)
+        stv = streaks(rs_v)
+        ha[side] = {"this": tr, "last": lr, "st": stv, "rf": round(rf, 2), "rd": round(rd, 2)}
+        where = "홈" if venue_home else "원정"
+        if tr["n"] >= 3:
+            ppg = (3 * tr["w"] + tr["d"]) / tr["n"]
+            txt = f"{nm} 이번 시즌 {where} {fmt_rec(tr)} (득 {tr['gf']/tr['n']:.1f} / 실 {tr['ga']/tr['n']:.1f})"
+            s_ = 0.0
+            if ppg >= 2.2:
+                s_ = 0.03
+            elif ppg <= 0.8:
+                s_ = -0.03
+            o_ = 0.03 if (tr["gf"] + tr["ga"]) / tr["n"] >= 3.3 else (-0.03 if (tr["gf"] + tr["ga"]) / tr["n"] <= 2.0 else 0)
+            if s_ or o_ or abs(fa) + abs(fd) >= 0.03:
+                F.append(Factor("홈·원정", txt, side=sgn * (s_ + (fa - fd) * 0.5), tot=o_ + (fa + fd) * 0.3))
+        if stv["W"] >= 3:
+            F.append(Factor("홈·원정", f"{nm} {where} {stv['W']}연승", side=sgn * 0.02))
+        elif stv["L"] >= 3:
+            F.append(Factor("홈·원정", f"{nm} {where} {stv['L']}연패", side=-sgn * 0.02))
+        elif stv["winless"] >= 4:
+            F.append(Factor("홈·원정", f"{nm} {where} {stv['winless']}경기 무승", side=-sgn * 0.02))
+
+    # ── 1 상성: 최근 10년 맞대결 + 장기 역사 + 스타일
+    pair = sorted([x for x in book.by_pair[frozenset((hid, aid))] if x["done"] and x.get("hs") is not None
+                   and parse_utc(x["date"]) < kick], key=lambda x: x["date"], reverse=True)
+    ten = [x for x in pair if (kick - parse_utc(x["date"])).days <= 3653]
+    h2h = {"n": len(ten), "all_n": len(pair)}
+    rh = [res_of(x, hid) for x in ten]
+    rec = wdl(rh)
+    h2h.update({"rec": rec, "list": [{"d": kdate(x["date"]), "c": ALL_COMP_KO.get(x["comp"], x["comp"]),
+                                       "hh": x["h"]["id"] == hid, "s": f"{x['hs']}-{x['as']}",
+                                       "hn": tko(x["h"]), "an": tko(x["a"])} for x in ten[:12]]})
+    venue = [res_of(x, hid) for x in ten if x["h"]["id"] == hid]
+    h2h["venue"] = wdl([r for r in venue if r])
+    if rec["n"]:
+        # 레이팅 대비 맞대결 득실 차이 (현재 레이팅 기준)
+        resd = rest_ = 0.0; wsum = 0.0
+        for x in ten:
+            eh, ea = exp_goals(R, x["h"]["id"], x["a"]["id"], x["comp"], bool(x.get("neutral")))
+            gd = (x["hs"] - x["as"]) - (eh - ea)
+            if x["h"]["id"] != hid:
+                gd = -gd
+            wt = 0.5 ** ((kick - parse_utc(x["date"])).days / 1100)
+            resd += wt * gd; rest_ += wt * ((x["hs"] + x["as"]) - (eh + ea)); wsum += wt
+        resd /= wsum; rest_ /= wsum
+        sh_ = rec["n"] / (rec["n"] + 5)
+        fs = max(-0.10, min(0.10, 0.10 * resd * sh_)); ft = max(-0.10, min(0.10, 0.08 * rest_ * sh_))
+        mult["h"] *= math.exp(fs / 2 + ft / 2); mult["a"] *= math.exp(-fs / 2 + ft / 2)
+        ph0, pd0, pa0 = probs(score_matrix(base_h, base_a))
+        dr = rec["d"] / rec["n"]
+        if rec["n"] >= 4 and dr - pd0 > 0.08:
+            draw_boost = min(0.15, (dr - pd0) * 1.0 * sh_)
+        h2h["res_gd"] = round(resd, 2); h2h["res_tot"] = round(rest_, 2)
+        n = rec["n"]
+        txt = f"최근 10년 맞대결 {n}경기: {hn} 기준 {fmt_rec(rec)}, 경기당 {(rec['gf']+rec['ga'])/n:.1f}골, 2.5골 이상 {rec['o25']}회, 무승부 {rec['d']}회"
+        F.append(Factor("상성", txt, side=fs, tot=ft, draw=draw_boost, w=1.0 + 0.1 * min(n, 6)))
+        if h2h["venue"]["n"] >= 2:
+            v = h2h["venue"]
+            F.append(Factor("상성", f"{hn} 홈에서 맞대결 {fmt_rec(v)} (득 {v['gf']} 실 {v['ga']})",
+                            side=0.02 * ((v["w"] - v["l"]) / v["n"]), w=0.8))
+    # 장기 역사 (2010~): 지금 이어지는 기록
+    hist = []
+    if pair:
+        rr = [res_of(x, hid) for x in pair]
+        s_all = streaks(rr)
+        if s_all["unbeaten"] >= 4:
+            hist.append((f"{hn}, {an} 상대로 {s_all['unbeaten']}경기 무패 중 (마지막 패배 {last_date(rr, 'L')})", 0.03))
+        if s_all["winless"] >= 4:
+            hist.append((f"{hn}, {an} 상대로 {s_all['winless']}경기 무승 중 (마지막 승리 {last_date(rr, 'W')})", -0.03))
+        if s_all["W"] >= 3:
+            hist.append((f"{hn}, {an} 상대로 {s_all['W']}연승 중", 0.03))
+        if s_all["L"] >= 3:
+            hist.append((f"{an}, {hn} 상대로 {s_all['L']}연승 중", -0.03))
+        at_home = [res_of(x, hid) for x in pair if x["h"]["id"] == hid]
+        sv = streaks(at_home)
+        if sv["unbeaten"] >= 4:
+            hist.append((f"{an}, {hn} 원정에서 {sv['unbeaten']}경기 무승 (마지막 원정 승리 {last_date(at_home, 'L')})", 0.03))
+        if sv["winless"] >= 4:
+            hist.append((f"{hn}, 홈에서 {an} 상대로 {sv['winless']}경기 무승 (마지막 홈 승리 {last_date(at_home, 'W')})", -0.03))
+        o = sum(1 for r in rr[:8] if r["gf"] + r["ga"] > 2.5)
+        if len(rr) >= 6 and o >= 6:
+            hist.append((f"최근 맞대결 {min(len(rr),8)}경기 중 {o}경기가 2.5골 이상", 0.0, 0.04))
+        if len(rr) >= 6 and o <= 1:
+            hist.append((f"최근 맞대결 {min(len(rr),8)}경기 중 2.5골 이상은 {o}경기뿐", 0.0, -0.04))
+        dd = sum(1 for r in rr[:8] if r["r"] == "D")
+        if len(rr) >= 6 and dd >= 4:
+            hist.append((f"최근 맞대결 {min(len(rr),8)}경기 중 무승부 {dd}번", 0.0, 0.0, 0.05))
+        first = pair[-1]
+        h2h["since"] = kdate(first["date"])
+    for hx in hist:
+        F.append(Factor("상성(역사)", hx[0], side=hx[1], tot=hx[2] if len(hx) > 2 else 0, draw=hx[3] if len(hx) > 3 else 0, w=0.9))
+    h2h["hist"] = [hx[0] for hx in hist]
+    # 스타일 상성
+    style = style_matchup(book, hid, aid, kick, hn, an)
+    for f in style.pop("_F", []):
+        F.append(f)
+    h2h["style"] = style
+
+    # 엮기: 피로 vs 홈 + 상성
+    sF = lambda g: sum(f.side for f in F if f.grp.startswith(g))
+    if sched["h"]["fat"] >= 0.03 and (sF("상성") > 0.02 or ha["h"]["this"]["w"] >= ha["h"]["this"]["l"] + 2):
+        F.append(Factor("일정×홈·상성", f"{hn} 피로는 있지만 홈이고 상성·홈 성적이 받쳐줘서 상당 부분 상쇄", side=0.02, w=1.2))
+    if sched["a"]["fat"] >= 0.03 and not neutral:
+        F.append(Factor("일정×원정", f"{an} 짧은 휴식에 원정까지 겹쳐 힘든 경기", side=0.015, w=1.1))
+    if sched["h"]["fat"] >= 0.03 and sched["h"]["last"] and not sched["h"]["last"]["h"]:
+        F.append(Factor("일정×원정", f"{hn} 원정 다녀온 지 {sched['h']['rest']:.0f}일 만에 홈 경기 — 홈이라 그나마 낫지만 회복 시간 부족", side=-0.01, w=0.9))
+    # 징크스가 깨질 조건
+    if any("무승" in t and an in t.split(",")[0] for t in h2h.get("hist", [])) and (lineup["h"]["att_loss"] + lineup["h"]["def_loss"] >= 0.10 or sched["h"]["rot"]):
+        F.append(Factor("상성×라인업", f"{an} 원정 징크스가 있지만 이번엔 {hn} 전력 누수·로테이션 변수 → 징크스가 깨질 조건", side=-0.02, w=1.2))
+
+    # ── 최종 확률
+    lh = base_h * mult["h"]; la = base_a * mult["a"]
+    M = score_matrix(lh, la, draw_boost=draw_boost)
+    ph, pd, pa = probs(M)
+    tops = np.dstack(np.unravel_index(np.argsort(-M.ravel())[:4], M.shape))[0]
+    out = {
+        "lam": {"h": round(lh, 2), "a": round(la, 2)}, "p": {"h": round(ph, 3), "d": round(pd, 3), "a": round(pa, 3)},
+        "scores": [[int(i), int(j), round(float(M[i, j]), 3)] for i, j in tops],
+        "lineup": {s: {k: v for k, v in lineup[s].items() if not k.startswith("_")} for s in "ha"},
+        "flow": {s: {k: v for k, v in flow[s].items() if not k.startswith("_")} for s in "ha"},
+        "sched": sched, "ha": ha, "h2h": h2h,
+        "factors": [f.js() for f in F],
+        "mult": {k: round(v, 3) for k, v in mult.items()}, "base": info["base"],
+    }
+    out["markets"] = markets(M, lh, la, s_up.get("odds"))
+    out["pick"] = choose_pick(out["markets"], F, hn, an)
+    out["story"] = story(out["pick"], F, hn, an)
+    return out
+
+
+CUPS_SET = set(ALL_COMP_KO) - set(MAIN)
+
+
+def last_date(rr, want):
+    for r in rr:
+        if r and r["r"] == want:
+            return kdate(r["date"])
+    return "2010년 이후 없음"
+
+
+def style_of(book, tid, kick):
+    ss = season_start(kick)
+    pos = []; sh = []; sa = []
+    for x in book.before(tid, kick):
+        if x["comp"] not in MAIN or parse_utc(x["date"]) < ss:
+            continue
+        s = summ(x["id"])
+        if not s or tid not in s.get("stats", {}):
+            continue
+        st = s["stats"][tid]
+        op = [k for k in s["stats"] if k != tid]
+        if "possessionPct" in st:
+            pos.append(st["possessionPct"])
+        if "totalShots" in st:
+            sh.append(st["totalShots"])
+        if op and "totalShots" in s["stats"][op[0]]:
+            sa.append(s["stats"][op[0]]["totalShots"])
+    if len(pos) < 3:
+        return None
+    p = sum(pos) / len(pos)
+    kind = "점유형" if p >= 55 else ("역습형" if p <= 45 else "균형형")
+    return {"pos": round(p, 1), "sh": round(sum(sh) / max(len(sh), 1), 1), "sa": round(sum(sa) / max(len(sa), 1), 1), "kind": kind, "n": len(pos)}
+
+
+_style_cache = {}
+
+
+def style_cached(book, tid, kick):
+    k = (tid, kick.date())
+    if k not in _style_cache:
+        _style_cache[k] = style_of(book, tid, kick)
+    return _style_cache[k]
+
+
+def style_matchup(book, hid, aid, kick, hn, an):
+    sh, sa = style_cached(book, hid, kick), style_cached(book, aid, kick)
+    out = {"h": sh, "a": sa, "_F": []}
+    if not sh or not sa:
+        return out
+    ss = season_start(kick)
+    for me, nm, opp_kind, sgn in ((hid, hn, sa["kind"], 1), (aid, an, sh["kind"], -1)):
+        rs = []
+        for x in book.before(me, kick):
+            if x["comp"] not in MAIN or parse_utc(x["date"]) < ss:
+                continue
+            oid = x["a"]["id"] if x["h"]["id"] == me else x["h"]["id"]
+            so = style_cached(book, oid, kick)
+            if so and so["kind"] == opp_kind:
+                r = res_of(x, me)
+                if r:
+                    rs.append(r)
+        if len(rs) >= 3:
+            w = wdl(rs)
+            ppg = (3 * w["w"] + w["d"]) / w["n"]
+            key = "vs_h" if sgn == -1 else "vs_a"
+            out[key] = {"kind": opp_kind, **w}
+            if ppg >= 2.0 or ppg <= 0.9:
+                out["_F"].append(Factor("상성(스타일)", f"{nm}, 이번 시즌 {opp_kind} 팀 상대로 {fmt_rec(w)} (득 {w['gf']/w['n']:.1f} / 실 {w['ga']/w['n']:.1f})",
+                                        side=sgn * (0.025 if ppg >= 2.0 else -0.025), w=0.9))
+    # 최근 맞대결 스탯(점유율·슈팅)으로 '왜' 그런지
+    recent = []
+    for x in sorted(book.by_pair[frozenset((hid, aid))], key=lambda x: x["date"], reverse=True):
+        if not x["done"]:
+            continue
+        s = summ(x["id"])
+        if s and hid in s.get("stats", {}) and aid in s.get("stats", {}):
+            recent.append((x, s))
+        if len(recent) == 4:
+            break
+    if len(recent) >= 2:
+        ph_ = sum(s["stats"][hid].get("possessionPct", 50) for _, s in recent) / len(recent)
+        shh = sum(s["stats"][hid].get("totalShots", 0) for _, s in recent) / len(recent)
+        sha = sum(s["stats"][aid].get("totalShots", 0) for _, s in recent) / len(recent)
+        out["recent"] = {"n": len(recent), "pos_h": round(ph_, 1), "sh_h": round(shh, 1), "sh_a": round(sha, 1)}
+        dom = hn if shh > sha + 3 else (an if sha > shh + 3 else None)
+        if dom:
+            out["_F"].append(Factor("상성(스타일)", f"최근 맞대결 {len(recent)}경기 평균 점유율 {hn} {ph_:.0f}%, 슈팅 {shh:.0f} 대 {sha:.0f} — {dom} 쪽이 경기를 주도",
+                                    side=0.02 if dom == hn else -0.02, w=0.8))
+    return out
+
+
+# ───────────────────────── 시장·픽 ─────────────────────────
+def markets(M, lh, la, odds):
+    ph, pd, pa = probs(M)
+    mk = {"x12": {"p": [round(ph, 3), round(pd, 3), round(pa, 3)]}}
+    o = odds or {}
+    imp = [am_to_p(o.get("h")), am_to_p(o.get("d")), am_to_p(o.get("a"))]
+    if all(imp):
+        s = sum(imp); mk["x12"]["imp"] = [round(x / s, 3) for x in imp]; mk["x12"]["odds"] = [o.get("h"), o.get("d"), o.get("a")]
+    # 언더오버
+    line = o.get("ou") or 2.5
+    pov, ppush = p_over(M, line)
+    mk["ou"] = {"line": line, "p_over": round(pov, 3), "p_under": round(1 - pov - ppush, 3), "exp": round(lh + la, 2)}
+    io, iu = am_to_p(o.get("over")), am_to_p(o.get("under"))
+    if io and iu:
+        mk["ou"]["imp"] = [round(io / (io + iu), 3), round(iu / (io + iu), 3)]; mk["ou"]["odds"] = [o.get("over"), o.get("under")]
+    # 핸디(아시안): ESPN spread는 홈 기준
+    sp = o.get("spread")
+    if sp is None:   # 배당이 없으면 모델 기대 득실차에 가까운 .5 라인
+        g = lh - la
+        sp = -round(g * 2) / 2
+        if float(sp).is_integer():
+            sp = sp - 0.5 if g > 0 else sp + 0.5
+    wh, push = ah_result_prob(M, sp)
+    wa = 1 - wh - push
+    mk["ah"] = {"line": sp, "p_h": round(wh + push / 2, 3), "p_a": round(wa + push / 2, 3), "exp_gd": round(lh - la, 2), "push": round(push, 3)}
+    ih, ia = am_to_p(o.get("hs")), am_to_p(o.get("as"))
+    if ih and ia:
+        mk["ah"]["imp"] = [round(ih / (ih + ia), 3), round(ia / (ih + ia), 3)]; mk["ah"]["odds"] = [o.get("hs"), o.get("as")]
+    mk["prov"] = o.get("prov")
+    return mk
+
+
+def choose_pick(mk, F, hn, an):
+    """경기당 픽 하나.
+    최종 확률 = 모델 50% + 배당 50% (배당이 없으면 모델만). 무승부를 뺀 선택지 중 최종 확률이 가장 높은 것.
+    (이번 시즌 738경기 검증: '모델과 배당 차이가 가장 큰 쪽' 방식은 적중률 51.5%,
+     이 방식은 62.6% — 수익률은 같음(-2.4%). 그래서 이쪽을 채택)"""
+    side_sum = sum(f.side * f.w for f in F); tot_sum = sum(f.tot * f.w for f in F)
+    cands = []
+    x = mk["x12"]
+    imp = x.get("imp") or [None] * 3
+    for i, (lab, nm) in enumerate((("h", f"{hn} 승"), ("d", "무승부"), ("a", f"{an} 승"))):
+        p = x["p"][i]
+        cands.append({"mkt": "승무패", "sel": lab, "label": nm, "p": p, "imp": imp[i],
+                      "align": side_sum if lab == "h" else (-side_sum if lab == "a" else 0)})
+    a = mk["ah"]
+    for lab, p, ii, nm in (("h", a["p_h"], 0, f"{hn} {fmt_line(a['line'])}"), ("a", a["p_a"], 1, f"{an} {fmt_line(-a['line'])}")):
+        gap = (a["exp_gd"] + a["line"]) if lab == "h" else (-a["exp_gd"] - a["line"])
+        cands.append({"mkt": "핸디", "sel": lab, "label": nm, "line": a["line"], "p": p,
+                      "imp": a["imp"][ii] if a.get("imp") else None, "gap": round(gap, 2),
+                      "align": side_sum if lab == "h" else -side_sum})
+    o = mk["ou"]
+    for lab, p, ii, nm in (("over", o["p_over"], 0, f"오버 {o['line']}"), ("under", o["p_under"], 1, f"언더 {o['line']}")):
+        gap = (o["exp"] - o["line"]) if lab == "over" else (o["line"] - o["exp"])
+        cands.append({"mkt": "언오버", "sel": lab, "label": nm, "line": o["line"], "p": p,
+                      "imp": o["imp"][ii] if o.get("imp") else None, "gap": round(gap, 2),
+                      "align": tot_sum if lab == "over" else -tot_sum})
+    for c in cands:
+        c["fin"] = round(0.5 * c["p"] + 0.5 * c["imp"], 3) if c.get("imp") else c["p"]
+        c["edge"] = round(c["p"] - c["imp"], 3) if c.get("imp") else 0.0
+    pool = [c for c in cands if c["sel"] != "d"]
+    best = dict(max(pool, key=lambda c: (c["fin"], c["align"])))
+    best["alts"] = [{k: c.get(k) for k in ("mkt", "label", "p", "imp", "fin", "edge", "gap")} for c in cands]
+    best["has_odds"] = bool(mk["x12"].get("imp") or mk["ou"].get("imp"))
+    return best
+
+
+def fmt_line(x):
+    if x is None:
+        return ""
+    return ("+" if x > 0 else "") + (f"{x:g}" if x else "0")
+
+
+def direction(pick):
+    """픽이 홈 쪽(+1)/원정 쪽(-1)/오버(+2)/언더(-2)/무(0)."""
+    if pick["mkt"] == "언오버":
+        return 2 if pick["sel"] == "over" else -2
+    if pick["sel"] == "d":
+        return 0
+    return 1 if pick["sel"] == "h" else -1
+
+
+def story(pick, F, hn, an):
+    d = direction(pick)
+    def val(f):
+        if abs(d) == 2:
+            return f.tot * (1 if d > 0 else -1) * f.w
+        if d == 0:
+            return f.draw * f.w - abs(f.side) * 0.3
+        return f.side * d * f.w
+    pros = sorted([f for f in F if val(f) > 0.004], key=val, reverse=True)
+    cons = sorted([f for f in F if val(f) < -0.004], key=val)
+    groups = sorted({f.grp.split("(")[0].split("×")[0] for f in pros})
+    s = {"pros": [{"g": f.grp, "t": f.text} for f in pros[:7]], "cons": [{"g": f.grp, "t": f.text} for f in cons[:5]],
+         "groups": groups}
+    # 사람처럼 풀어 쓴 판단
+    lines = []
+    if pros:
+        lines.append(pros[0].text + ".")
+    if len(pros) > 1:
+        lines.append(pros[1].text + ".")
+    if cons:
+        lines.append("다만 " + cons[0].text + ".")
+        weight_p = sum(val(f) for f in pros); weight_c = -sum(val(f) for f in cons)
+        if weight_p > weight_c * 1.5:
+            lines.append("그래도 반대 근거보다 근거 쪽 무게가 확실히 커서 상쇄된다고 봤다.")
+        else:
+            lines.append("반대 근거도 가볍지 않아서, 모델과 배당을 합친 최종 확률이 결정을 갈랐다.")
+    if len(groups) >= 3:
+        lines.append(f"{', '.join(groups)} 쪽이 같은 방향을 가리킨다.")
+    lines.append(f"그래서 {pick['label']}.")
+    s["text"] = " ".join(lines)
+    s["aligned"] = len(groups)
+    return s

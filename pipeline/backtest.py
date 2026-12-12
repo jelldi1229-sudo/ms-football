@@ -1,0 +1,94 @@
+"""이번 시즌 끝난 경기로 모델 검증: 그 경기 직전까지의 데이터만으로 분석 → 픽 → 실제 결과·마감 배당으로 채점.
+(라인업은 실제 선발 = '확정 라인업' 상태로 본다. 외부 결장 정보는 없음)
+python3 pipeline/backtest.py [시작일 YYYY-MM-DD]"""
+import os, sys, json, math, datetime as dt
+from collections import defaultdict
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import CACHE, MODEL, MAIN, COMP_KO, load, save, parse_utc
+import model as MD
+import build
+
+
+def dec(am):
+    if am in (None, 0):
+        return None
+    am = float(am)
+    return 1 + (am / 100 if am > 0 else 100 / -am)
+
+
+def main(start="2026-09-20", end=None):
+    ms = load(os.path.join(CACHE, "matches.json"))
+    book = MD.Book(ms)
+    t0 = dt.datetime.fromisoformat(start).replace(tzinfo=dt.timezone.utc)
+    t1 = dt.datetime.fromisoformat(end).replace(tzinfo=dt.timezone.utc) if end else dt.datetime.now(dt.timezone.utc)
+    games = [m for m in ms if m["comp"] in MAIN and m["done"] and m.get("hs") is not None and t0 <= parse_utc(m["date"]) < t1]
+    rows = []; Rcache = {}
+    ll_m = ll_k = 0.0; nll = 0
+    for m in sorted(games, key=lambda m: m["date"]):
+        s = MD.summ(m["id"])
+        if not s or not (s.get("odds") or {}).get("h"):
+            continue
+        kick = parse_utc(m["date"])
+        wk = (kick - dt.timedelta(hours=3)).date()
+        if wk not in Rcache:
+            Rcache.clear(); Rcache[wk] = MD.fit_ratings(ms, kick - dt.timedelta(hours=3))
+        R = Rcache[wk]
+        try:
+            an = MD.analyze(m, book, R, {}, kick - dt.timedelta(hours=1))
+        except Exception as e:
+            print("실패", m["id"], e); continue
+        p = an["pick"]; o = s["odds"]
+        res = build.settle(p, m["hs"], m["as"])
+        if p["mkt"] == "승무패":
+            od = dec(o.get(p["sel"]))
+        elif p["mkt"] == "핸디":
+            od = dec(o.get("hs" if p["sel"] == "h" else "as"))
+        else:
+            od = dec(o.get("over" if p["sel"] == "over" else "under"))
+        if od is None:
+            continue
+        profit = {1: od - 1, 0.5: (od - 1) / 2, 0: 0, -0.5: -0.5, -1: -1}[res]
+        r = 0 if m["hs"] > m["as"] else (1 if m["hs"] == m["as"] else 2)
+        pm = an["markets"]["x12"]["p"][r]; pk = (an["markets"]["x12"].get("imp") or [None] * 3)[r]
+        if pk:
+            ll_m += -math.log(max(pm, 1e-9)); ll_k += -math.log(max(pk, 1e-9)); nll += 1
+        rows.append({"mkt": p["mkt"], "res": res, "profit": profit, "edge": p["edge"], "gap": p.get("gap"),
+                     "comp": m["comp"], "aligned": an["story"]["aligned"], "p": p["p"], "fin": p.get("fin", p["p"])})
+    def agg(lst):
+        n = len(lst)
+        if not n:
+            return "0"
+        hit = sum(1 for r in lst if r["res"] > 0); miss = sum(1 for r in lst if r["res"] < 0)
+        roi = sum(r["profit"] for r in lst) / n
+        return f"{n}경기 적중 {hit} 미적중 {miss} 적중률 {hit/max(hit+miss,1)*100:.1f}% ROI {roi*100:+.1f}%"
+    print("기간", start, "~", (end or "오늘"))
+    print("전체", agg(rows))
+    for k in ("승무패", "핸디", "언오버"):
+        print(" ", k, agg([r for r in rows if r["mkt"] == k]))
+    for lo, hi in ((0, 0.55), (0.55, 0.6), (0.6, 0.65), (0.65, 0.7), (0.7, 1.01)):
+        print("  최종확률", lo, hi, agg([r for r in rows if lo <= r["fin"] < hi]))
+    for a in range(0, 6):
+        print("  같은 방향 갈래", a, agg([r for r in rows if r["aligned"] == a]))
+    for c in MAIN:
+        print("  ", COMP_KO[c], agg([r for r in rows if r["comp"] == c]))
+    if nll:
+        print(f"승무패 로그손실: 모델 {ll_m/nll:.4f} / 배당 {ll_k/nll:.4f} (n={nll})")
+    save(os.path.join(CACHE, "backtest_rows.json"), rows, compact=True)
+    def js(lst):
+        n = len(lst); hit = sum(1 for r in lst if r["res"] > 0); miss = sum(1 for r in lst if r["res"] < 0)
+        return {"n": n, "hit": hit, "miss": miss, "push": n - hit - miss, "rate": round(hit / max(hit + miss, 1), 3),
+                "roi": round(sum(r["profit"] for r in lst) / max(n, 1), 3)}
+    summary = {"from": start, "to": (end or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")), "all": js(rows),
+               "mkt": {k: js([r for r in rows if r["mkt"] == k]) for k in ("승무패", "핸디", "언오버")},
+               "fin": {lab: js([r for r in rows if lo <= r["fin"] < hi]) for lo, hi, lab in
+                       ((0, 0.55, "55% 미만"), (0.55, 0.6, "55~60%"), (0.6, 0.65, "60~65%"), (0.65, 0.7, "65~70%"), (0.7, 1.01, "70% 이상"))},
+               "comp": {COMP_KO[c]: js([r for r in rows if r["comp"] == c]) for c in MAIN},
+               "aligned": {"0~2개": js([r for r in rows if r["aligned"] <= 2]), "3개": js([r for r in rows if r["aligned"] == 3]),
+                           "4개": js([r for r in rows if r["aligned"] == 4]), "5개": js([r for r in rows if r["aligned"] >= 5])},
+               "logloss": {"model": round(ll_m / max(nll, 1), 4), "market": round(ll_k / max(nll, 1), 4), "n": nll}}
+    save(os.path.join(MODEL, "backtest.json"), summary)
+    return rows
+
+
+if __name__ == "__main__":
+    main(*(sys.argv[1:3]))

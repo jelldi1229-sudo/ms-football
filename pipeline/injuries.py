@@ -1,0 +1,242 @@
+"""결장자(부상·징계) 수집.
+
+1) FotMob 경기 페이지: 9개 대회 전부. 공식 API가 아니라서 실패해도 전체 파이프라인은 계속 간다.
+   경기 페이지의 내장 데이터(__NEXT_DATA__)에서 양 팀 'unavailable' 목록과 (있으면) 예상 라인업을 읽는다.
+2) FPL 공식 API: 프리미어리그 부상·징계·출전 확률(%).
+
+산출물: cache/absences.json  {espn_team_id: {"list": [...], "pred": [...] , "src": [...]}}
+"""
+import os, sys, re, json, difflib, unicodedata, datetime as dt
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import CACHE, http_json, load, save, parse_utc, now_kst
+
+FOTMOB = "https://www.fotmob.com"
+FAIL = [0]
+
+
+def get(url, timeout=25):
+    if FAIL[0] >= 4:
+        raise RuntimeError("FotMob 연속 실패로 이번 갱신은 건너뜀")
+    try:
+        d = http_json(url, timeout=timeout, tries=2)
+        FAIL[0] = 0
+        return d
+    except Exception:
+        FAIL[0] += 1
+        raise
+FM_LEAGUE = {"eng.1": (47, "premier-league"), "esp.1": (87, "laliga"), "ita.1": (55, "serie"),
+             "ger.1": (54, "bundesliga"), "fra.1": (53, "ligue-1"), "ned.1": (57, "eredivisie"),
+             "por.1": (61, "liga-portugal"), "uefa.champions": (42, "champions-league"),
+             "uefa.europa": (73, "europa-league")}
+OUT = os.path.join(CACHE, "absences.json")
+
+
+def norm(s):
+    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"\b(fc|cf|afc|sc|ac|as|ss|ssc|sv|vfb|vfl|tsg|rc|rcd|cd|ud|sd|ca|fk|sl|sporting clube de|club|de|the|1\.|1)\b", " ", s)
+    s = s.replace("&", "and")
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+def sim(a, b):
+    a, b = norm(a), norm(b)
+    if not a or not b:
+        return 0
+    if a == b or a in b or b in a:
+        return 1.0
+    return difflib.SequenceMatcher(None, a, b).ratio()
+
+
+def next_data(html):
+    m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
+    return json.loads(m.group(1)) if m else None
+
+
+def walk(o):
+    if isinstance(o, dict):
+        yield o
+        for v in o.values():
+            yield from walk(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from walk(v)
+
+
+def fm_fixtures(comp):
+    lid, slug = FM_LEAGUE[comp]
+    got = []
+    for url in (f"{FOTMOB}/api/leagues?id={lid}", f"{FOTMOB}/en-GB/leagues/{lid}/fixtures/{slug}"):
+        try:
+            d = get(url)
+        except Exception as e:
+            print("   FotMob 일정 실패", comp, url.split('.com')[1][:40], getattr(e, 'code', e))
+            continue
+        if isinstance(d, str):
+            d = next_data(d)
+        if not d:
+            continue
+        for o in walk(d):
+            st = o.get("status") if isinstance(o.get("status"), dict) else None
+            if st and isinstance(o.get("home"), dict) and isinstance(o.get("away"), dict) and (o.get("pageUrl") or o.get("id")):
+                t = st.get("utcTime") or o.get("utcTime")
+                if t:
+                    got.append({"id": o.get("id"), "url": o.get("pageUrl"), "t": t,
+                                "h": o["home"].get("name"), "a": o["away"].get("name")})
+        if got:
+            break
+    return got
+
+
+def fm_match(fx):
+    urls = []
+    if fx.get("url"):
+        urls.append(FOTMOB + fx["url"])
+    if fx.get("id"):
+        urls.append(f"{FOTMOB}/api/matchDetails?matchId={fx['id']}")
+        urls.append(f"{FOTMOB}/match/{fx['id']}")
+    for url in urls:
+        try:
+            d = get(url)
+        except Exception as e:
+            continue
+        if isinstance(d, str):
+            d = next_data(d)
+        if d:
+            return d
+    return None
+
+
+def parse_unavail(d):
+    """경기 데이터에서 팀별 결장자와 예상/확정 라인업을 찾는다."""
+    teams = []
+    for o in walk(d):
+        if isinstance(o.get("unavailable"), list) or (isinstance(o.get("starters"), list) and o.get("name")):
+            nm = o.get("name") or o.get("teamName")
+            un = []
+            for p in o.get("unavailable") or []:
+                if not isinstance(p, dict):
+                    continue
+                u = p.get("unavailability") or {}
+                un.append({"name": p.get("name") or (p.get("firstName", "") + " " + p.get("lastName", "")).strip(),
+                           "why": u.get("type") or p.get("type") or "unknown",
+                           "back": u.get("expectedReturn") or p.get("expectedReturn")})
+            xi = []
+            for p in o.get("starters") or []:
+                if isinstance(p, dict) and p.get("name"):
+                    xi.append(p["name"])
+            teams.append({"team": nm, "un": un, "xi": xi})
+    ltype = None
+    for o in walk(d):
+        if "lineupType" in o:
+            ltype = o.get("lineupType"); break
+    return teams, ltype
+
+
+def fotmob(upcoming):
+    res, ok = {}, 0
+    by_comp = {}
+    for m in upcoming:
+        by_comp.setdefault(m["comp"], []).append(m)
+    for comp, lst in by_comp.items():
+        if comp not in FM_LEAGUE:
+            continue
+        fxs = fm_fixtures(comp)
+        if not fxs:
+            continue
+        for m in lst:
+            t0 = parse_utc(m["date"])
+            best, bs = None, 0
+            for fx in fxs:
+                try:
+                    if abs((parse_utc(fx["t"]) - t0).total_seconds()) > 3 * 3600:
+                        continue
+                except Exception:
+                    continue
+                s = sim(fx["h"], m["h"]["name"]) + sim(fx["a"], m["a"]["name"])
+                if s > bs:
+                    best, bs = fx, s
+            if not best or bs < 1.2:
+                continue
+            d = fm_match(best)
+            if not d:
+                continue
+            teams, ltype = parse_unavail(d)
+            for side in ("h", "a"):
+                tm = m[side]
+                cand = max(teams, key=lambda x: sim(x["team"], tm["name"]), default=None)
+                if not cand or sim(cand["team"], tm["name"]) < 0.55:
+                    continue
+                r = res.setdefault(tm["id"], {"list": [], "pred": [], "src": []})
+                for u in cand["un"]:
+                    r["list"].append({"name": u["name"], "why": u["why"], "back": u["back"], "src": "FotMob"})
+                if cand["xi"]:
+                    r["pred"] = cand["xi"]; r["ptype"] = ltype
+                r["src"].append("FotMob"); ok += 1
+    print(f"   FotMob: 팀 {ok}개 결장 정보")
+    return res
+
+
+FPL_WHY = {"i": "injury", "s": "suspension", "d": "doubtful", "u": "unavailable", "n": "unavailable"}
+
+
+def fpl(espn_teams):
+    try:
+        d = http_json("https://fantasy.premierleague.com/api/bootstrap-static/", timeout=30, tries=2)
+    except Exception as e:
+        print("   FPL 실패", getattr(e, "code", e)); return {}
+    tmap = {}
+    for t in d.get("teams", []):
+        best = max(espn_teams, key=lambda x: max(sim(t["name"], x[1]), sim(t.get("short_name", ""), x[1])), default=None)
+        if best and sim(t["name"], best[1]) >= 0.6:
+            tmap[t["id"]] = best[0]
+    res = {}
+    for p in d.get("elements", []):
+        if p.get("status") == "a" or p["team"] not in tmap:
+            continue
+        if p.get("status") == "u" and "loan" in (p.get("news") or "").lower():
+            continue  # 임대·이적으로 빠진 선수
+        if p.get("status") in ("u", "n") and not p.get("news"):
+            continue
+        r = res.setdefault(tmap[p["team"]], {"list": [], "pred": [], "src": ["FPL"]})
+        r["list"].append({"name": f"{p.get('first_name','')} {p.get('second_name','')}".strip(),
+                          "short": p.get("web_name"), "why": FPL_WHY.get(p.get("status"), "unknown"),
+                          "chance": p.get("chance_of_playing_next_round"), "news": p.get("news"), "src": "FPL"})
+    print(f"   FPL: 팀 {len(res)}개")
+    return res
+
+
+def run(upcoming):
+    out = {}
+    if os.environ.get("NO_EXT"):
+        return out
+    try:
+        out = fotmob(upcoming)
+    except Exception as e:
+        print("   FotMob 전체 실패:", e)
+    epl = {(m[s]["id"], m[s]["name"]) for m in upcoming if m["comp"] == "eng.1" for s in ("h", "a")}
+    if epl:
+        f = fpl(sorted(epl))
+        for tid, r in f.items():
+            o = out.setdefault(tid, {"list": [], "pred": [], "src": []})
+            have = {norm(x["name"]) for x in o["list"]}
+            for x in r["list"]:
+                k = norm(x["name"])
+                hit = next((y for y in o["list"] if sim(y["name"], x["name"]) > 0.85), None)
+                if hit:
+                    hit.update({"chance": x.get("chance"), "news": x.get("news")})
+                    if "FPL" not in hit["src"]:
+                        hit["src"] += "·FPL"
+                elif k not in have:
+                    o["list"].append(x)
+            if "FPL" not in o["src"]:
+                o["src"].append("FPL")
+    save(OUT, {"at": now_kst().strftime("%Y-%m-%d %H:%M"), "teams": out}, compact=True)
+    return out
+
+
+if __name__ == "__main__":
+    ms = load(os.path.join(CACHE, "matches.json"), [])
+    now = dt.datetime.now(dt.timezone.utc)
+    up = [m for m in ms if not m["done"] and m["comp"] in FM_LEAGUE and now <= parse_utc(m["date"]) <= now + dt.timedelta(days=3)]
+    r = run(up)
+    print(json.dumps(r, ensure_ascii=False)[:1500])
