@@ -80,12 +80,18 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                     lu = an["lineup"]["h"]["confirmed"] and an["lineup"]["a"]["confirmed"]
                     lock = lu or (kick - now).total_seconds() <= 40 * 60
                     p = an["pick"]
+                    new_al = an["story"]["aligned"]
+                    old = pk or {}
+                    if old.get("aligned") is not None and old["aligned"] != new_al:
+                        al_prev, al_chg = old["aligned"], now_kst().strftime("%m-%d %H:%M")   # 그림 숫자가 바뀜
+                    else:
+                        al_prev, al_chg = old.get("al_prev"), old.get("al_chg")
                     picks[eid] = {"mkt": p["mkt"], "sel": p["sel"], "label": p["label"], "line": p.get("line"),
                                   "p": p["p"], "imp": p.get("imp"), "fin": p.get("fin"), "edge": p["edge"], "gap": p.get("gap"),
                                   "comp": m["comp"], "date": m["date"], "h": m["h"]["name"], "a": m["a"]["name"],
                                   "locked": bool(lock), "lineup": bool(lu), "at": now_kst().strftime("%m-%d %H:%M"),
-                                  "has_odds": p.get("has_odds"), "aligned": an["story"]["aligned"]}
-                    an["pick_state"] = {"locked": bool(lock), "lineup": bool(lu), "at": picks[eid]["at"]}
+                                  "has_odds": p.get("has_odds"), "aligned": new_al, "al_prev": al_prev, "al_chg": al_chg}
+                    an["pick_state"] = {"locked": bool(lock), "lineup": bool(lu), "at": picks[eid]["at"], "al_prev": al_prev, "al_chg": al_chg}
                     save(gfile, {"eid": eid, "comp": m["comp"], "compKo": COMP_KO[m["comp"]], "kick": m["date"],
                                  "h": team_js(m["h"]), "a": team_js(m["a"]), "venue": m.get("venue"), "an": an,
                                  "updated": now_kst().strftime("%Y-%m-%d %H:%M")}, compact=True)
@@ -103,7 +109,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 "state": m["state"], "detail": m.get("detail"), "done": m["done"],
                 "score": {"h": m.get("hs"), "a": m.get("as")} if m.get("hs") is not None and m["state"] != "pre" else None,
                 "h": team_js(m["h"]), "a": team_js(m["a"]),
-                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned")} if pk else None,
+                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg")} if pk else None,
                 "has": os.path.exists(gfile),
             })
         save(os.path.join(DATA, d + ".json"), {"date": d, "games": games, "updated": now_kst().strftime("%Y-%m-%d %H:%M")}, compact=True)
