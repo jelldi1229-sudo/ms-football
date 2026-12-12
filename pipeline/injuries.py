@@ -172,6 +172,9 @@ def fotmob(upcoming):
                 if cand["xi"]:
                     r["pred"] = cand["xi"]; r["ptype"] = ltype
                 r["src"].append("FotMob"); ok += 1
+    from collections import Counter
+    pt = Counter(str(v.get("ptype")) + ("/11명" if len(v.get("pred") or []) >= 11 else "/%d명" % len(v.get("pred") or [])) for v in res.values())
+    print("   FotMob 라인업 종류:", dict(pt))
     print(f"   FotMob: 팀 {ok}개 결장 정보")
     return res
 

@@ -424,7 +424,17 @@ def analyze(m, book, R, absent_src, now, play=None):
         ro = (s_up.get("rost") or {}).get(tid)
         confirmed = bool(ro and sum(p[3] for p in ro["p"]) >= 11)
         reg = regular_xi(P)
-        if confirmed:
+        # FotMob이 '확정 라인업'이라고 알려주면(ESPN보다 먼저 나올 수 있음) 그 11명으로 확정 처리.
+        # 공식 라인업은 킥오프 75분 전보다 일찍 나오지 않으므로, 100분보다 멀면 믿지 않고, 이름이 10명 이상 맞을 때만 씀.
+        fm_xi = None
+        if not confirmed and str(ext.get("ptype") or "").lower() in ("lineup", "confirmed", "official") \
+                and len(ext.get("pred") or []) >= 11 and (kick - now).total_seconds() <= 100 * 60:
+            tmp = [q for q in (find_player(P, n) for n in ext["pred"]) if q]
+            if len(tmp) >= 10:
+                fm_xi, confirmed = tmp, True
+        if fm_xi is not None:
+            xi, how = fm_xi, "확정 라인업 (FotMob)"
+        elif confirmed:
             xi_ids = [p[0] for p in ro["p"] if p[3]]
             xi = [P.get(pid) or {"id": pid, "name": next(p[1] for p in ro["p"] if p[0] == pid), "pos": pos_group(next(p[2] for p in ro["p"] if p[0] == pid)),
                                    "share_r": 0, "share": 0, "gshare": 0, "g": 0, "a": 0, "mins": 0} for pid in xi_ids]
