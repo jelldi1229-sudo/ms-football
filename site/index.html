@@ -6,13 +6,13 @@
 <title>MS 축구 · 경기 분석</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.svg">
-<meta name="theme-color" content="#0f1b33">
+<meta name="theme-color" content="#ffffff">
 <script>try{var _t=localStorage.getItem("msf-theme");if(!_t)_t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=_t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
-:root{--bg:#f4f6fa;--card:#fff;--ink:#0f1b33;--sub:#43516a;--mute:#7b879c;--line:#e3e8f0;--soft:#eef1f6;--dk:#0f1b33;--lime:#c6f432;--blue:#1d4ed8;--bb:#1d4ed8;--grn:#16a34a;--red:#dc2626;--org:#c2410c;--hl:#fff8e1}
-[data-theme=dark]{--bg:#0b1220;--card:#111a2c;--ink:#e8edf6;--sub:#b5c0d4;--mute:#7f8ba3;--line:#22304a;--soft:#1a2540;--dk:#1e2c4c;--hl:#2a2410;--blue:#7aa2ff;--bb:#3b63d6}
+:root{--bg:#F6F8FC;--card:#fff;--ink:#111214;--sub:#545B6B;--mute:#7A8293;--line:#E1E6F0;--soft:#EEF3FD;--main:#1A44A8;--dk:#1A44A8;--sky:#2A6FBF;--gold:#F5C518;--lime:#F5C518;--blue:#1A44A8;--bb:#1A44A8;--grn:#16a34a;--red:#B42318;--org:#c2410c;--hl:#F1F5FE;--chipbd:transparent}
+[data-theme=dark]{--bg:#0A0F1E;--card:#121A2E;--ink:#E8EDF7;--sub:#A9B4CB;--mute:#7F8AA3;--line:#26324D;--soft:#0A0F1E;--dk:#1A44A8;--sky:#5FA3E6;--hl:#1A2440;--blue:#9AB2EC;--bb:#3A63CC;--chipbd:#26324D}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.5 'Noto Sans KR',sans-serif}
 button{font-family:inherit;cursor:pointer;color:inherit}
@@ -20,31 +20,36 @@ a{color:inherit}
 .n{font-family:'Barlow Condensed','Noto Sans KR',sans-serif;font-variant-numeric:tabular-nums}
 .wrap{max-width:1080px;margin:0 auto;padding:0 16px}
 header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-.hd{display:flex;align-items:center;gap:12px;min-height:54px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:900;font-size:15px}
-.logo{width:28px;height:28px;border-radius:6px;background:var(--dk);color:var(--lime);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px}
-nav{display:flex;gap:4px}
-nav a{text-decoration:none;padding:6px 10px;border-radius:6px;color:var(--sub);font-weight:500}
-nav a.on{background:var(--soft);color:var(--ink);font-weight:700}
+.hd2{display:flex;flex-direction:column;gap:10px;padding-top:10px;padding-bottom:12px}
+.hrow{display:flex;align-items:center;gap:9px}
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:inherit}
+.brand svg{flex:none}
+.wm{display:flex;flex-direction:column;line-height:1.05}
+.wm b{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:19px;color:var(--ink)}
+.wm span{font-size:11px;font-weight:700;color:var(--blue)}
 .sp{flex:1}
-.ib{border:1px solid var(--line);background:var(--card);border-radius:6px;height:30px;min-width:30px;padding:0 8px;font-size:12px}
+.tb{width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:var(--card);display:flex;align-items:center;justify-content:center;padding:0;color:var(--sub)}
+[data-theme=dark] .tb{color:var(--gold)}
+nav.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--soft);border-radius:10px;padding:4px;max-width:520px;width:100%}
+nav.seg a{display:flex;justify-content:center;padding:7px 0;font-size:13px;font-weight:500;color:var(--sub);border-radius:7px;text-decoration:none}
+nav.seg a.on{background:var(--main);color:#fff;font-weight:800}
 .live{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--mute)}
-@media(max-width:520px){.brand .bt{display:none}nav a{padding:6px 8px}.hd{gap:8px;flex-wrap:nowrap}}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--grn);animation:pl 2s infinite}@keyframes pl{50%{opacity:.3}}
 main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 .dates{display:flex;gap:5px;align-items:center}
 .dchip{flex:1;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--sub);font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;min-width:0}
 .dchip b{font-size:14px;color:var(--ink)}
-.dchip.on{background:var(--dk);border-color:var(--dk);color:#fff}.dchip.on b{color:#fff}
+.dchip.on{background:var(--main);border-color:var(--main);color:var(--gold);flex:1.4}.dchip.on b{color:#fff}
 .dchip.today:not(.on) b{color:var(--blue)}
 .dar{width:32px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--card);flex:none}
 .comps{display:flex;gap:5px;flex-wrap:wrap}
 .cchip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--sub)}
-.cchip.on{background:var(--dk);border-color:var(--dk);color:#fff;font-weight:700}
+.cchip.on{background:var(--sky);border-color:var(--sky);color:#fff;font-weight:700}
 .cchip small{opacity:.7}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px}
 .pad{padding:12px 14px}
 .lgh{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;margin:6px 2px 2px}
+.lgh::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--gold)}
 .lgh .cnt{color:var(--mute);font-weight:400;font-size:12px}
 .gc{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;margin-top:6px}
 .gc:hover{border-color:var(--blue)}
@@ -62,11 +67,11 @@ main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 .sc{text-align:center;font-size:20px;font-weight:700}
 .sc.pre{font-size:13px;color:var(--mute);font-weight:500}
 .pkrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;padding-left:60px}
-.pk{display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;color:#fff;background:var(--dk);white-space:nowrap}
-.pk.x12{background:#0f766e}.pk.ah{background:var(--dk)}.pk.ou{background:var(--bb)}
-.pk small{font-weight:500;opacity:.85;font-size:11px}
-.pk .lk{font-size:10px;background:var(--lime);color:#0f1b33;border-radius:3px;padding:0 4px}
-.pk .pre{font-size:10px;background:rgba(255,255,255,.2);border-radius:3px;padding:0 4px}
+.pk{display:inline-flex;align-items:center;gap:4px;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;color:#fff;background:#111214;border:1px solid var(--chipbd);white-space:nowrap}
+.pk .pc{color:var(--gold);font-weight:600}
+.pk small{font-weight:500;opacity:.75;font-size:11px}
+.stl{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:var(--ink)}
+.stp{font-size:11px;font-weight:700;color:var(--sky);border:1px dashed var(--sky);border-radius:999px;padding:0 7px}
 .res{font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px}
 .res.h{background:#dcfce7;color:#166534}.res.m{background:#fee2e2;color:#991b1b}.res.p{background:var(--soft);color:var(--sub)}
 [data-theme=dark] .res.h{background:#14532d;color:#bbf7d0}[data-theme=dark] .res.m{background:#7f1d1d;color:#fecaca}
@@ -81,11 +86,17 @@ h3{font-size:13px;margin:12px 0 6px;color:var(--sub)}
 .mh .nm{font-size:17px;font-weight:900}
 .mh .big{font-size:34px;font-weight:700}
 .back{border:0;background:none;color:var(--blue);padding:0;font-size:13px}
-.pick{border-radius:10px;padding:12px 14px;background:var(--dk);color:#fff;display:flex;flex-direction:column;gap:6px}
+.pick{border-radius:12px;padding:14px;background:var(--main);border:1px solid #3A63CC;color:#fff;display:flex;flex-direction:column;gap:7px}
 .pick .lab{font-size:20px;font-weight:900}
 .pick .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;opacity:.92}
-.pick .meta b{color:var(--lime)}
-.pick .stt{font-size:11px;background:rgba(255,255,255,.14);border-radius:4px;padding:1px 6px;width:max-content}
+.pick .meta b{color:var(--gold)}
+.grps{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.gon{font-size:11px;font-weight:700;background:var(--gold);color:#111214;border-radius:4px;padding:1px 6px}
+.goff{font-size:11px;font-weight:700;color:#9AB2EC;border:1px solid #3A63CC;border-radius:4px;padding:0 6px}
+.gcnt{font-size:11px;font-weight:800;background:#111214;color:var(--gold);border-radius:4px;padding:1px 7px;margin-left:4px}
+.pick .stt{font-size:11px;color:#DCE5FA;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pick .stt .lkb{font-weight:800;background:var(--gold);color:#111214;border-radius:4px;padding:1px 6px}
+.pick .stt .prb{font-weight:700;color:#fff;border:1px dashed #9AB2EC;border-radius:999px;padding:0 7px}
 .story{background:var(--hl);border-radius:8px;padding:10px 12px;line-height:1.7}
 ul.fl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
 ul.fl li{display:flex;gap:8px;align-items:flex-start}
@@ -107,12 +118,13 @@ tr.sel td{background:var(--hl);font-weight:700}
 .abs li{font-size:12px}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
 .tabs button{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:4px 10px;font-size:12px}
-.tabs button.on{background:var(--dk);color:#fff;border-color:var(--dk);font-weight:700}
+.tabs button.on{background:var(--main);color:#fff;border-color:var(--main);font-weight:700}
 .bar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden;display:flex}
 .bar i{display:block;height:100%}
 .note{font-size:11px;color:var(--mute);line-height:1.6}
 .alb{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:20px;border-radius:5px;font-size:11px;font-weight:800;padding:0 5px}
-.alb.a5{background:var(--lime);color:#0f1b33}.alb.a4{background:#16a34a;color:#fff}.alb.a3{background:#0ea5e9;color:#fff}.alb.a2{background:#f59e0b;color:#fff}.alb.a1{background:#f97316;color:#fff}.alb.a0{background:var(--soft);color:var(--mute)}
+.alb.a0{background:#F1F3F8;color:#545B6B;box-shadow:inset 0 0 0 1px #E1E6F0}.alb.a1{background:#DCE5FA;color:#10307F}.alb.a2{background:#9AB2EC;color:#0A1A45}.alb.a3{background:#3A63CC;color:#fff}.alb.a4{background:#1A44A8;color:#fff}.alb.a5{background:#0A1A45;color:#fff}
+[data-theme=dark] .alb.a0{background:#1A2440;color:#7F8AA3;box-shadow:none}[data-theme=dark] .alb.a1{background:#1C2A52;color:#9AB2EC}[data-theme=dark] .alb.a2{background:#26324D;color:#9AB2EC}[data-theme=dark] .alb.a3{background:#3A63CC;color:#fff}[data-theme=dark] .alb.a4{background:#5B86E5;color:#fff}[data-theme=dark] .alb.a5{background:#9DB8FF;color:#0A0F1E}
 .prow{display:grid;grid-template-columns:44px 64px minmax(0,1fr);gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .prow:last-child{border-bottom:0}.prow:hover{background:var(--soft)}
 .prow .mt{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -124,12 +136,9 @@ tr.sel td{background:var(--hl);font-weight:700}
 </style>
 </head>
 <body>
-<header><div class="wrap hd">
-  <a class="brand" href="#/"><span class="logo">MS</span><span class="bt">축구 경기 분석</span></a>
-  <nav><a href="#/" id="nv-g">경기</a><a href="#/picks" id="nv-p">그림별 픽</a><a href="#/report" id="nv-r">모델 성적</a></nav>
-  <span class="sp"></span>
-  <span class="live" id="live"></span>
-  <button class="ib" id="theme" title="다크 모드">◐</button>
+<header><div class="wrap hd2">
+  <div class="hrow"><a class="brand" href="#/"><svg width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="MS"><defs><clipPath id="hc"><circle cx="32" cy="32" r="29"/></clipPath></defs><g clip-path="url(#hc)"><rect width="64" height="64" fill="#111214"/><rect x="11" width="10" height="64" fill="#23262E"/><rect x="31" width="10" height="64" fill="#23262E"/><rect x="51" width="10" height="64" fill="#23262E"/></g><circle cx="32" cy="32" r="29.5" fill="none" stroke="#F5C518" stroke-width="3"/><text x="32" y="41" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="24" fill="#FFFFFF">MS</text></svg><span class="wm"><b>MS</b><span>축구 경기 분석</span></span></a><span class="sp"></span><span class="live" id="live"></span><button class="tb" id="theme" aria-label="다크 모드 전환"></button></div>
+  <nav class="seg"><a href="#/" id="nv-g">경기</a><a href="#/picks" id="nv-p">그림별 픽</a><a href="#/report" id="nv-r">모델 성적</a></nav>
 </div></header>
 <div class="wrap"><main id="app"><div class="empty">불러오는 중…</div></main></div>
 <script>
@@ -143,17 +152,20 @@ const kst=s=>{const d=new Date(s);return new Date(d.getTime()+9*3600e3)};
 const hm=s=>{const d=kst(s);return String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0")};
 const DOW="일월화수목금토";
 async function J(u){const r=await fetch(u+(u.includes("?")?"&":"?")+"t="+Date.now());if(!r.ok)throw new Error(r.status);return r.json()}
-document.getElementById("theme").onclick=()=>{const t=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=t;try{localStorage.setItem("msf-theme",t)}catch(e){}};
+const MOON='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+const SUN='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+function themeIcon(){const d=document.documentElement.dataset.theme==="dark";const b=document.getElementById("theme");b.innerHTML=d?SUN:MOON;document.querySelector('meta[name=theme-color]').content=d?"#121A2E":"#ffffff"}
+themeIcon();
+document.getElementById("theme").onclick=()=>{const t=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=t;try{localStorage.setItem("msf-theme",t)}catch(e){};themeIcon()};
 function img(t,cls){return `<img ${cls?`class="${cls}"`:""} src="${t.logo}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`}
+const LOCK='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 function pickChip(p,short){
   if(!p) return "";
-  const c=p.mkt==="승무패"?"x12":p.mkt==="핸디"?"ah":"ou";
-  const st=p.locked?`<span class="lk">고정</span>`:`<span class="pre">예상</span>`;
-  const ed=p.imp!=null?` · 모델 ${pct(p.p)}/배당 ${pct(p.imp)}`:"";
-  const gp="";
+  const st=p.locked?`<span class="stl">${LOCK}고정</span>`:`<span class="stp">예상</span>`;
+  const ed=p.imp!=null?` <small>모델 ${pct(p.p)}·배당 ${pct(p.imp)}</small>`:"";
   let r="";
   if(p.res!=null){r=p.res>0?`<span class="res h">${p.res===1?"적중":"반적중"}</span>`:p.res<0?`<span class="res m">${p.res===-1?"미적중":"반미적중"}</span>`:`<span class="res p">적특</span>`}
-  return `${p.aligned!=null?`<span class="${alCls(p.aligned)}">그림 ${p.aligned}/5</span>`:""}<span class="pk ${c}">${st}${esc(p.mkt)} ${esc(p.label)} <small>${pct(p.fin!=null?p.fin:p.p)}${short?"":ed+gp}</small></span>${r}`;
+  return `${p.aligned!=null?`<span class="${alCls(p.aligned)}">그림 ${p.aligned}/5</span>`:""}<span class="pk">${esc(p.mkt)} ${esc(p.label)} <b class="pc">${pct(p.fin!=null?p.fin:p.p)}</b>${short?"":ed}</span>${st}${r}`;
 }
 function statusCell(g){
   const L=LIVE[g.eid]; const state=L?L.state:g.state; const det=L?L.detail:g.detail;
@@ -226,9 +238,10 @@ async function renderGame(eid){
    <div id="gscore">${L&&L.state!=="pre"?`<div class="big n">${L.score.h} : ${L.score.a}</div><div class="small">${esc(L.detail)}</div>`:`<div class="small">예상 득점</div><div class="big n">${an.lam.h} : ${an.lam.a}</div>`}</div>
    <div>${img(G.a)}<div class="nm">${esc(G.a.ko)}</div><div class="small">원정</div></div></div></div>`;
   // 픽
-  h+=`<div class="pick"><div class="stt">${stt.locked?"🔒 고정된 픽":"예상 픽 — 라인업 발표 전이라 바뀔 수 있음"} · ${stt.lineup?"확정 라인업 반영":"예상 라인업 기준"} · ${esc(stt.at||"")}</div>
+  h+=`<div class="pick"><div class="stt">${stt.locked?`<span class="lkb">고정</span>`:`<span class="prb">예상</span><span>라인업 발표 전이라 바뀔 수 있음</span>`}<span>${stt.lineup?"확정 라인업 반영":"예상 라인업 기준"} · ${esc(stt.at||"")}</span></div>
    <div class="lab">${esc(p.mkt)} · ${esc(p.label)}</div>
-   <div class="meta"><span>최종 확률 <b>${pct(p.fin!=null?p.fin:p.p)}</b></span><span>모델 ${pct(p.p)}</span>${p.imp!=null?`<span>배당 ${pct(p.imp)}</span><span>모델−배당 ${sgn(Math.round(p.edge*1000)/10)}%p</span>`:`<span>배당 없음(모델만)</span>`}${p.gap!=null?`<span>모델 기대값의 라인 대비 ${sgn(p.gap)}골</span>`:""}<span>같은 방향 갈래 <b>${an.story.aligned}/5</b> (${esc(an.story.groups.join("·")||"–")})</span></div>
+   <div class="meta"><span>최종 확률 <b>${pct(p.fin!=null?p.fin:p.p)}</b></span><span>모델 ${pct(p.p)}</span>${p.imp!=null?`<span>배당 ${pct(p.imp)}</span><span>모델−배당 ${sgn(Math.round(p.edge*1000)/10)}%p</span>`:`<span>배당 없음(모델만)</span>`}${p.gap!=null?`<span>모델 기대값의 라인 대비 ${sgn(p.gap)}골</span>`:""}</div>
+   <div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"gon":"goff"}">${g}</span>`).join("")}<span class="gcnt">그림 ${an.story.aligned}/5</span></div>
    <div style="font-size:11px;opacity:.8">최종 확률 = 모델 분석 50% + 배당 50%. 이번 시즌 검증에서 같은 방향 갈래 3개 이상인 픽 적중률 65%대, 2개 이하는 51%대.</div></div>`;
   h+=`<div class="card pad"><h2>판단</h2><div class="story">${esc(an.story.text)}</div>
     <div class="grid2" style="margin-top:10px"><div><h3>근거</h3><ul class="fl">${an.story.pros.map(f=>`<li><span class="tg pro">${esc(f.g)}</span><span>${esc(f.t)}</span></li>`).join("")||'<li class="small">없음</li>'}</ul></div>
