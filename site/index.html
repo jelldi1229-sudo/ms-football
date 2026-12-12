@@ -29,6 +29,7 @@ nav a.on{background:var(--soft);color:var(--ink);font-weight:700}
 .sp{flex:1}
 .ib{border:1px solid var(--line);background:var(--card);border-radius:6px;height:30px;min-width:30px;padding:0 8px;font-size:12px}
 .live{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--mute)}
+@media(max-width:520px){.brand .bt{display:none}nav a{padding:6px 8px}.hd{gap:8px;flex-wrap:nowrap}}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--grn);animation:pl 2s infinite}@keyframes pl{50%{opacity:.3}}
 main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 .dates{display:flex;gap:5px;align-items:center}
@@ -110,12 +111,22 @@ tr.sel td{background:var(--hl);font-weight:700}
 .bar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden;display:flex}
 .bar i{display:block;height:100%}
 .note{font-size:11px;color:var(--mute);line-height:1.6}
+.alb{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:20px;border-radius:5px;font-size:11px;font-weight:800;padding:0 5px}
+.alb.a5{background:var(--lime);color:#0f1b33}.alb.a4{background:#16a34a;color:#fff}.alb.a3{background:#0ea5e9;color:#fff}.alb.a2{background:#f59e0b;color:#fff}.alb.a1{background:#f97316;color:#fff}.alb.a0{background:var(--soft);color:var(--mute)}
+.prow{display:grid;grid-template-columns:44px 64px minmax(0,1fr);gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.prow:last-child{border-bottom:0}.prow:hover{background:var(--soft)}
+.prow .mt{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .mt span{font-weight:400;color:var(--mute);font-size:11px;margin-left:4px}
+.prow .sub{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:3px}
+.sumg{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}@media(max-width:520px){.sumg{grid-template-columns:repeat(3,1fr)}}
+.sumg div{border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:center}
+.sumg b{display:block;font-size:18px}.sumg small{color:var(--mute);font-size:11px}
 </style>
 </head>
 <body>
 <header><div class="wrap hd">
-  <a class="brand" href="#/"><span class="logo">MS</span>축구 경기 분석</a>
-  <nav><a href="#/" id="nv-g">경기</a><a href="#/report" id="nv-r">모델 성적</a></nav>
+  <a class="brand" href="#/"><span class="logo">MS</span><span class="bt">축구 경기 분석</span></a>
+  <nav><a href="#/" id="nv-g">경기</a><a href="#/picks" id="nv-p">그림별 픽</a><a href="#/report" id="nv-r">모델 성적</a></nav>
   <span class="sp"></span>
   <span class="live" id="live"></span>
   <button class="ib" id="theme" title="다크 모드">◐</button>
@@ -139,10 +150,10 @@ function pickChip(p,short){
   const c=p.mkt==="승무패"?"x12":p.mkt==="핸디"?"ah":"ou";
   const st=p.locked?`<span class="lk">고정</span>`:`<span class="pre">예상</span>`;
   const ed=p.imp!=null?` · 모델 ${pct(p.p)}/배당 ${pct(p.imp)}`:"";
-  const gp=p.aligned!=null?` · 그림 ${p.aligned}/5`:"";
+  const gp="";
   let r="";
   if(p.res!=null){r=p.res>0?`<span class="res h">${p.res===1?"적중":"반적중"}</span>`:p.res<0?`<span class="res m">${p.res===-1?"미적중":"반미적중"}</span>`:`<span class="res p">적특</span>`}
-  return `<span class="pk ${c}">${st}${esc(p.mkt)} ${esc(p.label)} <small>${pct(p.fin!=null?p.fin:p.p)}${short?"":ed+gp}</small></span>${r}`;
+  return `${p.aligned!=null?`<span class="${alCls(p.aligned)}">그림 ${p.aligned}/5</span>`:""}<span class="pk ${c}">${st}${esc(p.mkt)} ${esc(p.label)} <small>${pct(p.fin!=null?p.fin:p.p)}${short?"":ed+gp}</small></span>${r}`;
 }
 function statusCell(g){
   const L=LIVE[g.eid]; const state=L?L.state:g.state; const det=L?L.detail:g.detail;
@@ -197,7 +208,7 @@ async function pollLive(){
       LIVE[e.id]={state:t.state,detail:t.state==="in"?(cp.status.displayClock||t.shortDetail):t.shortDetail,score:{h:+H.score,a:+A.score}};if(t.state==="in")any=true});
   }catch(e){}}}));
   document.getElementById("live").innerHTML=any?`<span class="dot"></span>실시간`:"";
-  const r=route(); if(r.v==="list") renderListQuick(); else if(r.v==="game") updateGameScore();
+  const r=route(); if(r.v==="list") renderListQuick(); else if(r.v==="game") updateGameScore(); else if(r.v==="picks") renderPicks();
 }
 function renderListQuick(){document.querySelectorAll(".gc").forEach(()=>{});renderList()}
 function startLive(){if(liveTimer)return;pollLive();liveTimer=setInterval(pollLive,60e3)}
@@ -289,26 +300,63 @@ function secLU(an){
    ${x.scorers.length?`<div class="small" style="margin-top:6px">득점 기여: ${x.scorers.map(q=>`${esc(q.n)} ${q.g}골 ${q.a}도움`).join(" · ")}</div>`:""}</div>`});
   return h+`</div><div class="note" style="margin-top:6px">결장자: FotMob(전 대회)·FPL(프리미어리그)·ESPN 명단 추정. 예상 라인업은 최근 선발 기록과 결장자를 반영해 모델이 세워요.</div></div>`;
 }
+// ── 그림별 픽 (날짜별 3/5·4/5·5/5 필터)
+let alF="all", pDay=null;
+const alLv=a=>Math.max(0,Math.min(5,a||0));
+const alCls=a=>"alb a"+alLv(a);
+async function renderPicks(){
+  pDay=pDay||IDX.today;
+  const ds=IDX.dates; let games=[];
+  if(pDay==="all"){for(const d of ds){try{const D=await loadDay(d);games=games.concat((D.games||[]).map(g=>Object.assign({_d:d},g)))}catch(e){}}}
+  else{const D=await loadDay(pDay);games=(D.games||[]).map(g=>Object.assign({_d:pDay},g))}
+  games=games.filter(g=>g.pick);
+  const cnt={5:0,4:0,3:0,2:0,1:0,0:0};games.forEach(g=>{cnt[alLv(g.pick.aligned)]++});
+  let i=ds.indexOf(pDay);
+  let h=`<div class="dates"><button class="dar" ${pDay==="all"||i<=0?"disabled":""} onclick="pDay=IDX.dates[IDX.dates.indexOf(pDay)-1];renderPicks()">‹</button>`+
+    ds.slice(Math.max(0,Math.min((i<0?ds.length:i)-3,ds.length-6)),Math.max(0,Math.min((i<0?ds.length:i)-3,ds.length-6))+6).map(d=>{const x=new Date(d+"T00:00:00Z");return `<button class="dchip ${d===pDay?"on":""} ${d===IDX.today?"today":""}" onclick="pDay='${d}';renderPicks()"><span>${d===IDX.today?"오늘":(x.getUTCMonth()+1)+"/"+x.getUTCDate()}</span><b>${DOW[x.getUTCDay()]}</b></button>`}).join("")+
+    `<button class="dchip ${pDay==="all"?"on":""}" onclick="pDay='all';renderPicks()"><span>모든</span><b>날짜</b></button>`+
+    `<button class="dar" ${pDay==="all"||i>=ds.length-1?"disabled":""} onclick="pDay=IDX.dates[IDX.dates.indexOf(pDay)+1];renderPicks()">›</button></div>`;
+  h+=`<div class="comps">${[["all","전체"],["5","5/5"],["4","4/5"],["3","3/5"],["2","2/5"],["1","1/5"],["0","0/5"]].map(([k,l])=>`<button class="cchip ${alF===k?"on":""}" onclick="alF='${k}';renderPicks()">${l} <small>${k==="all"?games.length:cnt[+k]}</small></button>`).join("")}</div>`;
+  let R=null;try{R=await J("data/record.json")}catch(e){}
+  const rec=(k)=>{const v=R&&R.aligned&&R.aligned[k];return v&&v.n?`${v.hit}/${v.hit+v.miss} (${(v.rate*100).toFixed(0)}%)`:"채점 전"};
+  const bt=(k)=>{const B=R&&R.backtest&&R.backtest.aligned;const v=B&&B[k];return v&&v.n?`${(v.rate*100).toFixed(0)}% <span style="opacity:.7">(${v.n})</span>`:"–"};
+  h+=`<div class="card pad"><div class="sumg">${[5,4,3,2,1,0].map(a=>[a,a+"/5"]).map(([a,k])=>`<div><span class="${alCls(a)}">${k}</span><b class="n">${cnt[a]}</b><small>경기</small><br><small>실제 ${rec(k)}</small><br><small>검증 ${bt(k)}</small></div>`).join("")}</div>
+   <div class="note" style="margin-top:6px">그림 N/5 = 상성·흐름·일정·홈원정·라인업 다섯 갈래 중 픽과 같은 방향을 가리키는 갈래 수 (나머지는 중립이거나 반대). "5개 중 몇 개 맞는다"는 뜻이 아니에요. 실제 = 고정된 픽 채점 누적, 검증 = 이번 시즌 백테스트 적중률(괄호는 경기 수). 1/5·2/5는 검증상 반반 수준.</div></div>`;
+  const sel=games.filter(g=>alF==="all"||alLv(g.pick.aligned)===+alF).sort((a,b)=>(b.pick.aligned||0)-(a.pick.aligned||0)||(b.pick.fin||b.pick.p)-(a.pick.fin||a.pick.p));
+  if(!sel.length) h+=`<div class="card empty">${pDay==="all"?"":"이 날은 "}조건에 맞는 픽이 없어요.</div>`;
+  [5,4,3,2,1,0].forEach(a=>{
+    const gs=sel.filter(g=>alLv(g.pick.aligned)===a); if(!gs.length)return;
+    h+=`<div class="card pad"><div class="lgh" style="margin:0 0 4px"><span class="${alCls(a)}">${a}/5</span> <span class="cnt">${gs.length}경기 · 검증 적중률 ${bt(a+"/5")}</span></div>`;
+    gs.forEach(g=>{const L=LIVE[g.eid];const st=L?L.state:g.state;const sc=L&&L.state!=="pre"?L.score:g.score;
+      h+=`<div class="prow" onclick="location.hash='#/g/${g.eid}'"><div class="time">${pDay==="all"?(+g._d.slice(5,7))+"/"+(+g._d.slice(8))+"<br>":""}${hm(g.kick)}</div>
+        <div class="small">${esc(g.compKo)}</div>
+        <div><div class="mt">${esc(g.h.ko)} ${sc&&st!=="pre"&&sc.h!=null?`<b class="n" style="${st==="in"?"color:var(--red)":""}">${sc.h}:${sc.a}</b>`:"vs"} ${esc(g.a.ko)}${st==="in"?`<span style="color:var(--red)">● 진행 중</span>`:""}</div>
+        <div class="sub">${pickChip(g.pick,true)}</div></div></div>`});
+    h+=`</div>`;
+  });
+  app.innerHTML=h; cur=pDay==="all"?IDX.today:pDay; startLive();
+}
 // ── 모델 성적
 async function renderReport(){
   let R; try{R=await J("data/record.json")}catch(e){app.innerHTML=`<div class="card empty">아직 채점된 경기가 없어요.</div>`;return}
   const t=(title,obj)=>`<h3>${title}</h3><table><tr><th class="l">구분</th><th>경기</th><th>적중</th><th>미적중</th><th>적특</th><th>적중률</th></tr>${Object.entries(obj).map(([k,v])=>`<tr><td class="l">${esc(k)}</td><td>${v.n}</td><td>${v.hit}</td><td>${v.miss}</td><td>${v.push}</td><td><b>${v.rate==null?"–":(v.rate*100).toFixed(1)+"%"}</b></td></tr>`).join("")}</table>`;
   let h=`<div class="card pad"><h2>모델 성적</h2><div class="small">고정된 픽만 채점 (반적중·반미적중 포함, 적특 제외 적중률)</div>`;
-  h+=t("전체",{"전체":R.all})+t("시장별",R.mkt)+(R.fin?t("최종 확률 구간",R.fin):"")+t("모델−배당 차이 구간",R.edge)+t("라인 대비 골 차이 구간 (핸디·언오버)",R.gap)+t("라인업 반영 여부",R.lineup)+t("대회별",R.comp);
+  h+=t("전체",{"전체":R.all})+(R.aligned?t("그림(같은 방향 갈래 수)",R.aligned):"")+t("시장별",R.mkt)+(R.fin?t("최종 확률 구간",R.fin):"")+t("모델−배당 차이 구간",R.edge)+t("라인 대비 골 차이 구간 (핸디·언오버)",R.gap)+t("라인업 반영 여부",R.lineup)+t("대회별",R.comp);
   h+=`<h3>최근 픽</h3><table><tr><th>날짜</th><th>대회</th><th class="l">경기</th><th class="l">픽</th><th>스코어</th><th>결과</th></tr>${R.recent.map(r=>`<tr><td>${kst(r.d).toISOString().slice(5,10)}</td><td>${esc(r.c)}</td><td class="l">${esc(r.m)}</td><td class="l">${esc(r.mkt)} ${esc(r.pick)}</td><td>${esc(r.s||"")}</td><td>${r.res>0?'<span class="res h">적중</span>':r.res<0?'<span class="res m">미적중</span>':'<span class="res p">적특</span>'}</td></tr>`).join("")}</table>`;
   const B=R.backtest;
   if(B){const bt=(title,obj)=>`<h3>${title}</h3><table><tr><th class="l">구분</th><th>경기</th><th>적중</th><th>미적중</th><th>적중률</th><th>수익률</th></tr>${Object.entries(obj).map(([k,v])=>`<tr><td class="l">${esc(k)}</td><td>${v.n}</td><td>${v.hit}</td><td>${v.miss}</td><td><b>${(v.rate*100).toFixed(1)}%</b></td><td>${(v.roi*100>0?"+":"")+(v.roi*100).toFixed(1)}%</td></tr>`).join("")}</table>`;
     h+=`<h2 style="margin-top:18px">시즌 검증 (백테스트)</h2><div class="small">${esc(B.from)} ~ ${esc(B.to)} 끝난 경기를, 그 경기 직전까지의 데이터만으로 다시 분석해 마감 배당으로 채점. 수익률은 배당 그대로 1씩 걸었을 때.</div>`+bt("전체",{"전체":B.all})+bt("시장별",B.mkt)+bt("최종 확률 구간",B.fin)+(B.aligned?bt("같은 방향 갈래 수",B.aligned):"")+bt("대회별",B.comp)+`<div class="small">승무패 로그손실(낮을수록 정확): 모델 ${B.logloss.model} · 배당 ${B.logloss.market}</div>`}
   app.innerHTML=h+`<div class="note" style="margin-top:6px">갱신 ${esc(R.updated)}</div></div>`;
 }
-function route(){const h=location.hash||"#/";let m;if(m=h.match(/^#\/g\/(\d+)/))return{v:"game",id:m[1]};if(h.startsWith("#/report"))return{v:"report"};if(m=h.match(/^#\/d\/(\d{4}-\d\d-\d\d)/))return{v:"list",d:m[1]};return{v:"list"}}
+function route(){const h=location.hash||"#/";let m;if(h.startsWith("#/picks"))return{v:"picks"};if(m=h.match(/^#\/g\/(\d+)/))return{v:"game",id:m[1]};if(h.startsWith("#/report"))return{v:"report"};if(m=h.match(/^#\/d\/(\d{4}-\d\d-\d\d)/))return{v:"list",d:m[1]};return{v:"list"}}
 async function render(){
   const r=route();
-  document.getElementById("nv-g").className=r.v!=="report"?"on":"";document.getElementById("nv-r").className=r.v==="report"?"on":"";
+  document.getElementById("nv-g").className=(r.v==="list"||r.v==="game")?"on":"";document.getElementById("nv-p").className=r.v==="picks"?"on":"";document.getElementById("nv-r").className=r.v==="report"?"on":"";
   try{
     if(!IDX) IDX=await J("data/index.json");
     if(r.v==="list"){cur=r.d||cur||IDX.today; if(!IDX.dates.includes(cur)) cur=IDX.today; await renderList()}
     else if(r.v==="game") await renderGame(r.id);
+    else if(r.v==="picks") await renderPicks();
     else await renderReport();
     window.scrollTo(0,0);
   }catch(e){app.innerHTML=`<div class="card empty">데이터를 불러오지 못했어요. (${esc(e.message)})</div>`}

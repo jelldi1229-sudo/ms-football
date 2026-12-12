@@ -145,11 +145,12 @@ def record(picks):
         out["gap"][lab] = agg([p for p in rows if p.get("gap") is not None and lo <= p["gap"] < hi])
     for c in MAIN:
         out["comp"][COMP_KO[c]] = agg([p for p in rows if p["comp"] == c])
+    out["aligned"] = {f"{k}/5": agg([p for p in rows if min(p.get("aligned") or 0, 5) == k]) for k in (5, 4, 3, 2, 1, 0)}
     out["lineup"]["라인업 발표 후 고정"] = agg([p for p in rows if p.get("lineup")])
     out["lineup"]["라인업 전 고정"] = agg([p for p in rows if not p.get("lineup")])
     recent = sorted(rows, key=lambda p: p["date"], reverse=True)[:40]
     out["recent"] = [{"d": p["date"], "c": COMP_KO.get(p["comp"]), "m": f"{p['h']} - {p['a']}", "pick": p["label"],
-                      "mkt": p["mkt"], "s": p.get("score"), "res": p["res"], "edge": p.get("edge"), "gap": p.get("gap")} for p in recent]
+                      "mkt": p["mkt"], "s": p.get("score"), "res": p["res"], "edge": p.get("edge"), "gap": p.get("gap"), "al": p.get("aligned")} for p in recent]
     out["backtest"] = load(os.path.join(MODEL, "backtest.json"))
     out["updated"] = now_kst().strftime("%Y-%m-%d %H:%M")
     save(os.path.join(DATA, "record.json"), out, compact=True)

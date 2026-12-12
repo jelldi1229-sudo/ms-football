@@ -83,8 +83,7 @@ def main(start="2026-09-20", end=None):
                "fin": {lab: js([r for r in rows if lo <= r["fin"] < hi]) for lo, hi, lab in
                        ((0, 0.55, "55% 미만"), (0.55, 0.6, "55~60%"), (0.6, 0.65, "60~65%"), (0.65, 0.7, "65~70%"), (0.7, 1.01, "70% 이상"))},
                "comp": {COMP_KO[c]: js([r for r in rows if r["comp"] == c]) for c in MAIN},
-               "aligned": {"0~2개": js([r for r in rows if r["aligned"] <= 2]), "3개": js([r for r in rows if r["aligned"] == 3]),
-                           "4개": js([r for r in rows if r["aligned"] == 4]), "5개": js([r for r in rows if r["aligned"] >= 5])},
+               "aligned": {f"{k}/5": js([r for r in rows if min(r["aligned"], 5) == k]) for k in (5, 4, 3, 2, 1, 0)},
                "logloss": {"model": round(ll_m / max(nll, 1), 4), "market": round(ll_k / max(nll, 1), 4), "n": nll}}
     save(os.path.join(MODEL, "backtest.json"), summary)
     return rows
