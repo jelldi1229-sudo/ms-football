@@ -63,78 +63,88 @@ export default {
   async scheduled(ev, env, ctx) { ctx.waitUntil(tick(env)); },
 };
 
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const ROUNDS = 4, GAP = 15000;   // 1분 안에 15초 간격으로 4번 확인
+
 async function tick(env) {
   const subs = await getSubs(env);
   const now = Date.now();
   const games = {};
   for (const s of Object.values(subs)) for (const [eid, g] of Object.entries(s.games)) games[eid] = g;
-  // 킥오프 15분 전 ~ 킥오프 4시간 뒤만 확인
+  const st = (await env.KV.get("st", { type: "json", cacheTtl: 30 })) || {};
+  // 끝났거나 오래된 경기는 정리
+  const drop = [], dead = [];   // 지울 것만 모아뒀다가 마지막에 최신 목록에 반영 (그 사이 새로 켠 알림을 덮어쓰지 않게)
+  for (const [k, s] of Object.entries(subs)) for (const [eid, g] of Object.entries(s.games)) {
+    const t = Date.parse(g.kick);
+    if ((t && now > t + 5 * 3600e3) || (st[eid] && st[eid].done)) drop.push([k, eid]);
+  }
+  // 킥오프 15분 전 ~ 킥오프 4시간 뒤만 확인 (한 번에 최대 12경기)
   const live = Object.keys(games).filter(eid => {
     const k = Date.parse(games[eid].kick);
-    return !k || (now > k - 15 * 60e3 && now < k + 4 * 3600e3);
-  });
-  let subsDirty = false;
-  // 끝났거나 오래된 경기는 정리
-  const stAll = (await env.KV.get("st", { type: "json", cacheTtl: 30 })) || {};
-  for (const s of Object.values(subs)) for (const [eid, g] of Object.entries(s.games)) {
-    const k = Date.parse(g.kick);
-    if ((k && now > k + 5 * 3600e3) || (stAll[eid] && stAll[eid].state === "post" && stAll[eid].done)) { delete s.games[eid]; subsDirty = true; }
-  }
-  if (!live.length) {
-    if (subsDirty) await env.KV.put("subs", JSON.stringify(subs));
-    return;
-  }
-  const st = stAll; let stDirty = false; const msgs = [];
-  await Promise.all(live.map(async eid => {
-    const g = games[eid];
-    let j;
-    try {
-      const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${g.comp}/summary?event=${eid}`, { cf: { cacheTtl: 0 } });
-      if (!r.ok) return;
-      j = await r.json();
-    } catch (e) { return; }
-    const c = j.header && j.header.competitions && j.header.competitions[0];
-    if (!c) return;
-    const H = c.competitors.find(x => x.homeAway === "home"), A = c.competitors.find(x => x.homeAway === "away");
-    const hs = +H.score || 0, as = +A.score || 0, state = c.status.type.state;
-    const prev = st[eid];
-    const url = `${SITE}#/g/${eid}`;
-    const pk = g.pick ? ` · 내 픽 ${g.pick}` : "";
-    if (!prev) { st[eid] = { hs, as, state }; stDirty = true; return; }
-    if (prev.done) return;
-    if (hs !== prev.hs || as !== prev.as) {
-      const scored = hs + as > prev.hs + prev.as;
-      const who = hs > prev.hs ? g.h : as > prev.as ? g.a : "";
-      let line = "";
-      if (scored) {
-        const goals = (j.keyEvents || []).filter(k => k.scoringPlay);
-        const last = goals[goals.length - 1];
-        if (last) {
-          const nm = last.participants && last.participants[0] && last.participants[0].athlete ? last.participants[0].athlete.displayName : "";
-          const t = (last.type && last.type.type) || "";
-          const kind = /own/.test(t) ? " (자책골)" : /penalty/.test(t) ? " (페널티킥)" : "";
-          line = `\n${(last.clock && last.clock.displayValue) || ""} ${nm}${kind}`.trimEnd();
+    return !(st[eid] && st[eid].done) && (!k || (now > k - 15 * 60e3 && now < k + 4 * 3600e3));
+  }).slice(0, 12);
+  if (live.length) {
+    const v = await vapid(env);
+    for (let round = 0; round < ROUNDS; round++) {
+      if (round) await sleep(GAP);
+      const msgs = []; let stDirty = false;
+      await Promise.all(live.map(async eid => {
+        const g = games[eid];
+        if (st[eid] && st[eid].done) return;
+        let e;
+        try {
+          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${g.comp}/scoreboard/${eid}`, { cf: { cacheTtl: 0 } });
+          if (!r.ok) return;
+          e = await r.json();
+        } catch (x) { return; }
+        const c = e.competitions && e.competitions[0];
+        if (!c) return;
+        const H = c.competitors.find(x => x.homeAway === "home"), A = c.competitors.find(x => x.homeAway === "away");
+        const hs = +H.score || 0, as = +A.score || 0, state = c.status.type.state;
+        const prev = st[eid];
+        const url = `${SITE}#/g/${eid}`;
+        const pk = g.pick ? ` · 내 픽 ${g.pick}` : "";
+        if (!prev) { st[eid] = { hs, as, state }; stDirty = true; return; }
+        if (hs !== prev.hs || as !== prev.as) {
+          const scored = hs + as > prev.hs + prev.as;
+          const who = hs > prev.hs ? g.h : as > prev.as ? g.a : "";
+          let line = "";
+          if (scored) {
+            const goals = (c.details || []).filter(k => k.scoringPlay);
+            const last = goals[goals.length - 1];
+            if (last) {
+              const nm = (last.athletesInvolved && last.athletesInvolved[0] && last.athletesInvolved[0].displayName) || "";
+              const kind = last.ownGoal ? " (자책골)" : last.penaltyKick ? " (페널티킥)" : "";
+              line = `\n${(last.clock && last.clock.displayValue) || ""} ${nm}${kind}`.trimEnd();
+            }
+          }
+          msgs.push({ eid, title: scored ? `⚽ 골! ${who}` : "골 취소 (비디오 판독)", body: `${g.h} ${hs} : ${as} ${g.a}${pk}${line}`, tag: `${eid}-${hs}-${as}`, url });
+        }
+        if (state === "post" && prev.state !== "post") {
+          msgs.push({ eid, title: "경기 종료", body: `${g.h} ${hs} : ${as} ${g.a}${pk}`, tag: `${eid}-ft`, url });
+        }
+        if (hs !== prev.hs || as !== prev.as || state !== prev.state) {
+          st[eid] = { hs, as, state, done: state === "post" }; stDirty = true;
+        }
+      }));
+      if (stDirty) {
+        for (const k of Object.keys(st)) if (!games[k]) delete st[k];
+        await env.KV.put("st", JSON.stringify(st));
+      }
+      for (const [k, s] of Object.entries(subs)) {
+        for (const m of msgs) {
+          if (!s.games[m.eid]) continue;
+          const code = await sendPush(s.sub, m, v, SITE).catch(() => 0);
+          if (code === 404 || code === 410) { dead.push(k); delete subs[k]; break; }
         }
       }
-      msgs.push({ eid, title: scored ? `⚽ 골! ${who}` : "골 취소 (비디오 판독)", body: `${g.h} ${hs} : ${as} ${g.a}${pk}${line}`, tag: `${eid}-${hs}-${as}`, url });
-    }
-    if (state === "post" && prev.state !== "post") {
-      msgs.push({ eid, title: "경기 종료", body: `${g.h} ${hs} : ${as} ${g.a}${pk}`, tag: `${eid}-ft`, url });
-    }
-    if (hs !== prev.hs || as !== prev.as || state !== prev.state) {
-      st[eid] = { hs, as, state, done: state === "post" }; stDirty = true;
-    }
-  }));
-  if (stDirty) await env.KV.put("st", JSON.stringify(st));
-  if (msgs.length) {
-    const v = await vapid(env);
-    for (const [k, s] of Object.entries(subs)) {
-      for (const m of msgs) {
-        if (!s.games[m.eid]) continue;
-        const code = await sendPush(s.sub, m, v, SITE).catch(() => 0);
-        if (code === 404 || code === 410) { delete subs[k]; subsDirty = true; break; }
-      }
+      if (live.every(eid => st[eid] && st[eid].done)) break;
     }
   }
-  if (subsDirty) await env.KV.put("subs", JSON.stringify(subs));
+  if (drop.length || dead.length) {
+    const fresh = await getSubs(env);
+    for (const [k, eid] of drop) if (fresh[k]) delete fresh[k].games[eid];
+    for (const k of dead) delete fresh[k];
+    await env.KV.put("subs", JSON.stringify(fresh));
+  }
 }
