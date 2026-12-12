@@ -69,7 +69,6 @@ main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 .gc .row{padding-right:22px}
 .mygc{border-color:#F5C518}
 .lgh.my::before{display:none}.lgh.my{display:flex;align-items:center;gap:6px}.lgh.my svg{color:#C9A000}
-.tbtn{border:1px solid var(--line,#ccc);background:transparent;color:inherit;border-radius:999px;padding:8px 14px;font:inherit;font-size:12.5px;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#111214;color:#fff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:12px;max-width:90vw;text-align:center;opacity:0;pointer-events:none;transition:.25s;z-index:50}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .row{display:grid;grid-template-columns:52px minmax(0,1fr) 64px minmax(0,1fr);align-items:center;gap:8px}
@@ -222,26 +221,6 @@ function u8(s){s=s.replace(/-/g,"+").replace(/_/g,"/");const r=atob(s+"===".slic
 // 경기 정보(목록·상세 어디서 눌러도 쓰도록)
 const GINFO={};
 function ginfo(g){const f=g.pick?(g.pick.first||g.pick):null;return {comp:g.comp,h:g.h.ko,a:g.a.ko,kick:g.kick,pick:f?`${f.mkt} ${f.label}`:""}}
-async function testPush(btn){
-  const say=t=>toast(t);
-  if(!("serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window)) return say("홈 화면에 추가한 MS 축구 앱에서만 돼요.");
-  if(btn)btn.disabled=true;
-  try{
-    const perm=Notification.permission==="granted"?"granted":await Notification.requestPermission();
-    if(perm!=="granted") return say("아이폰 설정 > 알림 > MS 축구에서 알림을 허용해 주세요.");
-    await pushPrep();
-    if(!PUSH||!PUSH.url||!PKEY) return say("알림 서버 준비 중이에요.");
-    const reg=await navigator.serviceWorker.ready;
-    let sub=await reg.pushManager.getSubscription();
-    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(PKEY)});
-    say("시험 알림 보내는 중… 잠시 뒤 6개가 차례로 와요");
-    const r=await fetch(PUSH.url+"/test",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:sub.toJSON()})});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok||!j.ok) throw new Error(j.err||r.status);
-    say(`시험 알림 ${j.sent}개 보냈어요`);
-  }catch(e){say("시험 알림 실패: "+e.message)}
-  finally{if(btn)btn.disabled=false}
-}
 function toast(t){let e=document.getElementById("toast");if(!e){e=document.createElement("div");e.id="toast";document.body.appendChild(e)}e.textContent=t;e.className="show";clearTimeout(e._t);e._t=setTimeout(()=>e.className="",3200)}
 function paintBells(eid){const on=!!FOL[eid];
   document.querySelectorAll(`[data-bell="${eid}"]`).forEach(b=>b.classList.toggle("on",on));
@@ -352,7 +331,7 @@ async function renderList(){
     gs.forEach(g=>h+=gameCard(g,false));
     h+=`</div>`;
   });
-  h+=`<div class="note">픽은 경기당 하나(승무패·핸디·언오버 중 근거가 가장 단단한 시장). <b>예상</b>은 라인업 발표 전이라 바뀔 수 있고, 라인업 발표(또는 킥오프 40분 전) 시점에 <b>고정</b>돼요. 배당은 ESPN(DraftKings) 기준. 마지막 갱신 ${esc(D.updated||"")}</div><div class="note" style="text-align:center"><button class="tbtn" onclick="testPush(this)">🔔 내 폰으로 시험 알림 보내기</button></div>`;
+  h+=`<div class="note">픽은 경기당 하나(승무패·핸디·언오버 중 근거가 가장 단단한 시장). <b>예상</b>은 라인업 발표 전이라 바뀔 수 있고, 라인업 발표(또는 킥오프 40분 전) 시점에 <b>고정</b>돼요. 배당은 ESPN(DraftKings) 기준. 마지막 갱신 ${esc(D.updated||"")}</div>`;
   app.innerHTML=h; startLive();
 }
 // ── 실시간 점수 (ESPN에서 직접, 1분마다)
