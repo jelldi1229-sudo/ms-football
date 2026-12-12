@@ -4,20 +4,22 @@
   "sel": "a",
   "label": "알라베스 +0.5",
   "line": -0.5,
-  "p": 0.653,
+  "p": 0.596,
   "imp": 0.629,
-  "fin": 0.641,
-  "edge": 0.024,
-  "gap": 0.57,
+  "fin": 0.613,
+  "edge": -0.033,
+  "gap": 0.32,
   "comp": "esp.1",
   "date": "2026-12-12T13:00Z",
   "h": "Levante",
   "a": "Alavés",
-  "locked": false,
-  "lineup": false,
-  "at": "12-12 21:01",
+  "locked": true,
+  "lineup": true,
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 3
+  "aligned": 3,
+  "al_prev": null,
+  "al_chg": null
  },
  "401874820": {
   "mkt": "핸디",
@@ -35,9 +37,11 @@
   "a": "Venezia",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 3
+  "aligned": 3,
+  "al_prev": null,
+  "al_chg": null
  },
  "401884709": {
   "mkt": "핸디",
@@ -55,9 +59,11 @@
   "a": "FC Augsburg",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401884703": {
   "mkt": "언오버",
@@ -75,9 +81,11 @@
   "a": "RB Leipzig",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 1
+  "aligned": 1,
+  "al_prev": null,
+  "al_chg": null
  },
  "401884701": {
   "mkt": "언오버",
@@ -95,9 +103,11 @@
   "a": "SV Elversberg",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 1
+  "aligned": 1,
+  "al_prev": null,
+  "al_chg": null
  },
  "401884708": {
   "mkt": "승무패",
@@ -115,9 +125,11 @@
   "a": "1. FC Union Berlin",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401879206": {
   "mkt": "핸디",
@@ -135,9 +147,11 @@
   "a": "Brentford",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 5
+  "aligned": 5,
+  "al_prev": null,
+  "al_chg": null
  },
  "401878744": {
   "mkt": "언오버",
@@ -155,9 +169,11 @@
   "a": "Newcastle United",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 1
+  "aligned": 1,
+  "al_prev": null,
+  "al_chg": null
  },
  "401878743": {
   "mkt": "핸디",
@@ -175,9 +191,11 @@
   "a": "Leeds United",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 2
+  "aligned": 2,
+  "al_prev": null,
+  "al_chg": null
  },
  "401878745": {
   "mkt": "언오버",
@@ -195,9 +213,11 @@
   "a": "Everton",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 2
+  "aligned": 2,
+  "al_prev": null,
+  "al_chg": null
  },
  "401874982": {
   "mkt": "핸디",
@@ -215,9 +235,11 @@
   "a": "Sassuolo",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401875007": {
   "mkt": "핸디",
@@ -235,9 +257,11 @@
   "a": "AS Roma",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 5
+  "aligned": 5,
+  "al_prev": null,
+  "al_chg": null
  },
  "401874766": {
   "mkt": "승무패",
@@ -255,9 +279,11 @@
   "a": "Torino",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401884705": {
   "mkt": "핸디",
@@ -275,9 +301,11 @@
   "a": "Eintracht Frankfurt",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401884706": {
   "mkt": "핸디",
@@ -295,9 +323,11 @@
   "a": "SC Freiburg",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401876370": {
   "mkt": "언오버",
@@ -315,9 +345,11 @@
   "a": "Paris FC",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 3
+  "aligned": 3,
+  "al_prev": null,
+  "al_chg": null
  },
  "401876376": {
   "mkt": "언오버",
@@ -335,9 +367,11 @@
   "a": "Strasbourg",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 3
+  "aligned": 3,
+  "al_prev": null,
+  "al_chg": null
  },
  "401876374": {
   "mkt": "핸디",
@@ -355,9 +389,11 @@
   "a": "Troyes",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401876373": {
   "mkt": "핸디",
@@ -375,9 +411,11 @@
   "a": "Le Mans",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 3
+  "aligned": 3,
+  "al_prev": null,
+  "al_chg": null
  },
  "401876371": {
   "mkt": "언오버",
@@ -395,9 +433,11 @@
   "a": "Lens",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 3
+  "aligned": 3,
+  "al_prev": null,
+  "al_chg": null
  },
  "401876372": {
   "mkt": "언오버",
@@ -415,9 +455,11 @@
   "a": "Lille",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 3
+  "aligned": 3,
+  "al_prev": null,
+  "al_chg": null
  },
  "401875516": {
   "mkt": "언오버",
@@ -435,9 +477,11 @@
   "a": "Fortuna Sittard",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 3
+  "aligned": 3,
+  "al_prev": null,
+  "al_chg": null
  },
  "401875513": {
   "mkt": "핸디",
@@ -455,9 +499,11 @@
   "a": "Go Ahead Eagles",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 5
+  "aligned": 5,
+  "al_prev": null,
+  "al_chg": null
  },
  "401875515": {
   "mkt": "핸디",
@@ -475,9 +521,11 @@
   "a": "Excelsior",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 5
+  "aligned": 5,
+  "al_prev": null,
+  "al_chg": null
  },
  "401875512": {
   "mkt": "언오버",
@@ -495,9 +543,11 @@
   "a": "ADO Den Haag",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 2
+  "aligned": 2,
+  "al_prev": null,
+  "al_chg": null
  },
  "401885373": {
   "mkt": "핸디",
@@ -515,9 +565,11 @@
   "a": "Santa Clara",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 5
+  "aligned": 5,
+  "al_prev": null,
+  "al_chg": null
  },
  "401885371": {
   "mkt": "핸디",
@@ -535,9 +587,11 @@
   "a": "Rio Ave",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 5
+  "aligned": 5,
+  "al_prev": null,
+  "al_chg": null
  },
  "401885372": {
   "mkt": "언오버",
@@ -555,9 +609,11 @@
   "a": "Sporting CP",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 2
+  "aligned": 2,
+  "al_prev": null,
+  "al_chg": null
  },
  "401879208": {
   "mkt": "언오버",
@@ -575,9 +631,11 @@
   "a": "Aston Villa",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401884707": {
   "mkt": "핸디",
@@ -595,9 +653,11 @@
   "a": "Bayern Munich",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401884702": {
   "mkt": "언오버",
@@ -615,9 +675,11 @@
   "a": "Bayer Leverkusen",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 1
+  "aligned": 1,
+  "al_prev": null,
+  "al_chg": null
  },
  "401876369": {
   "mkt": "언오버",
@@ -635,9 +697,11 @@
   "a": "AS Monaco",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 2
+  "aligned": 2,
+  "al_prev": null,
+  "al_chg": null
  },
  "401876368": {
   "mkt": "핸디",
@@ -655,9 +719,11 @@
   "a": "Marseille",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 5
+  "aligned": 5,
+  "al_prev": null,
+  "al_chg": null
  },
  "401875520": {
   "mkt": "승무패",
@@ -675,9 +741,11 @@
   "a": "SC Cambuur",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 3
+  "aligned": 3,
+  "al_prev": null,
+  "al_chg": null
  },
  "401885374": {
   "mkt": "핸디",
@@ -695,9 +763,11 @@
   "a": "C.D. Nacional",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 5
+  "aligned": 5,
+  "al_prev": null,
+  "al_chg": null
  },
  "401885370": {
   "mkt": "핸디",
@@ -715,9 +785,11 @@
   "a": "FC Famalicao",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 3
+  "aligned": 3,
+  "al_prev": null,
+  "al_chg": null
  },
  "401885367": {
   "mkt": "언오버",
@@ -735,9 +807,11 @@
   "a": "Alverca",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401885369": {
   "mkt": "승무패",
@@ -755,9 +829,11 @@
   "a": "Estrela",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401878742": {
   "mkt": "핸디",
@@ -775,9 +851,11 @@
   "a": "Chelsea",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401878746": {
   "mkt": "승무패",
@@ -795,9 +873,11 @@
   "a": "AFC Bournemouth",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401878741": {
   "mkt": "언오버",
@@ -815,9 +895,11 @@
   "a": "Nottingham Forest",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401882767": {
   "mkt": "승무패",
@@ -835,9 +917,11 @@
   "a": "Rayo Vallecano",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 5
+  "aligned": 5,
+  "al_prev": null,
+  "al_chg": null
  },
  "401882770": {
   "mkt": "승무패",
@@ -855,9 +939,11 @@
   "a": "Barcelona",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401882775": {
   "mkt": "승무패",
@@ -875,9 +961,11 @@
   "a": "Racing Santander",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401882776": {
   "mkt": "승무패",
@@ -895,9 +983,11 @@
   "a": "Valencia",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401874821": {
   "mkt": "언오버",
@@ -915,9 +1005,11 @@
   "a": "Bologna",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 5
+  "aligned": 5,
+  "al_prev": null,
+  "al_chg": null
  },
  "401875514": {
   "mkt": "승무패",
@@ -935,9 +1027,11 @@
   "a": "Telstar",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401875518": {
   "mkt": "언오버",
@@ -955,9 +1049,11 @@
   "a": "Feyenoord Rotterdam",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 2
+  "aligned": 2,
+  "al_prev": null,
+  "al_chg": null
  },
  "401879207": {
   "mkt": "핸디",
@@ -975,9 +1071,11 @@
   "a": "Manchester United",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 5
+  "aligned": 5,
+  "al_prev": null,
+  "al_chg": null
  },
  "401882774": {
   "mkt": "핸디",
@@ -995,9 +1093,11 @@
   "a": "Athletic Club",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 5
+  "aligned": 5,
+  "al_prev": null,
+  "al_chg": null
  },
  "401882768": {
   "mkt": "승무패",
@@ -1015,9 +1115,11 @@
   "a": "Getafe",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 5
+  "aligned": 5,
+  "al_prev": null,
+  "al_chg": null
  },
  "401882769": {
   "mkt": "승무패",
@@ -1035,9 +1137,11 @@
   "a": "Osasuna",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401874761": {
   "mkt": "언오버",
@@ -1055,9 +1159,11 @@
   "a": "Fiorentina",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 3
+  "aligned": 3,
+  "al_prev": null,
+  "al_chg": null
  },
  "401875028": {
   "mkt": "핸디",
@@ -1075,9 +1181,11 @@
   "a": "AC Milan",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  },
  "401875519": {
   "mkt": "핸디",
@@ -1095,8 +1203,10 @@
   "a": "NEC Nijmegen",
   "locked": false,
   "lineup": false,
-  "at": "12-12 21:01",
+  "at": "12-12 21:03",
   "has_odds": true,
-  "aligned": 4
+  "aligned": 4,
+  "al_prev": null,
+  "al_chg": null
  }
 }
