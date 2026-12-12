@@ -46,6 +46,59 @@ def settle(pick, hs, as_):
     return None
 
 
+def pick_key(p):
+    return (p.get("mkt"), p.get("sel"), p.get("line"))
+
+
+def lineup_risk(m, book, R, absent_src, now, an):
+    """라인업 위험도: 확정 / 무관 / 주의 / 민감(불투명 선수 출전 여부에 따라 픽이 바뀜)."""
+    lu = an.get("lu") or {}
+    hn, anm = MD.tko(m["h"]), MD.tko(m["a"])
+    if all((lu.get(s) or {}).get("confirmed") for s in "ha"):
+        return {"lv": "확정", "why": ["양 팀 라인업 발표"]}
+    why, doubts = [], []
+    for s, nm in (("h", hn), ("a", anm)):
+        x = lu.get(s) or {}
+        if x.get("doubt"):
+            doubts += x["doubt"]
+            why.append(f"{nm} 출전 불투명: {', '.join(x['doubt'][:3])}")
+        sc = (an.get("sched") or {}).get(s) or {}
+        ra = x.get("rot_avg")
+        if sc.get("rot"):
+            why.append(f"{nm} 다음 경기가 가까워 로테이션 가능성")
+        elif ra is not None and ra >= 4.5 and (sc.get("rest", 9) < 3.6 or ((sc.get("next") or {}).get("gap", 9)) < 3.6):
+            why.append(f"{nm} 평소 선발을 경기당 {ra}명씩 바꾸는 팀 + 빡빡한 일정")
+        if x.get("pred_diff") is not None and x["pred_diff"] >= 4:
+            why.append(f"{nm} 예상 라인업끼리 {x['pred_diff']}자리 차이")
+    alt = None
+    if doubts:
+        try:
+            an2 = MD.analyze(m, book, R, absent_src, now, play=set(doubts))
+            p1, p2 = an["pick"], an2["pick"]
+            alt = {"who": doubts[:4], "out": p1["label"], "out_mkt": p1["mkt"], "out_fin": p1.get("fin"),
+                   "play": p2["label"], "play_mkt": p2["mkt"], "play_fin": p2.get("fin"), "flip": pick_key(p1) != pick_key(p2)}
+        except Exception as e:
+            print("민감도 계산 실패", m["id"], e)
+    if alt and alt["flip"]:
+        lv = "민감"
+    elif why:
+        lv = "주의"
+    else:
+        lv = "무관"
+    return {"lv": lv, "why": why, "alt": alt}
+
+
+def line_change(first, an):
+    if not first:
+        return None
+    out = {}
+    if first.get("ah_line") is not None and first["ah_line"] != an["markets"]["ah"]["line"]:
+        out["ah"] = [first["ah_line"], an["markets"]["ah"]["line"]]
+    if first.get("ou_line") is not None and first["ou_line"] != an["markets"]["ou"]["line"]:
+        out["ou"] = [first["ou_line"], an["markets"]["ou"]["line"]]
+    return out or None
+
+
 def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
     now = dt.datetime.now(dt.timezone.utc)
     picks = load(PICKS, {}) or {}
@@ -83,33 +136,53 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                     new_al = an["story"]["aligned"]
                     old = pk or {}
                     if old.get("aligned") is not None and old["aligned"] != new_al:
-                        al_prev, al_chg = old["aligned"], now_kst().strftime("%m-%d %H:%M")   # 그림 숫자가 바뀜
+                        al_prev, al_chg = old["aligned"], now_kst().strftime("%m-%d %H:%M")
                     else:
                         al_prev, al_chg = old.get("al_prev"), old.get("al_chg")
-                    picks[eid] = {"mkt": p["mkt"], "sel": p["sel"], "label": p["label"], "line": p.get("line"),
-                                  "p": p["p"], "imp": p.get("imp"), "fin": p.get("fin"), "edge": p["edge"], "gap": p.get("gap"),
-                                  "comp": m["comp"], "date": m["date"], "h": m["h"]["name"], "a": m["a"]["name"],
-                                  "locked": bool(lock), "lineup": bool(lu), "at": now_kst().strftime("%m-%d %H:%M"),
-                                  "has_odds": p.get("has_odds"), "aligned": new_al, "al_prev": al_prev, "al_chg": al_chg}
-                    an["pick_state"] = {"locked": bool(lock), "lineup": bool(lu), "at": picks[eid]["at"], "al_prev": al_prev, "al_chg": al_chg}
+                    risk = lineup_risk(m, book, R, absent_src, now, an)
+                    an["risk"] = risk
+                    cur = {"mkt": p["mkt"], "sel": p["sel"], "label": p["label"], "line": p.get("line"),
+                           "p": p["p"], "imp": p.get("imp"), "fin": p.get("fin"), "edge": p["edge"], "gap": p.get("gap"),
+                           "aligned": new_al, "at": now_kst().strftime("%m-%d %H:%M"),
+                           "ah_line": an["markets"]["ah"]["line"], "ou_line": an["markets"]["ou"]["line"], "risk": risk["lv"]}
+                    # 첫 픽: 배당이 있고 킥오프 48시간 안에 처음 나온 픽을 그 라인 그대로 고정 (이후 절대 안 바뀜)
+                    first = old.get("first")
+                    if not first and p.get("has_odds") and (kick - now).total_seconds() <= 48 * 3600:
+                        first = dict(cur)
+                    picks[eid] = dict(cur, comp=m["comp"], date=m["date"], h=m["h"]["name"], a=m["a"]["name"],
+                                      locked=bool(lock), lineup=bool(lu), has_odds=p.get("has_odds"),
+                                      al_prev=al_prev, al_chg=al_chg, first=first)
+                    an["pick_state"] = {"locked": bool(lock), "lineup": bool(lu), "at": cur["at"], "al_prev": al_prev, "al_chg": al_chg}
+                    an["first"] = first
+                    an["line_chg"] = line_change(first, an)
                     save(gfile, {"eid": eid, "comp": m["comp"], "compKo": COMP_KO[m["comp"]], "kick": m["date"],
                                  "h": team_js(m["h"]), "a": team_js(m["a"]), "venue": m.get("venue"), "an": an,
                                  "updated": now_kst().strftime("%Y-%m-%d %H:%M")}, compact=True)
-            elif started and pk and not pk.get("locked"):
+            if started and pk and not pk.get("first"):
+                pk["first"] = {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "aligned", "at", "risk")}
+            if started and pk and not pk.get("locked"):
                 pk["locked"] = True; pk["late"] = True
                 g = load(gfile)
                 if g and g.get("an"):
                     g["an"]["pick_state"] = {"locked": True, "lineup": pk.get("lineup"), "at": pk.get("at")}
                     save(gfile, g, compact=True)
             pk = picks.get(eid)
+            if pk and pk.get("first") and os.path.exists(gfile):
+                g = load(gfile)
+                if g and g.get("an") and g["an"].get("first") != pk["first"]:
+                    g["an"]["first"] = pk["first"]; g["an"]["line_chg"] = line_change(pk["first"], g["an"])
+                    save(gfile, g, compact=True)
+            pk = picks.get(eid)
             if pk and m["done"] and m.get("hs") is not None and pk.get("locked") and "res" not in pk:
                 pk["res"] = settle(pk, m["hs"], m["as"]); pk["score"] = f"{m['hs']}-{m['as']}"
+            if pk and pk.get("first") and m["done"] and m.get("hs") is not None and "res" not in pk["first"]:
+                pk["first"]["res"] = settle(pk["first"], m["hs"], m["as"])
             games.append({
                 "eid": eid, "comp": m["comp"], "compKo": COMP_KO[m["comp"]], "kick": m["date"],
                 "state": m["state"], "detail": m.get("detail"), "done": m["done"],
                 "score": {"h": m.get("hs"), "a": m.get("as")} if m.get("hs") is not None and m["state"] != "pre" else None,
                 "h": team_js(m["h"]), "a": team_js(m["a"]),
-                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg")} if pk else None,
+                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line")} if pk else None,
                 "has": os.path.exists(gfile),
             })
         save(os.path.join(DATA, d + ".json"), {"date": d, "games": games, "updated": now_kst().strftime("%Y-%m-%d %H:%M")}, compact=True)
@@ -120,6 +193,8 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
         m = byid.get(eid)
         if m and pk.get("locked") and "res" not in pk and m["done"] and m.get("hs") is not None:
             pk["res"] = settle(pk, m["hs"], m["as"]); pk["score"] = f"{m['hs']}-{m['as']}"
+        if m and pk.get("first") and "res" not in pk["first"] and m["done"] and m.get("hs") is not None:
+            pk["first"]["res"] = settle(pk["first"], m["hs"], m["as"])
         if m and not pk.get("locked") and m["state"] in ("in", "post"):
             pk["locked"] = True; pk["late"] = True
     save(PICKS, picks)
@@ -128,8 +203,10 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
 
 
 def record(picks):
-    """모델 성적: 전체·시장별·배당 대비 차이 구간별·대회별."""
+    """모델 성적: 첫 픽(고정) 기준이 메인, 라인업 반영 판단은 따로."""
     rows = [p for p in picks.values() if p.get("locked") and p.get("res") is not None]
+    frows = [dict(p["first"], comp=p.get("comp"), date=p.get("date"), h=p.get("h"), a=p.get("a"), score=p.get("score"))
+             for p in picks.values() if p.get("first") and p["first"].get("res") is not None]
     def agg(lst):
         n = len(lst)
         hit = sum(1 for p in lst if p["res"] > 0)
@@ -157,6 +234,17 @@ def record(picks):
     recent = sorted(rows, key=lambda p: p["date"], reverse=True)[:40]
     out["recent"] = [{"d": p["date"], "c": COMP_KO.get(p["comp"]), "m": f"{p['h']} - {p['a']}", "pick": p["label"],
                       "mkt": p["mkt"], "s": p.get("score"), "res": p["res"], "edge": p.get("edge"), "gap": p.get("gap"), "al": p.get("aligned")} for p in recent]
+    out["first"] = {"all": agg(frows), "mkt": {k: agg([p for p in frows if p["mkt"] == k]) for k in ("승무패", "핸디", "언오버")},
+                    "aligned": {f"{k}/5": agg([p for p in frows if min(p.get("aligned") or 0, 5) == k]) for k in (5, 4, 3, 2, 1, 0)},
+                    "risk": {k: agg([p for p in frows if p.get("risk") == k]) for k in ("무관", "주의", "민감", "확정")},
+                    }
+    both = [(p["first"], p) for p in picks.values() if p.get("first") and p["first"].get("res") is not None and p.get("res") is not None]
+    out["first"]["vs"] = {"같은 픽": agg([f for f, c in both if pick_key(f) == pick_key(c)]),
+                          "첫 픽 (달라진 경기)": agg([f for f, c in both if pick_key(f) != pick_key(c)]),
+                          "지금 판단 (달라진 경기)": agg([c for f, c in both if pick_key(f) != pick_key(c)])}
+    out["first"]["recent"] = [{"d": p["date"], "c": COMP_KO.get(p["comp"]), "m": f"{p['h']} - {p['a']}", "pick": p["label"],
+                               "mkt": p["mkt"], "s": p.get("score"), "res": p["res"], "al": p.get("aligned"), "risk": p.get("risk")}
+                              for p in sorted(frows, key=lambda p: p["date"] or "", reverse=True)[:40]]
     out["backtest"] = load(os.path.join(MODEL, "backtest.json"))
     out["updated"] = now_kst().strftime("%Y-%m-%d %H:%M")
     save(os.path.join(DATA, "record.json"), out, compact=True)

@@ -69,6 +69,16 @@ main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 .sc{text-align:center;font-size:20px;font-weight:700}
 .sc.pre{font-size:13px;color:var(--mute);font-weight:500}
 .pkrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:7px;padding-left:60px}
+.nowrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:5px;font-size:11px;color:var(--sub);padding-left:60px}
+.pk2{display:inline-flex;align-items:center;gap:4px;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;color:var(--ink);border:1px solid var(--line);background:var(--card);white-space:nowrap}
+.pk2 b{color:#8A6D00;font-weight:700}[data-theme=dark] .pk2 b{color:var(--gold)}
+.rk{font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.rk.ok{color:#166534;background:#DCFCE7}.rk.warn{color:#9A3412;background:#FFEDD5}.rk.hot{color:#fff;background:#C2410C}.rk.fix{color:#10307F;background:#DCE5FA}
+[data-theme=dark] .rk.ok{color:#BBF7D0;background:#14532D}[data-theme=dark] .rk.warn{color:#FED7AA;background:#7C2D12}[data-theme=dark] .rk.fix{color:#DCE5FA;background:#1C2A52}
+.why{font-size:11px;font-weight:700;color:var(--sky)}
+.nowbox{border-radius:12px;padding:12px 14px;border:1px dashed var(--sky);background:var(--card);display:flex;flex-direction:column;gap:6px}
+.nowbox .lab2{font-size:16px;font-weight:900}
+.riskbox{display:flex;flex-direction:column;gap:6px}
 .chg{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;border-radius:5px;padding:1px 6px;line-height:16px}
 .chg svg{display:block;flex:none}
 .chg.dn{color:#B42318;background:#FEE4E2}.chg.up{color:#166534;background:#DCFCE7}
@@ -86,7 +96,7 @@ main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 h2{font-size:15px;margin:0 0 8px}
 h3{font-size:13px;margin:12px 0 6px;color:var(--sub)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:720px){.grid2{grid-template-columns:1fr}.pkrow{padding-left:0}.gc .pk small{display:none}.row{grid-template-columns:44px minmax(0,1fr) 52px minmax(0,1fr)}.tm b{font-size:13px}}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}.pkrow{padding-left:0}.nowrow{padding-left:0}.gc .pk small{display:none}.row{grid-template-columns:44px minmax(0,1fr) 52px minmax(0,1fr)}.tm b{font-size:13px}}
 .mh{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;text-align:center}
 .mh img{width:56px;height:56px;object-fit:contain}
 .mh .nm{font-size:17px;font-weight:900}
@@ -171,20 +181,37 @@ function chgTag(prev,now,at,withTime){
   const up=now>prev;
   return `<span class="chg ${up?"up":"dn"}" title="${esc(at||"")} 변경">변경 ${prev}${ARR}${now}${withTime&&at?` · ${esc(at)}`:""}</span>`;
 }
+const RISK={"무관":["ok","라인업 무관"],"주의":["warn","라인업 변동 주의"],"민감":["hot","라인업 따라 픽 바뀔 수 있음"],"확정":["fix","라인업 발표됨"]};
+const pkey=p=>p?[p.mkt,p.sel,p.line].join("|"):"";
+function resTag(res){if(res==null)return "";return res>0?`<span class="res h">${res===1?"적중":"반적중"}</span>`:res<0?`<span class="res m">${res===-1?"미적중":"반미적중"}</span>`:`<span class="res p">적특</span>`}
+const ahL=p=>p.ah_line!=null?p.ah_line:(p.mkt==="핸디"?p.line:null), ouL=p=>p.ou_line!=null?p.ou_line:(p.mkt==="언오버"?p.line:null);
+function lineChanged(f,p){const a1=ahL(f),a2=ahL(p),o1=ouL(f),o2=ouL(p);return (a1!=null&&a2!=null&&a1!==a2)||(o1!=null&&o2!=null&&o1!==o2)}
+// 1줄: 첫 픽(고정) — 한 번 나온 픽은 안 바뀜
 function pickChip(p,short){
   if(!p) return "";
-  const st=p.locked?`<span class="stl">${LOCK}고정</span>`:`<span class="stp">예상</span>`;
-  const ed=p.imp!=null?` <small>모델 ${pct(p.p)}·배당 ${pct(p.imp)}</small>`:"";
-  let r="";
-  if(p.res!=null){r=p.res>0?`<span class="res h">${p.res===1?"적중":"반적중"}</span>`:p.res<0?`<span class="res m">${p.res===-1?"미적중":"반미적중"}</span>`:`<span class="res p">적특</span>`}
-  const chg=chgTag(p.al_prev,p.aligned,p.al_chg);
-  return `${p.aligned!=null?`<span class="${alCls(p.aligned)}">그림 ${p.aligned}/5</span>`:""}${chg}<span class="pk">${esc(p.mkt)} ${esc(p.label)} <b class="pc">${pct(p.fin!=null?p.fin:p.p)}</b>${short?"":ed}</span>${st}${r}`;
+  const f=p.first||p, fixed=!!p.first||p.locked;
+  const st=fixed?`<span class="stl">${LOCK}고정</span>`:`<span class="stp">예상</span>`;
+  const ed=f.imp!=null?` <small>모델 ${pct(f.p)}·배당 ${pct(f.imp)}</small>`:"";
+  const same=!p.first||pkey(p.first)===pkey(p);
+  const chg=same&&p.first?chgTag(f.aligned,p.aligned,p.at):"";
+  return `${f.aligned!=null?`<span class="${alCls(f.aligned)}">그림 ${f.aligned}/5</span>`:""}${chg}<span class="pk">${esc(f.mkt)} ${esc(f.label)} <b class="pc">${pct(f.fin!=null?f.fin:f.p)}</b>${short?"":ed}</span>${st}${resTag(p.first?f.res:p.res)}`;
+}
+// 2줄: 라인업 위험도 + (달라졌으면) 지금 다시 본 판단
+function nowRow(p){
+  if(!p) return "";
+  let h="";
+  const r=RISK[p.risk]; if(r) h+=`<span class="rk ${r[0]}">${r[1]}</span>`;
+  if(p.first&&pkey(p.first)!==pkey(p)){
+    const why=[lineChanged(p.first,p)?"라인 변경":"",p.lineup?"라인업 반영":""].filter(Boolean).join(" · ");
+    h+=`<span>지금 다시 보면</span><span class="pk2">${esc(p.mkt)} ${esc(p.label)} <b>${pct(p.fin!=null?p.fin:p.p)}</b></span>${why?`<span class="why">${why}</span>`:""}${p.res!=null?resTag(p.res):""}`;
+  }
+  return h?`<div class="nowrow">${h}</div>`:"";
 }
 function statusCell(g){
   const L=LIVE[g.eid]; const state=L?L.state:g.state; const det=L?L.detail:g.detail;
   if(state==="in") return `<span class="time">${hm(g.kick)}<span class="st live">● ${esc(det||"진행 중")}</span></span>`;
   if(state==="post") return `<span class="time">${hm(g.kick)}<span class="st">${esc(det||"종료")}</span></span>`;
-  return `<span class="time">${hm(g.kick)}<span class="st">${g.pick&&g.pick.lineup?"라인업 발표":""}</span></span>`;
+  return `<span class="time">${hm(g.kick)}<span class="st">${g.pick&&g.pick.lineup?"라인업":""}</span></span>`;
 }
 function scoreCell(g){
   const L=LIVE[g.eid]; const s=L&&L.state!=="pre"?L.score:g.score; const state=L?L.state:g.state;
@@ -214,7 +241,7 @@ async function renderList(){
       h+=`<button class="gc" onclick="location.hash='#/g/${g.eid}'"><div class="row">${statusCell(g)}
         <div class="tm l"><div class="tmn"><b>${esc(g.h.ko)}</b></div>${img(g.h)}</div>${scoreCell(g)}
         <div class="tm">${img(g.a)}<div class="tmn"><b>${esc(g.a.ko)}</b></div></div></div>
-        ${g.pick?`<div class="pkrow">${pickChip(g.pick)}</div>`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</button>`;
+        ${g.pick?`<div class="pkrow">${pickChip(g.pick)}</div>${nowRow(g.pick)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</button>`;
     });
     h+=`</div>`;
   });
@@ -250,13 +277,29 @@ async function renderGame(eid){
    <div class="mh" style="margin-top:8px"><div>${img(G.h)}<div class="nm">${esc(G.h.ko)}</div><div class="small">홈</div></div>
    <div id="gscore">${L&&L.state!=="pre"?`<div class="big n">${L.score.h} : ${L.score.a}</div><div class="small">${esc(L.detail)}</div>`:`<div class="small">예상 득점</div><div class="big n">${an.lam.h} : ${an.lam.a}</div>`}</div>
    <div>${img(G.a)}<div class="nm">${esc(G.a.ko)}</div><div class="small">원정</div></div></div></div>`;
-  // 픽
-  h+=`<div class="pick"><div class="stt">${stt.locked?`<span class="lkb">고정</span>`:`<span class="prb">예상</span><span>라인업 발표 전이라 바뀔 수 있음</span>`}<span>${stt.lineup?"확정 라인업 반영":"예상 라인업 기준"} · ${esc(stt.at||"")}</span></div>
-   <div class="lab">${esc(p.mkt)} · ${esc(p.label)}</div>
-   <div class="meta"><span>최종 확률 <b>${pct(p.fin!=null?p.fin:p.p)}</b></span><span>모델 ${pct(p.p)}</span>${p.imp!=null?`<span>배당 ${pct(p.imp)}</span><span>모델−배당 ${sgn(Math.round(p.edge*1000)/10)}%p</span>`:`<span>배당 없음(모델만)</span>`}${p.gap!=null?`<span>모델 기대값의 라인 대비 ${sgn(p.gap)}골</span>`:""}</div>
-   <div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"gon":"goff"}">${g}</span>`).join("")}<span class="gcnt">그림 ${an.story.aligned}/5</span>${chgTag(stt.al_prev,an.story.aligned,stt.al_chg,true)}</div>
+  // 픽: 첫 픽(고정)이 메인, 지금 판단은 달라졌을 때 따로
+  const F=an.first||p, hasF=!!an.first, same=!hasF||pkey(F)===pkey(p), RK=an.risk||{};
+  h+=`<div class="pick"><div class="stt">${hasF||stt.locked?`<span class="lkb">고정</span><span>처음 나온 픽 · ${esc(F.at||stt.at||"")} — 이후 바뀌지 않음</span>`:`<span class="prb">예상</span><span>배당이 나오면 그때 픽으로 고정돼요</span>`}</div>
+   <div class="lab">${esc(F.mkt)} · ${esc(F.label)}</div>
+   <div class="meta"><span>최종 확률 <b>${pct(F.fin!=null?F.fin:F.p)}</b></span><span>모델 ${pct(F.p)}</span>${F.imp!=null?`<span>배당 ${pct(F.imp)}</span><span>모델−배당 ${sgn(Math.round(F.edge*1000)/10)}%p</span>`:`<span>배당 없음(모델만)</span>`}${F.gap!=null?`<span>모델 기대값의 라인 대비 ${sgn(F.gap)}골</span>`:""}</div>
+   ${same?`<div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"gon":"goff"}">${g}</span>`).join("")}<span class="gcnt">그림 ${F.aligned!=null?F.aligned:an.story.aligned}/5</span>${hasF?chgTag(F.aligned,an.story.aligned,stt.at,true):""}</div>`:`<div class="grps"><span class="gcnt">그림 ${F.aligned}/5</span></div>`}
+   ${same&&hasF?`<div style="font-size:11px;color:#DCE5FA">${stt.lineup?"라인업 반영 후에도":"지금 데이터로 다시 봐도"} 같은 픽 · 지금 최종 확률 ${pct(p.fin)}</div>`:""}
    <div style="font-size:11px;opacity:.8">최종 확률 = 모델 분석 50% + 배당 50%. 이번 시즌 검증에서 같은 방향 갈래 3개 이상인 픽 적중률 65%대, 2개 이하는 51%대.</div></div>`;
-  h+=`<div class="card pad"><h2>판단</h2><div class="story">${esc(an.story.text)}</div>
+  if(!same){
+    const lc=an.line_chg||{}; const lcs=[lc.ah?`핸디 라인 ${esc(G.h.ko)} ${sgn(lc.ah[0])} → ${sgn(lc.ah[1])}`:"",lc.ou?`언오버 기준 ${lc.ou[0]} → ${lc.ou[1]}`:""].filter(Boolean);
+    h+=`<div class="nowbox"><div class="small"><b style="color:var(--sky)">지금 다시 보면</b> · ${esc(stt.at||"")} ${stt.lineup?"· 확정 라인업 반영":"· 예상 라인업 기준"}</div>
+     <div class="lab2">${esc(p.mkt)} · ${esc(p.label)} <span class="n" style="color:var(--blue)">${pct(p.fin)}</span></div>
+     ${lcs.length?`<div class="small">달라진 이유: ${lcs.join(" · ")}${stt.lineup?" · 라인업 발표":""}</div>`:(stt.lineup?`<div class="small">달라진 이유: 라인업 발표</div>`:"")}
+     <div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"rk fix":"rk"}" style="${an.story.groups.includes(g)?"":"color:var(--mute);border:1px solid var(--line)"}">${g}</span>`).join("")}<span class="alb ${alCls(an.story.aligned).split(" ")[1]}">그림 ${an.story.aligned}/5</span></div>
+     <div class="note">첫 픽은 그대로 고정이고, 이건 참고용 지금 판단이에요. 둘 다 따로 채점해요.</div></div>`;
+  }
+  if(RK.lv){
+    const r=RISK[RK.lv]||["",RK.lv]; const al=RK.alt;
+    h+=`<div class="card pad riskbox"><h2 style="margin:0">라인업 <span class="rk ${r[0]}">${r[1]}</span></h2>
+     ${(RK.why||[]).length?`<ul class="fl">${RK.why.map(w=>`<li><span class="tg">신호</span><span>${esc(w)}</span></li>`).join("")}</ul>`:`<div class="small">출전 불투명 핵심 선수·로테이션 신호가 없어요.</div>`}
+     ${al?`<div class="small">${al.flip?`<b style="color:#C2410C">${esc(al.who.join(", "))} 결장이면 ${esc(al.out_mkt)} ${esc(al.out)} (${pct(al.out_fin)}) / 출전이면 ${esc(al.play_mkt)} ${esc(al.play)} (${pct(al.play_fin)})</b> — 라인업 발표를 보고 거는 게 좋아요.`:`${esc(al.who.join(", "))}가 나오든 빠지든 픽은 그대로 (${esc(al.out_mkt)} ${esc(al.out)}).`}</div>`:""}</div>`;
+  }
+  h+=`<div class="card pad"><h2>판단 <span class="small">지금(최신 데이터) 기준</span></h2><div class="story">${esc(an.story.text)}</div>
     <div class="grid2" style="margin-top:10px"><div><h3>근거</h3><ul class="fl">${an.story.pros.map(f=>`<li><span class="tg pro">${esc(f.g)}</span><span>${esc(f.t)}</span></li>`).join("")||'<li class="small">없음</li>'}</ul></div>
     <div><h3>반대 근거</h3><ul class="fl">${an.story.cons.map(f=>`<li><span class="tg con">${esc(f.g)}</span><span>${esc(f.t)}</span></li>`).join("")||'<li class="small">눈에 띄는 반대 근거 없음</li>'}</ul></div></div></div>`;
   // 시장
@@ -336,7 +379,7 @@ async function renderPicks(){
   if(pDay==="all"){for(const d of ds){try{const D=await loadDay(d);games=games.concat((D.games||[]).map(g=>Object.assign({_d:d},g)))}catch(e){}}}
   else{const D=await loadDay(pDay);games=(D.games||[]).map(g=>Object.assign({_d:pDay},g))}
   games=games.filter(g=>g.pick);
-  const cnt={5:0,4:0,3:0,2:0,1:0,0:0};games.forEach(g=>{cnt[alLv(g.pick.aligned)]++});
+  const cnt={5:0,4:0,3:0,2:0,1:0,0:0};games.forEach(g=>{cnt[alLv((g.pick.first||g.pick).aligned)]++});
   let i=ds.indexOf(pDay);
   let h=`<div class="dates"><button class="dar" ${pDay==="all"||i<=0?"disabled":""} onclick="pDay=IDX.dates[IDX.dates.indexOf(pDay)-1];renderPicks()">‹</button>`+
     ds.slice(Math.max(0,Math.min((i<0?ds.length:i)-3,ds.length-6)),Math.max(0,Math.min((i<0?ds.length:i)-3,ds.length-6))+6).map(d=>{const x=new Date(d+"T00:00:00Z");return `<button class="dchip ${d===pDay?"on":""} ${d===IDX.today?"today":""}" onclick="pDay='${d}';renderPicks()"><span>${d===IDX.today?"오늘":(x.getUTCMonth()+1)+"/"+x.getUTCDate()}</span><b>${DOW[x.getUTCDay()]}</b></button>`}).join("")+
@@ -348,16 +391,17 @@ async function renderPicks(){
   const bt=(k)=>{const B=R&&R.backtest&&R.backtest.aligned;const v=B&&B[k];return v&&v.n?`${(v.rate*100).toFixed(0)}% <span style="opacity:.7">(${v.n})</span>`:"–"};
   h+=`<div class="card pad"><div class="sumg">${[5,4,3,2,1,0].map(a=>[a,a+"/5"]).map(([a,k])=>`<div><span class="${alCls(a)}">${k}</span><b class="n">${cnt[a]}</b><small>경기</small><br><small>실제 ${rec(k)}</small><br><small>검증 ${bt(k)}</small></div>`).join("")}</div>
    <div class="note" style="margin-top:6px">그림 N/5 = 상성·흐름·일정·홈원정·라인업 다섯 갈래 중 픽과 같은 방향을 가리키는 갈래 수 (나머지는 중립이거나 반대). "5개 중 몇 개 맞는다"는 뜻이 아니에요. 실제 = 고정된 픽 채점 누적, 검증 = 이번 시즌 백테스트 적중률(괄호는 경기 수). 1/5·2/5는 검증상 반반 수준.</div></div>`;
-  const sel=games.filter(g=>alF==="all"||alLv(g.pick.aligned)===+alF).sort((a,b)=>(b.pick.aligned||0)-(a.pick.aligned||0)||(b.pick.fin||b.pick.p)-(a.pick.fin||a.pick.p));
+  const FA=g=>g.pick.first||g.pick;
+  const sel=games.filter(g=>alF==="all"||alLv(FA(g).aligned)===+alF).sort((a,b)=>(FA(b).aligned||0)-(FA(a).aligned||0)||(FA(b).fin||FA(b).p)-(FA(a).fin||FA(a).p));
   if(!sel.length) h+=`<div class="card empty">${pDay==="all"?"":"이 날은 "}조건에 맞는 픽이 없어요.</div>`;
   [5,4,3,2,1,0].forEach(a=>{
-    const gs=sel.filter(g=>alLv(g.pick.aligned)===a); if(!gs.length)return;
+    const gs=sel.filter(g=>alLv(FA(g).aligned)===a); if(!gs.length)return;
     h+=`<div class="card pad"><div class="lgh" style="margin:0 0 4px"><span class="${alCls(a)}">${a}/5</span> <span class="cnt">${gs.length}경기 · 검증 적중률 ${bt(a+"/5")}</span></div>`;
     gs.forEach(g=>{const L=LIVE[g.eid];const st=L?L.state:g.state;const sc=L&&L.state!=="pre"?L.score:g.score;
       h+=`<div class="prow" onclick="location.hash='#/g/${g.eid}'"><div class="time">${pDay==="all"?(+g._d.slice(5,7))+"/"+(+g._d.slice(8))+"<br>":""}${hm(g.kick)}</div>
         <div class="small">${esc(g.compKo)}</div>
         <div><div class="mt">${esc(g.h.ko)} ${sc&&st!=="pre"&&sc.h!=null?`<b class="n" style="${st==="in"?"color:var(--red)":""}">${sc.h}:${sc.a}</b>`:"vs"} ${esc(g.a.ko)}${st==="in"?`<span style="color:var(--red)">● 진행 중</span>`:""}</div>
-        <div class="sub">${pickChip(g.pick,true)}</div></div></div>`});
+        <div class="sub">${pickChip(g.pick,true)}</div>${nowRow(g.pick).replace('class="nowrow"','class="nowrow" style="justify-content:flex-start;padding-left:0"')}</div></div>`});
     h+=`</div>`;
   });
   app.innerHTML=h; cur=pDay==="all"?IDX.today:pDay; startLive();
@@ -366,7 +410,11 @@ async function renderPicks(){
 async function renderReport(){
   let R; try{R=await J("data/record.json")}catch(e){app.innerHTML=`<div class="card empty">아직 채점된 경기가 없어요.</div>`;return}
   const t=(title,obj)=>`<h3>${title}</h3><table><tr><th class="l">구분</th><th>경기</th><th>적중</th><th>미적중</th><th>적특</th><th>적중률</th></tr>${Object.entries(obj).map(([k,v])=>`<tr><td class="l">${esc(k)}</td><td>${v.n}</td><td>${v.hit}</td><td>${v.miss}</td><td>${v.push}</td><td><b>${v.rate==null?"–":(v.rate*100).toFixed(1)+"%"}</b></td></tr>`).join("")}</table>`;
-  let h=`<div class="card pad"><h2>모델 성적</h2><div class="small">고정된 픽만 채점 (반적중·반미적중 포함, 적특 제외 적중률)</div>`;
+  let h=`<div class="card pad"><h2>모델 성적</h2><div class="small">반적중·반미적중 포함, 적특 제외 적중률</div>`;
+  const FR=R.first;
+  if(FR){h+=`<h2 style="margin-top:12px">첫 픽 (고정) 성적</h2><div class="small">경기마다 처음 나온 픽을 그 라인으로 채점 — 사이트의 메인 픽</div>`+t("전체",{"첫 픽 전체":FR.all})+t("시장별",FR.mkt)+t("그림",FR.aligned)+t("라인업 위험도",FR.risk)+t("첫 픽 vs 지금 판단",FR.vs);
+    if(FR.recent&&FR.recent.length) h+=`<h3>최근 첫 픽</h3><table><tr><th>날짜</th><th>대회</th><th class="l">경기</th><th class="l">픽</th><th>스코어</th><th>결과</th></tr>${FR.recent.map(r=>`<tr><td>${kst(r.d).toISOString().slice(5,10)}</td><td>${esc(r.c)}</td><td class="l">${esc(r.m)}</td><td class="l">${esc(r.mkt)} ${esc(r.pick)}</td><td>${esc(r.s||"")}</td><td>${resTag(r.res)}</td></tr>`).join("")}</table>`;}
+  h+=`<h2 style="margin-top:18px">라인업 반영 판단 성적</h2><div class="small">라인업 발표(또는 킥오프 40분 전) 시점 판단으로 채점</div>`;
   h+=t("전체",{"전체":R.all})+(R.aligned?t("그림(같은 방향 갈래 수)",R.aligned):"")+t("시장별",R.mkt)+(R.fin?t("최종 확률 구간",R.fin):"")+t("모델−배당 차이 구간",R.edge)+t("라인 대비 골 차이 구간 (핸디·언오버)",R.gap)+t("라인업 반영 여부",R.lineup)+t("대회별",R.comp);
   h+=`<h3>최근 픽</h3><table><tr><th>날짜</th><th>대회</th><th class="l">경기</th><th class="l">픽</th><th>스코어</th><th>결과</th></tr>${R.recent.map(r=>`<tr><td>${kst(r.d).toISOString().slice(5,10)}</td><td>${esc(r.c)}</td><td class="l">${esc(r.m)}</td><td class="l">${esc(r.mkt)} ${esc(r.pick)}</td><td>${esc(r.s||"")}</td><td>${r.res>0?'<span class="res h">적중</span>':r.res<0?'<span class="res m">미적중</span>':'<span class="res p">적특</span>'}</td></tr>`).join("")}</table>`;
   const B=R.backtest;

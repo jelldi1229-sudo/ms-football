@@ -299,9 +299,11 @@ WHY_KO = {"injury": "부상", "suspension": "징계", "suspended": "징계", "do
           "international": "대표팀 차출", "illness": "질병", "unknown": "결장", "red": "퇴장 징계"}
 
 
-def absences_for(tid, P, lineups, absent_src, kick):
-    """결장자 목록: 외부 소스(FotMob·FPL) + 최근 명단 제외 추정 + 직전 경기 퇴장."""
+def absences_for(tid, P, lineups, absent_src, kick, play=None):
+    """결장자 목록: 외부 소스(FotMob·FPL) + 최근 명단 제외 추정 + 직전 경기 퇴장.
+    play: 출전한다고 가정할 선수 이름들(라인업 민감도 계산용) — 목록에서 뺀다."""
     out = []
+    plays = lambda nm: bool(play) and any(name_match(nm, x) for x in play)
     src = (absent_src or {}).get(tid) or {}
     for x in src.get("list", []):
         q = find_player(P, x["name"]) or (find_player(P, x["short"]) if x.get("short") else None)
@@ -309,6 +311,8 @@ def absences_for(tid, P, lineups, absent_src, kick):
         ch = x.get("chance")
         if ch is not None and ch >= 75:
             continue   # 출전 가능성 높음
+        if plays(q["name"] if q else x["name"]):
+            continue
         out.append({"id": q["id"] if q else None, "name": q["name"] if q else x["name"], "why": why,
                     "chance": ch, "back": x.get("back"), "news": x.get("news"), "src": x.get("src"),
                     "q": q})
@@ -321,7 +325,7 @@ def absences_for(tid, P, lineups, absent_src, kick):
             for q in P.values():
                 if q["id"] in have:
                     continue
-                if q["share_r"] >= 0.5 and q["id"] not in sq0 and q["last"] and q["last"] < m0["date"]:
+                if q["share_r"] >= 0.5 and q["id"] not in sq0 and q["last"] and q["last"] < m0["date"] and not plays(q["name"]):
                     out.append({"id": q["id"], "name": q["name"], "why": "직전 경기 명단 제외(부상·결장 추정)",
                                 "src": "ESPN 명단", "q": q, "guess": True})
                     have.add(q["id"])
@@ -390,7 +394,7 @@ class Factor:
         return {"g": self.grp, "t": self.text, "s": round(self.side, 3), "o": round(self.tot, 3), "d": round(self.draw, 3)}
 
 
-def analyze(m, book, R, absent_src, now):
+def analyze(m, book, R, absent_src, now, play=None):
     kick = parse_utc(m["date"])
     H, A = m["h"], m["a"]
     hid, aid = H["id"], A["id"]
@@ -415,7 +419,7 @@ def analyze(m, book, R, absent_src, now):
     for side, tid, T in (("h", hid, H), ("a", aid, A)):
         P, lineups, tg = team_players(book, tid, kick)
         ext = (absent_src or {}).get(tid) or {}
-        abs_list = absences_for(tid, P, lineups, absent_src, kick)
+        abs_list = absences_for(tid, P, lineups, absent_src, kick, play)
         absent_ids = {x["id"] for x in abs_list if x.get("id")}
         ro = (s_up.get("rost") or {}).get(tid)
         confirmed = bool(ro and sum(p[3] for p in ro["p"]) >= 11)
@@ -426,7 +430,11 @@ def analyze(m, book, R, absent_src, now):
                                    "share_r": 0, "share": 0, "gshare": 0, "g": 0, "a": 0, "mins": 0} for pid in xi_ids]
             how = "확정 라인업"
         else:
-            xi, how = predicted_xi(P, absent_ids, ext.get("pred"))
+            ep = ext.get("pred")
+            # 출전 가정 선수가 외부 예상 라인업에 없으면 모델 예상 라인업으로 계산
+            if play and ep and not all(any(name_match(n, x) for n in ep) for x in play if find_player(P, x)):
+                ep = None
+            xi, how = predicted_xi(P, absent_ids, ep)
         xi_set = {q["id"] for q in xi}
         missing = [q for q in reg if q["id"] not in xi_set]
         guessed = {x["id"] for x in abs_list if x.get("guess")}
@@ -461,6 +469,22 @@ def analyze(m, book, R, absent_src, now):
             "scorers": [{"n": q["name"], "g": q["g"], "a": q["a"]} for q in sorted(P.values(), key=lambda q: (q["g"], q["a"]), reverse=True)[:4] if q["g"] or q["a"]],
             "_P": P, "_lineups": lineups, "_reg": reg,
         }
+        # 라인업 불확실성: 출전 불투명 핵심 선수, 평소 선발 교체 폭, 예상 라인업끼리 차이
+        reg_ids = {r["id"] for r in reg}
+        doubt = []
+        for x in abs_list:
+            q = x.get("q")
+            unsure = (x.get("chance") is not None and 0 < x["chance"] < 75) or x["why"] == "출전 불투명"
+            if unsure and q and (q["id"] in reg_ids or q["gshare"] >= 0.1):
+                doubt.append(q["name"])
+        chg = [11 - len(lineups[i][1] & lineups[i + 1][1]) for i in range(min(len(lineups), 8) - 1)
+               if len(lineups[i][1]) >= 11 and len(lineups[i + 1][1]) >= 11]
+        pred_diff = None
+        if how.startswith("FotMob") and not confirmed:
+            mx, _ = predicted_xi(P, absent_ids, None)
+            pred_diff = 11 - len({q["id"] for q in xi} & {q["id"] for q in mx})
+        lineup[side]["lu"] = {"doubt": doubt, "rot_avg": round(sum(chg) / len(chg), 1) if chg else None,
+                              "pred_diff": pred_diff, "confirmed": confirmed}
 
     # ── 2 흐름 (+ 라인업과 엮기)
     flow = {}
@@ -736,11 +760,12 @@ def analyze(m, book, R, absent_src, now):
     out = {
         "lam": {"h": round(lh, 2), "a": round(la, 2)}, "p": {"h": round(ph, 3), "d": round(pd, 3), "a": round(pa, 3)},
         "scores": [[int(i), int(j), round(float(M[i, j]), 3)] for i, j in tops],
-        "lineup": {s: {k: v for k, v in lineup[s].items() if not k.startswith("_")} for s in "ha"},
+        "lineup": {s: {k: v for k, v in lineup[s].items() if not k.startswith("_") and k != "lu"} for s in "ha"},
         "flow": {s: {k: v for k, v in flow[s].items() if not k.startswith("_")} for s in "ha"},
         "sched": sched, "ha": ha, "h2h": h2h,
         "factors": [f.js() for f in F],
         "mult": {k: round(v, 3) for k, v in mult.items()}, "base": info["base"],
+        "lu": {s_: lineup[s_]["lu"] for s_ in "ha"},
     }
     out["markets"] = markets(M, lh, la, s_up.get("odds"))
     out["pick"] = choose_pick(out["markets"], F, hn, an)
