@@ -53,7 +53,8 @@ def main(start="2026-09-20", end=None):
         if pk:
             ll_m += -math.log(max(pm, 1e-9)); ll_k += -math.log(max(pk, 1e-9)); nll += 1
         rows.append({"mkt": p["mkt"], "res": res, "profit": profit, "edge": p["edge"], "gap": p.get("gap"),
-                     "comp": m["comp"], "aligned": an["story"]["aligned"], "p": p["p"], "fin": p.get("fin", p["p"])})
+                     "comp": m["comp"], "aligned": an["story"]["aligned"], "p": p["p"], "fin": p.get("fin", p["p"]),
+                     "pro": an["story"].get("groups") or []})
     def agg(lst):
         n = len(lst)
         if not n:
@@ -84,6 +85,9 @@ def main(start="2026-09-20", end=None):
                        ((0, 0.55, "55% 미만"), (0.55, 0.6, "55~60%"), (0.6, 0.65, "60~65%"), (0.65, 0.7, "65~70%"), (0.7, 1.01, "70% 이상"))},
                "comp": {COMP_KO[c]: js([r for r in rows if r["comp"] == c]) for c in MAIN},
                "aligned": {f"{k}/5": js([r for r in rows if min(r["aligned"], 5) == k]) for k in (5, 4, 3, 2, 1, 0)},
+               "rec": {"two": js([r for r in rows if "상성" in r["pro"] and "흐름" in r["pro"]]),
+                       "three": js([r for r in rows if "상성" in r["pro"] and "흐름" in r["pro"] and "일정" in r["pro"]]),
+                       "rest": js([r for r in rows if not ("상성" in r["pro"] and "흐름" in r["pro"])])},
                "logloss": {"model": round(ll_m / max(nll, 1), 4), "market": round(ll_k / max(nll, 1), 4), "n": nll}}
     save(os.path.join(MODEL, "backtest.json"), summary)
     return rows

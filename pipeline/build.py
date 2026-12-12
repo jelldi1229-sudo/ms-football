@@ -141,14 +141,19 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                         al_prev, al_chg = old.get("al_prev"), old.get("al_chg")
                     risk = lineup_risk(m, book, R, absent_src, now, an)
                     an["risk"] = risk
+                    pro = sorted(an["story"].get("groups") or [])
                     cur = {"mkt": p["mkt"], "sel": p["sel"], "label": p["label"], "line": p.get("line"),
                            "p": p["p"], "imp": p.get("imp"), "fin": p.get("fin"), "edge": p["edge"], "gap": p.get("gap"),
                            "aligned": new_al, "at": now_kst().strftime("%m-%d %H:%M"),
-                           "ah_line": an["markets"]["ah"]["line"], "ou_line": an["markets"]["ou"]["line"], "risk": risk["lv"]}
+                           "ah_line": an["markets"]["ah"]["line"], "ou_line": an["markets"]["ou"]["line"], "risk": risk["lv"],
+                           "pro": pro}
                     # 첫 픽: 배당이 있고 킥오프 48시간 안에 처음 나온 픽을 그 라인 그대로 고정 (이후 절대 안 바뀜)
                     first = old.get("first")
                     if not first and p.get("has_odds") and (kick - now).total_seconds() <= 48 * 3600:
                         first = dict(cur)
+                    # 첫 픽이 지금 픽과 같으면 그 픽을 받쳐준 갈래를 최신으로 맞춰 둠 (추천 탭용, 표시 전용)
+                    if first and pick_key(first) == pick_key(cur):
+                        first["pro"] = pro
                     picks[eid] = dict(cur, comp=m["comp"], date=m["date"], h=m["h"]["name"], a=m["a"]["name"],
                                       locked=bool(lock), lineup=bool(lu), has_odds=p.get("has_odds"),
                                       al_prev=al_prev, al_chg=al_chg, first=first)
@@ -177,12 +182,20 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 pk["res"] = settle(pk, m["hs"], m["as"]); pk["score"] = f"{m['hs']}-{m['as']}"
             if pk and pk.get("first") and m["done"] and m.get("hs") is not None and "res" not in pk["first"]:
                 pk["first"]["res"] = settle(pk["first"], m["hs"], m["as"])
+            # 이미 고정된 경기는 다시 분석하지 않으니, 저장된 분석에서 첫 픽을 받쳐준 갈래를 가져옴 (같은 픽일 때만)
+            if pk and (pk.get("first") or pk) and not (pk.get("first") or pk).get("pro") and not started and os.path.exists(gfile):
+                g0 = load(gfile)
+                an0 = (g0 or {}).get("an") or {}
+                p0 = an0.get("pick"); f0 = pk.get("first") or pk
+                if p0 and pick_key(f0) == pick_key(p0) and (an0.get("story") or {}).get("groups") is not None:
+                    f0["pro"] = sorted(an0["story"]["groups"])
             games.append({
                 "eid": eid, "comp": m["comp"], "compKo": COMP_KO[m["comp"]], "kick": m["date"],
                 "state": m["state"], "detail": m.get("detail"), "done": m["done"],
                 "score": {"h": m.get("hs"), "a": m.get("as")} if m.get("hs") is not None and m["state"] != "pre" else None,
                 "h": team_js(m["h"]), "a": team_js(m["a"]),
                 "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line")} if pk else None,
+                "pro": ((pk.get("first") or pk).get("pro") if pk else None),
                 "has": os.path.exists(gfile),
             })
         save(os.path.join(DATA, d + ".json"), {"date": d, "games": games, "updated": now_kst().strftime("%Y-%m-%d %H:%M")}, compact=True)
