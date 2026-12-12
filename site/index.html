@@ -61,6 +61,16 @@ main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 .lgh .cnt{color:var(--mute);font-weight:400;font-size:12px}
 .gc{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;margin-top:6px}
 .gc:hover{border-color:var(--blue)}
+.gc{position:relative;cursor:pointer;overflow:hidden}
+.cbell{position:absolute;top:0;left:0;width:30px;height:30px;padding:0 0 3px;border:0;border-bottom-right-radius:12px;background:#DCE5FA;color:#5873B8;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2}
+.cbell svg{width:15px;height:15px}
+.cbell.on{background:#F5C518;color:#111214}
+[data-theme=dark] .cbell{background:#1C2A52;color:#8FB0F0}[data-theme=dark] .cbell.on{background:#F5C518;color:#111214}
+.gc .row .time{padding-top:18px}
+.mygc{border-color:#F5C518}
+.lgh.my::before{display:none}.lgh.my{display:flex;align-items:center;gap:6px}.lgh.my svg{color:#C9A000}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#111214;color:#fff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:12px;max-width:90vw;text-align:center;opacity:0;pointer-events:none;transition:.25s;z-index:50}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .row{display:grid;grid-template-columns:52px minmax(0,1fr) 64px minmax(0,1fr);align-items:center;gap:8px}
 .tm{display:flex;align-items:center;gap:7px;min-width:0}
 .tm.l{justify-content:flex-end;text-align:right}
@@ -208,29 +218,42 @@ const isApp=()=>matchMedia("(display-mode: standalone)").matches||navigator.stan
 let PUSH=null, PKEY=null;
 async function pushPrep(){try{if(!PUSH)PUSH=await J("push.json");if(PUSH.url&&!PKEY)PKEY=await (await fetch(PUSH.url+"/key")).text()}catch(e){PUSH=PUSH||{}}}
 function u8(s){s=s.replace(/-/g,"+").replace(/_/g,"/");const r=atob(s+"===".slice((s.length+3)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))}
-async function toggleGoal(eid){
-  const say=t=>{const m=document.getElementById("gbmsg");if(m)m.textContent=t};
-  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)) return say(isApp()?"이 기기에서는 알림이 안 돼요 (아이폰 16.4 이상 필요).":"홈 화면에 추가한 MS 축구 앱에서 눌러주세요.");
+// 경기 정보(목록·상세 어디서 눌러도 쓰도록)
+const GINFO={};
+function ginfo(g){const f=g.pick?(g.pick.first||g.pick):null;return {comp:g.comp,h:g.h.ko,a:g.a.ko,kick:g.kick,pick:f?`${f.mkt} ${f.label}`:""}}
+function toast(t){let e=document.getElementById("toast");if(!e){e=document.createElement("div");e.id="toast";document.body.appendChild(e)}e.textContent=t;e.className="show";clearTimeout(e._t);e._t=setTimeout(()=>e.className="",3200)}
+function paintBells(eid){const on=!!FOL[eid];
+  document.querySelectorAll(`[data-bell="${eid}"]`).forEach(b=>b.classList.toggle("on",on));
+  const b=document.getElementById("gbell"); if(b&&G&&String(G.eid)===String(eid)){b.classList.toggle("on",on);b.querySelector("span").textContent=on?"골 알림 켜짐":"골 알림 받기"}}
+// 종 누르기 = 즐겨찾기(그 날짜 맨 위 My게임) + 골 알림
+async function toggleGoal(eid,ev){
+  if(ev){ev.stopPropagation();ev.preventDefault()}
+  eid=String(eid);
+  const info=GINFO[eid]||(G&&String(G.eid)===eid?ginfo(G):null); if(!info) return;
   const on=!FOL[eid];
+  const canPush="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+  // 아이폰은 누른 직후 바로 허용 창을 띄워야 해서 제일 먼저 요청
+  const permP=on&&canPush&&Notification.permission!=="granted"?Notification.requestPermission():null;
+  if(on)FOL[eid]=Date.parse(info.kick)||1; else delete FOL[eid]; saveFol();
+  paintBells(eid); if(route().v==="list") renderList();
+  const say=t=>{const m=document.getElementById("gbmsg");if(m)m.textContent=t;toast(t)};
+  if(!canPush) return say(on?"My게임에 추가했어요. 골 알림은 홈 화면 MS 축구 앱에서만 돼요.":"My게임에서 뺐어요.");
   try{
-    if(on){const perm=await Notification.requestPermission(); if(perm!=="granted") return say("알림 허용이 필요해요. 아이폰 설정 > 알림 > MS 축구에서 켜주세요.");}
+    if(permP){const perm=await permP; if(perm!=="granted") return say("My게임에 추가했어요. 알림은 아이폰 설정 > 알림 > MS 축구에서 허용해 주세요.");}
     await pushPrep();
-    if(!PUSH||!PUSH.url||!PKEY) return say("알림 서버가 아직 준비 안 됐어요.");
+    if(!PUSH||!PUSH.url||!PKEY) return say(on?"My게임에 추가했어요. (알림 서버 준비 중)":"My게임에서 뺐어요.");
     const reg=await navigator.serviceWorker.ready;
     let sub=await reg.pushManager.getSubscription();
-    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(PKEY)});
-    const an=G.an, f=an.first||an.pick;
-    const r=await fetch(PUSH.url+"/follow",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:sub.toJSON(),eid,on,comp:G.comp,h:G.h.ko,a:G.a.ko,kick:G.kick,pick:f?`${f.mkt} ${f.label}`:""})});
+    if(!sub){ if(!on) return say("My게임에서 뺐어요."); sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(PKEY)}); }
+    const r=await fetch(PUSH.url+"/follow",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:sub.toJSON(),eid,on,...info})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok) throw new Error(j.err||r.status);
-    if(on)FOL[eid]=Date.parse(G.kick)||1; else delete FOL[eid]; saveFol();
-    const b=document.getElementById("gbell"); if(b){b.classList.toggle("on",on);b.querySelector("span").textContent=on?"골 알림 켜짐":"골 알림 받기"}
-    say(on?"켜졌어요. 확인 알림이 하나 갈 거예요.":"알림을 껐어요.");
-  }catch(e){say("알림 설정 실패: "+e.message)}
+    say(on?`My게임 추가 · ${sn(info.h)} vs ${sn(info.a)} 골 알림 켜짐`:"My게임에서 빼고 알림도 껐어요.");
+  }catch(e){say((on?"My게임에 추가했지만 알림 설정 실패: ":"알림 끄기 실패: ")+e.message)}
 }
 // 오래된 알림 표시 정리
-for(const k in FOL){if(FOL[k]>1&&Date.now()>FOL[k]+6*3600e3)delete FOL[k]} saveFol();
-const SHORT={"레알 마드리드":"레알마드리드","AC 밀란":"AC밀란","레알 소시에다드":"소시에다드","더비 카운티":"더비카운티","마카비 텔아비브":"텔아비브","히우 아브":"히우아브","아틀레틱 빌바오":"빌바오","빅토리아 플젠":"빅토리아플젠","아틀레티코 마드리드":"AT마드리드","라요 바예카노":"라요바예카노","클럽 브뤼헤":"클럽브뤼헤","디나모 자그레브":"자그레브","ADO 덴하그":"ADO덴하그","슈투름 그라츠":"슈투름그라츠","레프스키 소피아":"레프스키","스파르타 로테르담":"스파르타","크리스탈 팰리스":"팰리스","우니온 베를린":"우니온베를린","AZ 알크마르":"AZ알크마르","헐 시티":"헐시티","OFI 크레타":"OFI크레타","파나시나이코스":"파나시나","슬로반 브라티슬라바":"슬로반","NAC 브레다":"NAC브레다","츠르베나 즈베즈다":"즈베즈다","카사 피아":"카사피아","아우크스부르크":"아우크스","트라브존스포르":"트라브존","질 비센트":"질비센트","묀헨글라트바흐":"글라트바흐","알메러 시티":"알메러시티","위니옹 생질루아즈":"생질루아즈","링컨 시티":"링컨시티","아라라트-아르메니아":"아라라트","바이에른 뮌헨":"뮌헨","빌럼 II":"빌럼II","베르더 브레멘":"베르더브레멘","AS 로마":"AS로마","슬라비아 프라하":"슬라비아","레알 베티스":"레알베티스","레흐 포즈난":"레흐포즈난","브리스톨 시티":"브리스톨시티","FC 포르투":"포르투","포르튀나 시타르트":"포르튀나","NEC 네이메헌":"NEC","비토리아 기마랑이스":"기마랑이스","홀슈타인 킬":"홀슈타인킬","셀타 비고":"셀타비고","영 보이스":"영보이스","산타 클라라":"산타클라라","LASK 린츠":"LASK린츠","애스턴 빌라":"애스턴빌라","RKC 발베이크":"RKC","셰필드 유나이티드":"셰필드","AEK 아테네":"AEK아테네","스파르타 프라하":"스파르타","파리 FC":"파리FC","라싱 산탄데르":"라싱산탄데르","하포엘 베에르셰바":"베에르셰바","PEC 즈볼레":"PEC즈볼레","고어헤드 이글스":"고어헤드"};
+for(const k in FOL){if(FOL[k]>1&&Date.now()>FOL[k]+3*86400e3)delete FOL[k]} saveFol();
+const SHORT={"마카비 텔아비브":"마카비텔아비브","아틀레티코 마드리드":"AT마드리드","홀슈타인 킬":"홀슈타인킬","질 비센트":"질비센트","더비 카운티":"더비카운티","PEC 즈볼레":"PEC즈볼레","비토리아 기마랑이스":"기마랑이스","RKC 발베이크":"RKC발베이크","OFI 크레타":"OFI크레타","산타 클라라":"산타클라라","ADO 덴하그":"ADO덴하그","파리 FC":"파리FC","헐 시티":"헐시티","고어헤드 이글스":"고어헤드이글스","애스턴 빌라":"애스턴빌라","클럽 브뤼헤":"클럽브뤼헤","LASK 린츠":"LASK린츠","레프스키 소피아":"레프스키소피아","스파르타 프라하":"스파르타프라하","포르튀나 시타르트":"포르튀나","셰필드 유나이티드":"셰필드","하포엘 베에르셰바":"베에르셰바","알메러 시티":"알메러시티","우니온 베를린":"우니온베를린","링컨 시티":"링컨시티","레흐 포즈난":"레흐포즈난","AC 밀란":"AC밀란","브리스톨 시티":"브리스톨시티","히우 아브":"히우아브","라요 바예카노":"라요바예카노","아라라트-아르메니아":"아라라트","스파르타 로테르담":"스파르타","레알 소시에다드":"레알소시에다드","디나모 자그레브":"디나모자그레브","AZ 알크마르":"AZ알크마르","아틀레틱 빌바오":"아틀레틱빌바오","위니옹 생질루아즈":"생질루아즈","레알 마드리드":"레알마드리드","NAC 브레다":"NAC브레다","카사 피아":"카사피아","슬로반 브라티슬라바":"슬로반","영 보이스":"영보이스","AEK 아테네":"AEK아테네","츠르베나 즈베즈다":"즈베즈다","라싱 산탄데르":"라싱산탄데르","크리스탈 팰리스":"크리스탈팰리스","레알 베티스":"레알베티스","슬라비아 프라하":"슬라비아프라하","바이에른 뮌헨":"바이에른뮌헨","FC 포르투":"FC포르투","슈투름 그라츠":"슈투름그라츠","베르더 브레멘":"베르더브레멘","NEC 네이메헌":"NEC네이메헌","빅토리아 플젠":"빅토리아플젠","셀타 비고":"셀타비고","AS 로마":"AS로마","빌럼 II":"빌럼II"};
 const sn=n=>SHORT[n]||n;
 const SHORT_KEYS=Object.keys(SHORT).sort((a,b)=>b.length-a.length);
 const sLab=t=>{t=String(t||"");for(const k of SHORT_KEYS)if(t.includes(k))t=t.split(k).join(SHORT[k]);return t};
@@ -265,7 +288,7 @@ function statusCell(g){
   const L=LIVE[g.eid]; const state=L?L.state:g.state; const det=L?L.detail:g.detail;
   if(state==="in") return `<span class="time">${hm(g.kick)}<span class="st live">● ${esc(det||"진행 중")}</span></span>`;
   if(state==="post") return `<span class="time">${hm(g.kick)}<span class="st">${esc(det||"종료")}</span></span>`;
-  return `<span class="time">${hm(g.kick)}${FOL[g.eid]?`<span class="bl">${BELL}</span>`:""}<span class="st lu2">${g.pick&&g.pick.lineup?"라인업 확정":""}</span></span>`;
+  return `<span class="time">${hm(g.kick)}<span class="st lu2">${g.pick&&g.pick.lineup?"라인업 확정":""}</span></span>`;
 }
 function scoreCell(g){
   const L=LIVE[g.eid]; const s=L&&L.state!=="pre"?L.score:g.score; const state=L?L.state:g.state;
@@ -281,6 +304,13 @@ function go(k){const ds=IDX.dates;const i=ds.indexOf(cur)+k;if(i>=0&&i<ds.length
 async function setDay(d){cur=d;location.hash="#/d/"+d}
 async function loadDay(d){if(!DAY[d]||Date.now()-DAY[d]._t>60e3){DAY[d]=await J("data/"+d+".json");DAY[d]._t=Date.now()}return DAY[d]}
 let BT=null;
+function gameCard(g,my){
+  const on=!!FOL[g.eid];
+  return `<div class="gc${my?" mygc":""}" role="button" tabindex="0" onclick="location.hash='#/g/${g.eid}'"><button class="cbell${on?" on":""}" data-bell="${g.eid}" aria-label="골 알림·My게임" onclick="toggleGoal('${g.eid}',event)">${BELL}</button><div class="row">${statusCell(g)}
+        <div class="tm l"><div class="tmn"><b>${esc(sn(g.h.ko))}</b></div>${img(g.h)}</div>${scoreCell(g)}
+        <div class="tm">${img(g.a)}<div class="tmn"><b>${esc(sn(g.a.ko))}</b></div></div></div>
+        ${g.pick?`<div class="pkrow">${pickChip(g.pick)}</div>${nowRow(g.pick)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
+}
 async function renderList(){
   if(!BT){try{BT=(await J("data/record.json")).backtest||{}}catch(e){BT={}}}
   const D=await loadDay(cur);
@@ -289,17 +319,16 @@ async function renderList(){
   let h=dayChips();
   h+=`<div class="comps"><button class="cchip ${compF==="all"?"on":""}" onclick="compF='all';renderList()">전체 <small>${games.length}</small></button>`+COMPS.filter(c=>cnt[c[0]]).map(c=>`<button class="cchip ${compF===c[0]?"on":""}" onclick="compF='${c[0]}';renderList()">${c[1]} <small>${cnt[c[0]]}</small></button>`).join("")+`</div>`;
   const sel=games.filter(g=>compF==="all"||g.comp===compF);
+  sel.forEach(g=>GINFO[String(g.eid)]=ginfo(g));
+  if(isApp())pushPrep();
   if(!sel.length) h+=`<div class="card empty">이 날은 경기가 없어요.</div>`;
+  const mine=sel.filter(g=>FOL[g.eid]).sort((a,b)=>a.kick<b.kick?-1:1);
+  if(mine.length){h+=`<div><div class="lgh my">${BELL}My게임 <span class="cnt">${mine.length}경기</span></div>`;mine.forEach(g=>h+=gameCard(g,true));h+=`</div>`}
   COMPS.forEach(([c,ko])=>{
-    const gs=sel.filter(g=>g.comp===c); if(!gs.length)return;
+    const gs=sel.filter(g=>g.comp===c&&!FOL[g.eid]); if(!gs.length)return;
     const bc=BT&&BT.comp&&BT.comp[ko]; const weak=bc&&bc.n>=30&&bc.rate<0.52;
     h+=`<div><div class="lgh">${ko} <span class="cnt">${gs.length}경기</span>${weak?`<span class="rk warn">검증 적중률 ${(bc.rate*100).toFixed(0)}% (${bc.n}경기) · 참고용</span>`:""}</div>`;
-    gs.forEach(g=>{
-      h+=`<button class="gc" onclick="location.hash='#/g/${g.eid}'"><div class="row">${statusCell(g)}
-        <div class="tm l"><div class="tmn"><b>${esc(sn(g.h.ko))}</b></div>${img(g.h)}</div>${scoreCell(g)}
-        <div class="tm">${img(g.a)}<div class="tmn"><b>${esc(sn(g.a.ko))}</b></div></div></div>
-        ${g.pick?`<div class="pkrow">${pickChip(g.pick)}</div>${nowRow(g.pick)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</button>`;
-    });
+    gs.forEach(g=>h+=gameCard(g,false));
     h+=`</div>`;
   });
   h+=`<div class="note">픽은 경기당 하나(승무패·핸디·언오버 중 근거가 가장 단단한 시장). <b>예상</b>은 라인업 발표 전이라 바뀔 수 있고, 라인업 발표(또는 킥오프 40분 전) 시점에 <b>고정</b>돼요. 배당은 ESPN(DraftKings) 기준. 마지막 갱신 ${esc(D.updated||"")}</div>`;
@@ -351,7 +380,7 @@ async function renderGame(eid){
    <div class="mh" style="margin-top:8px"><div>${img(G.h)}<div class="nm">${esc(G.h.ko)}</div><div class="small">홈</div></div>
    <div id="gscore">${L&&L.state!=="pre"?`<div class="big n">${L.score.h} : ${L.score.a}</div><div class="small">${esc(L.detail)}</div>`:`<div class="small">예상 득점</div><div class="big n">${an.lam.h} : ${an.lam.a}</div>`}</div>
    <div>${img(G.a)}<div class="nm">${esc(G.a.ko)}</div><div class="small">원정</div></div></div>
-   ${(L?L.state:"pre")!=="post"&&Date.now()<Date.parse(G.kick)+3*3600e3?`<div class="gbw"><button id="gbell" class="gbell${FOL[eid]?" on":""}" onclick="toggleGoal('${eid}')">${BELL}<span>${FOL[eid]?"골 알림 켜짐":"골 알림 받기"}</span></button><div id="gbmsg" class="small"></div></div>`:""}</div>`;
+   ${(L?L.state:"pre")!=="post"&&Date.now()<Date.parse(G.kick)+3*3600e3?`<div class="gbw"><button id="gbell" class="gbell${FOL[eid]?" on":""}" onclick="toggleGoal('${eid}',event)">${BELL}<span>${FOL[eid]?"골 알림 켜짐":"골 알림 받기"}</span></button><div id="gbmsg" class="small"></div></div>`:""}</div>`;
   // 픽: 첫 픽(고정)이 메인, 지금 판단은 달라졌을 때 따로
   const F=an.first||p, hasF=!!an.first, same=!hasF||pkey(F)===pkey(p), RK=an.risk||{};
   h+=`<div class="pick"><div class="stt">${hasF||stt.locked?`<span class="lkb">고정</span><span>처음 나온 픽 · ${esc(F.at||stt.at||"")} — 이후 바뀌지 않음</span>${stt.lineup?`<span class="lub">${CHK}라인업 확정</span>`:""}`:`<span class="prb">예상</span><span>배당이 나오면 그때 픽으로 고정돼요</span>`}</div>
