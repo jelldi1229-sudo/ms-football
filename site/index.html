@@ -550,7 +550,15 @@ setInterval(async()=>{try{IDX=await J("data/index.json")}catch(e){}},300e3);
 // 앱(홈 화면)으로 쓸 때: 다시 열면 3분 이상 지났으면 새로 불러오기
 let lastShow=Date.now();
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState!=="visible")return;if(Date.now()-lastShow>180e3){lastShow=Date.now();try{IDX=await J("data/index.json")}catch(e){}const y=scrollY;await render();scrollTo(0,y)}else lastShow=Date.now()});
-if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{
+    // 앱으로 돌아올 때마다 새 버전 확인
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")reg.update().catch(()=>{})});
+  }).catch(()=>{});
+  // 새 버전이 설치되면 한 번만 자동 새로고침
+  let reloaded=false; const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
+}
 </script>
 </body>
 </html>
