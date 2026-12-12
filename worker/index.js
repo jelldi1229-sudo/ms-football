@@ -52,6 +52,28 @@ export default {
       const s = b.endpoint ? subs[await hashKey(b.endpoint)] : null;
       return json({ games: s ? Object.keys(s.games) : [] });
     }
+    // 실시간 점수 대신 받아주기: /live?ids=esp.1:401882771,ita.1:401874820
+    if (u.pathname === "/live") {
+      const ids = (u.searchParams.get("ids") || "").split(",").filter(x => /^[a-z0-9.]+:\d+$/.test(x)).slice(0, 20);
+      const out = await Promise.all(ids.map(async x => {
+        const [comp, eid] = x.split(":");
+        try {
+          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${comp}/scoreboard/${eid}`, { cf: { cacheTtl: 5, cacheEverything: true } });
+          if (!r.ok) return null;
+          const e = await r.json(); const c = e.competitions[0], st = c.status;
+          const H = c.competitors.find(z => z.homeAway === "home"), A = c.competitors.find(z => z.homeAway === "away");
+          return { id: eid, state: st.type.state, name: st.type.name, short: st.type.shortDetail, disp: st.displayClock, clk: st.clock, per: st.period, h: +H.score || 0, a: +A.score || 0 };
+        } catch (e) { return null; }
+      }));
+      return new Response(JSON.stringify(out.filter(Boolean)), { headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
+    }
+    // 점검용: 알림 켠 경기와 마지막으로 본 상태 (구독 정보는 빼고)
+    if (u.pathname === "/status") {
+      const subs = await getSubs(env); const st = (await env.KV.get("st", "json")) || {};
+      const games = {};
+      for (const s of Object.values(subs)) for (const [eid, g] of Object.entries(s.games)) games[eid] = { h: g.h, a: g.a, kick: g.kick, seen: st[eid] || null };
+      return json({ phones: Object.keys(subs).length, games, last_tick: await env.KV.get("tick") });
+    }
     return new Response("MS 축구 골 알림 서버", { headers: CORS });
   },
 
@@ -63,6 +85,7 @@ const ROUNDS = 4, GAP = 15000;   // 1분 안에 15초 간격으로 4번 확인
 
 async function tick(env) {
   const subs = await getSubs(env);
+  try { const lt = await env.KV.get("tick", { cacheTtl: 60 }); if (!lt || Date.now() - Date.parse(lt) > 5 * 60e3) await env.KV.put("tick", new Date().toISOString()); } catch (e) {}
   const now = Date.now();
   const games = {};
   for (const s of Object.values(subs)) for (const [eid, g] of Object.entries(s.games)) games[eid] = g;
