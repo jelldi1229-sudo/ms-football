@@ -68,7 +68,7 @@ def lineup_risk(m, book, R, absent_src, now, an):
             why.append(f"{nm} 다음 경기가 가까워 로테이션 가능성")
         elif ra is not None and ra >= 4.5 and (sc.get("rest", 9) < 3.6 or ((sc.get("next") or {}).get("gap", 9)) < 3.6):
             why.append(f"{nm} 평소 선발을 경기당 {ra}명씩 바꾸는 팀 + 빡빡한 일정")
-        if x.get("pred_diff") is not None and x["pred_diff"] >= 4:
+        if x.get("pred_diff") is not None and x["pred_diff"] >= 6:
             why.append(f"{nm} 예상 라인업끼리 {x['pred_diff']}자리 차이")
     alt = None
     if doubts:
