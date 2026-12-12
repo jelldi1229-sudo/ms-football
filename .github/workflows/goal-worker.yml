@@ -1,0 +1,70 @@
+name: 골 알림 서버 배포
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ["worker/**", ".github/workflows/goal-worker.yml"]
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: goal-worker
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: 비밀값 확인
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID 비밀값이 아직 없어서 배포를 건너뜀"
+            echo "skip=1" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/setup-node@v5
+        if: env.skip != '1'
+        with:
+          node-version: "22"
+      - name: 저장소 준비 + 배포
+        if: env.skip != '1'
+        run: |
+          npm i -g wrangler@4 >/dev/null
+          wrangler kv namespace list > /tmp/kvlist.txt
+          ID=$(node -e 'const s=require("fs").readFileSync("/tmp/kvlist.txt","utf8");const a=JSON.parse(s.slice(s.indexOf("[")));const n=a.find(x=>x.title==="ms_goal"||x.title.endsWith("-ms_goal"));console.log(n?n.id:"")')
+          if [ -z "$ID" ]; then
+            wrangler kv namespace create ms_goal | tee /tmp/kv.txt
+            ID=$(grep -oE '[0-9a-f]{32}' /tmp/kv.txt | head -1)
+          fi
+          echo "저장소 $ID"
+          cat > wrangler.toml <<TOML
+          name = "ms-goal"
+          main = "worker/index.js"
+          compatibility_date = "2025-06-01"
+          workers_dev = true
+          [triggers]
+          crons = ["* * * * *"]
+          [[kv_namespaces]]
+          binding = "KV"
+          id = "$ID"
+          TOML
+          sed -i 's/^ *//' wrangler.toml
+          wrangler deploy | tee /tmp/dep.txt
+          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' /tmp/dep.txt | head -1)
+          if [ -z "$URL" ]; then echo "::error::주소를 못 찾음 — 클라우드플레어에서 Workers 화면을 한 번 열어 하위 주소(workers.dev)를 만들어야 해요"; exit 1; fi
+          echo "{\"url\": \"$URL\"}" > site/push.json
+          curl -s "$URL/key" | head -c 20; echo
+      - name: 주소 저장 + 사이트 다시 배포
+        if: env.skip != '1'
+        run: |
+          git config user.name "ms-football-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add site/push.json
+          if ! git diff --cached --quiet; then
+            git commit -q -m "골 알림 서버 주소"
+            for i in 1 2 3 4 5; do git pull --rebase -q origin main && git push -q && break; sleep $((i * 3)); done
+          fi
+          gh workflow run update.yml --ref main || true
