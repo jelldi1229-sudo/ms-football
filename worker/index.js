@@ -118,11 +118,11 @@ async function tick(env) {
         const c = e.competitions && e.competitions[0];
         if (!c) return;
         const H = c.competitors.find(x => x.homeAway === "home"), A = c.competitors.find(x => x.homeAway === "away");
-        const hs = +H.score || 0, as = +A.score || 0, state = c.status.type.state;
+        const hs = +H.score || 0, as = +A.score || 0, state = c.status.type.state, nm = c.status.type.name || "";
         const prev = st[eid];
         const url = `${SITE}#/g/${eid}`;
         const pk = g.pick ? ` · 내 픽 ${g.pick}` : "";
-        if (!prev) { st[eid] = { hs, as, state }; stDirty = true; return; }
+        if (!prev) { st[eid] = { hs, as, state, nm }; stDirty = true; return; }
         if (hs !== prev.hs || as !== prev.as) {
           const scored = hs + as > prev.hs + prev.as;
           const who = hs > prev.hs ? g.h : as > prev.as ? g.a : "";
@@ -141,8 +141,12 @@ async function tick(env) {
         if (state === "post" && prev.state !== "post") {
           msgs.push({ eid, title: "경기 종료", body: `${g.h} ${hs} : ${as} ${g.a}${pk}`, tag: `${eid}-ft`, url });
         }
-        if (hs !== prev.hs || as !== prev.as || state !== prev.state) {
-          st[eid] = { hs, as, state, done: state === "post" }; stDirty = true;
+        if (prev.nm && nm !== prev.nm) {
+          if (nm === "STATUS_HALFTIME") msgs.push({ eid, title: "전반 종료", body: `${g.h} ${hs} : ${as} ${g.a}${pk}`, tag: `${eid}-ht`, url });
+          else if (nm === "STATUS_SECOND_HALF" && prev.nm === "STATUS_HALFTIME") msgs.push({ eid, title: "후반 시작", body: `${g.h} ${hs} : ${as} ${g.a}${pk}`, tag: `${eid}-2h`, url });
+        }
+        if (hs !== prev.hs || as !== prev.as || state !== prev.state || nm !== prev.nm) {
+          st[eid] = { hs, as, state, nm, done: state === "post" }; stDirty = true;
         }
       }));
       if (stDirty) {
