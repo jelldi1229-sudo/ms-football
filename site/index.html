@@ -73,6 +73,9 @@ main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 .pk2{display:inline-flex;align-items:center;gap:4px;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;color:var(--ink);border:1px solid var(--line);background:var(--card);white-space:nowrap}
 .pk2 b{color:#8A6D00;font-weight:700}[data-theme=dark] .pk2 b{color:var(--gold)}
 .rk{font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.lub{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:11px;font-weight:700;color:#F5C518;border:1px solid #F5C518;border-radius:5px;padding:0 6px}
+.lu{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#fff;background:#1A44A8;border-radius:5px;padding:1px 7px;white-space:nowrap}.lu svg{flex:none}
+.time .st.lu2{color:#1A44A8;font-weight:700}[data-theme=dark] .time .st.lu2{color:#8FB0F0}
 .rk.ok{color:#166534;background:#DCFCE7}.rk.warn{color:#9A3412;background:#FFEDD5}.rk.hot{color:#fff;background:#C2410C}.rk.fix{color:#10307F;background:#DCE5FA}
 [data-theme=dark] .rk.ok{color:#BBF7D0;background:#14532D}[data-theme=dark] .rk.warn{color:#FED7AA;background:#7C2D12}[data-theme=dark] .rk.fix{color:#DCE5FA;background:#1C2A52}
 .why{font-size:11px;font-weight:700;color:var(--sky)}
@@ -181,6 +184,7 @@ function chgTag(prev,now,at,withTime){
   const up=now>prev;
   return `<span class="chg ${up?"up":"dn"}" title="${esc(at||"")} 변경">변경 ${prev}${ARR}${now}${withTime&&at?` · ${esc(at)}`:""}</span>`;
 }
+const CHK=`<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 const RISK={"무관":["ok","라인업 무관"],"주의":["warn","라인업 변동 주의"],"민감":["hot","라인업 따라 픽 바뀔 수 있음"],"확정":["fix","라인업 발표됨"]};
 const pkey=p=>p?[p.mkt,p.sel,p.line].join("|"):"";
 function resTag(res){if(res==null)return "";return res>0?`<span class="res h">${res===1?"적중":"반적중"}</span>`:res<0?`<span class="res m">${res===-1?"미적중":"반미적중"}</span>`:`<span class="res p">적특</span>`}
@@ -200,7 +204,8 @@ function pickChip(p,short){
 function nowRow(p){
   if(!p) return "";
   let h="";
-  const r=RISK[p.risk]; if(r) h+=`<span class="rk ${r[0]}">${r[1]}</span>`;
+  if(p.lineup) h+=`<span class="lu">${CHK}라인업 확정</span>`;
+  else{const r=RISK[p.risk]; if(r&&p.risk!=="확정") h+=`<span class="rk ${r[0]}">${r[1]}</span>`;}
   if(p.first&&pkey(p.first)!==pkey(p)){
     const why=[lineChanged(p.first,p)?"라인 변경":"",p.lineup?"라인업 반영":""].filter(Boolean).join(" · ");
     h+=`<span>지금 다시 보면</span><span class="pk2">${esc(p.mkt)} ${esc(p.label)} <b>${pct(p.fin!=null?p.fin:p.p)}</b></span>${why?`<span class="why">${why}</span>`:""}${p.res!=null?resTag(p.res):""}`;
@@ -211,7 +216,7 @@ function statusCell(g){
   const L=LIVE[g.eid]; const state=L?L.state:g.state; const det=L?L.detail:g.detail;
   if(state==="in") return `<span class="time">${hm(g.kick)}<span class="st live">● ${esc(det||"진행 중")}</span></span>`;
   if(state==="post") return `<span class="time">${hm(g.kick)}<span class="st">${esc(det||"종료")}</span></span>`;
-  return `<span class="time">${hm(g.kick)}<span class="st">${g.pick&&g.pick.lineup?"라인업":""}</span></span>`;
+  return `<span class="time">${hm(g.kick)}<span class="st lu2">${g.pick&&g.pick.lineup?"라인업 확정":""}</span></span>`;
 }
 function scoreCell(g){
   const L=LIVE[g.eid]; const s=L&&L.state!=="pre"?L.score:g.score; const state=L?L.state:g.state;
@@ -282,7 +287,7 @@ async function renderGame(eid){
    <div>${img(G.a)}<div class="nm">${esc(G.a.ko)}</div><div class="small">원정</div></div></div></div>`;
   // 픽: 첫 픽(고정)이 메인, 지금 판단은 달라졌을 때 따로
   const F=an.first||p, hasF=!!an.first, same=!hasF||pkey(F)===pkey(p), RK=an.risk||{};
-  h+=`<div class="pick"><div class="stt">${hasF||stt.locked?`<span class="lkb">고정</span><span>처음 나온 픽 · ${esc(F.at||stt.at||"")} — 이후 바뀌지 않음</span>`:`<span class="prb">예상</span><span>배당이 나오면 그때 픽으로 고정돼요</span>`}</div>
+  h+=`<div class="pick"><div class="stt">${hasF||stt.locked?`<span class="lkb">고정</span><span>처음 나온 픽 · ${esc(F.at||stt.at||"")} — 이후 바뀌지 않음</span>${stt.lineup?`<span class="lub">${CHK}라인업 확정</span>`:""}`:`<span class="prb">예상</span><span>배당이 나오면 그때 픽으로 고정돼요</span>`}</div>
    <div class="lab">${esc(F.mkt)} · ${esc(F.label)}</div>
    <div class="meta"><span>최종 확률 <b>${pct(F.fin!=null?F.fin:F.p)}</b></span><span>모델 ${pct(F.p)}</span>${F.imp!=null?`<span>배당 ${pct(F.imp)}</span><span>모델−배당 ${sgn(Math.round(F.edge*1000)/10)}%p</span>`:`<span>배당 없음(모델만)</span>`}${F.gap!=null?`<span>모델 기대값의 라인 대비 ${sgn(F.gap)}골</span>`:""}</div>
    ${same?`<div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"gon":"goff"}">${g}</span>`).join("")}<span class="gcnt">그림 ${F.aligned!=null?F.aligned:an.story.aligned}/5</span>${hasF?chgTag(F.aligned,an.story.aligned,stt.at,true):""}</div>`:`<div class="grps"><span class="gcnt">그림 ${F.aligned}/5</span></div>`}
