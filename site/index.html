@@ -110,7 +110,7 @@ main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 h2{font-size:15px;margin:0 0 8px}
 h3{font-size:13px;margin:12px 0 6px;color:var(--sub)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:720px){.grid2{grid-template-columns:1fr}.pkrow{padding-left:0}.nowrow{padding-left:0}.gc .pk small{display:none}.row{grid-template-columns:44px minmax(0,1fr) 52px minmax(0,1fr)}.tm b{font-size:13px}}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}.pkrow{padding-left:0}.nowrow{padding-left:0}.gc .pk small{display:none}.row{grid-template-columns:40px minmax(0,1fr) 46px minmax(0,1fr);gap:4px}.tm{gap:5px}.tm img{width:20px;height:20px}.tm b{font-size:12.5px;letter-spacing:-.3px}.gc{padding:8px 8px}}
 .mh{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;text-align:center}
 .mh img{width:56px;height:56px;object-fit:contain}
 .mh .nm{font-size:17px;font-weight:900}
@@ -230,6 +230,10 @@ async function toggleGoal(eid){
 }
 // 오래된 알림 표시 정리
 for(const k in FOL){if(FOL[k]>1&&Date.now()>FOL[k]+6*3600e3)delete FOL[k]} saveFol();
+const SHORT={"레알 마드리드":"레알마드리드","AC 밀란":"AC밀란","레알 소시에다드":"소시에다드","더비 카운티":"더비카운티","마카비 텔아비브":"텔아비브","히우 아브":"히우아브","아틀레틱 빌바오":"빌바오","빅토리아 플젠":"빅토리아플젠","아틀레티코 마드리드":"AT마드리드","라요 바예카노":"라요바예카노","클럽 브뤼헤":"클럽브뤼헤","디나모 자그레브":"자그레브","ADO 덴하그":"ADO덴하그","슈투름 그라츠":"슈투름그라츠","레프스키 소피아":"레프스키","스파르타 로테르담":"스파르타","크리스탈 팰리스":"팰리스","우니온 베를린":"우니온베를린","AZ 알크마르":"AZ알크마르","헐 시티":"헐시티","OFI 크레타":"OFI크레타","파나시나이코스":"파나시나","슬로반 브라티슬라바":"슬로반","NAC 브레다":"NAC브레다","츠르베나 즈베즈다":"즈베즈다","카사 피아":"카사피아","아우크스부르크":"아우크스","트라브존스포르":"트라브존","질 비센트":"질비센트","묀헨글라트바흐":"글라트바흐","알메러 시티":"알메러시티","위니옹 생질루아즈":"생질루아즈","링컨 시티":"링컨시티","아라라트-아르메니아":"아라라트","바이에른 뮌헨":"뮌헨","빌럼 II":"빌럼II","베르더 브레멘":"베르더브레멘","AS 로마":"AS로마","슬라비아 프라하":"슬라비아","레알 베티스":"레알베티스","레흐 포즈난":"레흐포즈난","브리스톨 시티":"브리스톨시티","FC 포르투":"포르투","포르튀나 시타르트":"포르튀나","NEC 네이메헌":"NEC","비토리아 기마랑이스":"기마랑이스","홀슈타인 킬":"홀슈타인킬","셀타 비고":"셀타비고","영 보이스":"영보이스","산타 클라라":"산타클라라","LASK 린츠":"LASK린츠","애스턴 빌라":"애스턴빌라","RKC 발베이크":"RKC","셰필드 유나이티드":"셰필드","AEK 아테네":"AEK아테네","스파르타 프라하":"스파르타","파리 FC":"파리FC","라싱 산탄데르":"라싱산탄데르","하포엘 베에르셰바":"베에르셰바","PEC 즈볼레":"PEC즈볼레","고어헤드 이글스":"고어헤드"};
+const sn=n=>SHORT[n]||n;
+const SHORT_KEYS=Object.keys(SHORT).sort((a,b)=>b.length-a.length);
+const sLab=t=>{t=String(t||"");for(const k of SHORT_KEYS)if(t.includes(k))t=t.split(k).join(SHORT[k]);return t};
 const RISK={"무관":["ok","라인업 무관"],"주의":["warn","라인업 변동 주의"],"민감":["hot","라인업 따라 픽 바뀔 수 있음"],"확정":["fix","라인업 발표됨"]};
 const pkey=p=>p?[p.mkt,p.sel,p.line].join("|"):"";
 function resTag(res){if(res==null)return "";return res>0?`<span class="res h">${res===1?"적중":"반적중"}</span>`:res<0?`<span class="res m">${res===-1?"미적중":"반미적중"}</span>`:`<span class="res p">적특</span>`}
@@ -243,7 +247,7 @@ function pickChip(p,short){
   const ed=f.imp!=null?` <small>모델 ${pct(f.p)}·배당 ${pct(f.imp)}</small>`:"";
   const same=!p.first||pkey(p.first)===pkey(p);
   const chg=same&&p.first?chgTag(f.aligned,p.aligned,p.at):"";
-  return `${f.aligned!=null?`<span class="${alCls(f.aligned)}">그림 ${f.aligned}/5</span>`:""}${chg}<span class="pk">${esc(f.mkt)} ${esc(f.label)} <b class="pc">${pct(f.fin!=null?f.fin:f.p)}</b>${short?"":ed}</span>${st}${resTag(p.first?f.res:p.res)}`;
+  return `${f.aligned!=null?`<span class="${alCls(f.aligned)}">그림 ${f.aligned}/5</span>`:""}${chg}<span class="pk">${esc(f.mkt)} ${esc(sLab(f.label))} <b class="pc">${pct(f.fin!=null?f.fin:f.p)}</b>${short?"":ed}</span>${st}${resTag(p.first?f.res:p.res)}`;
 }
 // 2줄: 라인업 위험도 + (달라졌으면) 지금 다시 본 판단
 function nowRow(p){
@@ -253,7 +257,7 @@ function nowRow(p){
   else{const r=RISK[p.risk]; if(r&&p.risk!=="확정") h+=`<span class="rk ${r[0]}">${r[1]}</span>`;}
   if(p.first&&pkey(p.first)!==pkey(p)){
     const why=[lineChanged(p.first,p)?"라인 변경":"",p.lineup?"라인업 반영":""].filter(Boolean).join(" · ");
-    h+=`<span>지금 다시 보면</span><span class="pk2">${esc(p.mkt)} ${esc(p.label)} <b>${pct(p.fin!=null?p.fin:p.p)}</b></span>${why?`<span class="why">${why}</span>`:""}${p.res!=null?resTag(p.res):""}`;
+    h+=`<span>지금 다시 보면</span><span class="pk2">${esc(p.mkt)} ${esc(sLab(p.label))} <b>${pct(p.fin!=null?p.fin:p.p)}</b></span>${why?`<span class="why">${why}</span>`:""}${p.res!=null?resTag(p.res):""}`;
   }
   return h?`<div class="nowrow">${h}</div>`:"";
 }
@@ -292,8 +296,8 @@ async function renderList(){
     h+=`<div><div class="lgh">${ko} <span class="cnt">${gs.length}경기</span>${weak?`<span class="rk warn">검증 적중률 ${(bc.rate*100).toFixed(0)}% (${bc.n}경기) · 참고용</span>`:""}</div>`;
     gs.forEach(g=>{
       h+=`<button class="gc" onclick="location.hash='#/g/${g.eid}'"><div class="row">${statusCell(g)}
-        <div class="tm l"><div class="tmn"><b>${esc(g.h.ko)}</b></div>${img(g.h)}</div>${scoreCell(g)}
-        <div class="tm">${img(g.a)}<div class="tmn"><b>${esc(g.a.ko)}</b></div></div></div>
+        <div class="tm l"><div class="tmn"><b>${esc(sn(g.h.ko))}</b></div>${img(g.h)}</div>${scoreCell(g)}
+        <div class="tm">${img(g.a)}<div class="tmn"><b>${esc(sn(g.a.ko))}</b></div></div></div>
         ${g.pick?`<div class="pkrow">${pickChip(g.pick)}</div>${nowRow(g.pick)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</button>`;
     });
     h+=`</div>`;
@@ -474,7 +478,7 @@ async function renderPicks(){
     gs.forEach(g=>{const L=LIVE[g.eid];const st=L?L.state:g.state;const sc=L&&L.state!=="pre"?L.score:g.score;
       h+=`<div class="prow" onclick="location.hash='#/g/${g.eid}'"><div class="time">${pDay==="all"?(+g._d.slice(5,7))+"/"+(+g._d.slice(8))+"<br>":""}${hm(g.kick)}</div>
         <div class="small">${esc(g.compKo)}</div>
-        <div><div class="mt">${esc(g.h.ko)} ${sc&&st!=="pre"&&sc.h!=null?`<b class="n" style="${st==="in"?"color:var(--red)":""}">${sc.h}:${sc.a}</b>`:"vs"} ${esc(g.a.ko)}${st==="in"?`<span style="color:var(--red)">● 진행 중</span>`:""}</div>
+        <div><div class="mt">${esc(sn(g.h.ko))} ${sc&&st!=="pre"&&sc.h!=null?`<b class="n" style="${st==="in"?"color:var(--red)":""}">${sc.h}:${sc.a}</b>`:"vs"} ${esc(sn(g.a.ko))}${st==="in"?`<span style="color:var(--red)">● 진행 중</span>`:""}</div>
         <div class="sub">${pickChip(g.pick,true)}</div>${nowRow(g.pick).replace('class="nowrow"','class="nowrow" style="justify-content:flex-start;padding-left:0"')}</div></div>`});
     h+=`</div>`;
   });
