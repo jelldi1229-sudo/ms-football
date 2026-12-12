@@ -299,6 +299,13 @@ function nowRow(p,g){
     const why=[lineChanged(p.first,p)?"라인 변경":"",p.lineup?"라인업 반영":""].filter(Boolean).join(" · ");
     h+=`<span>지금 다시 보면</span><span class="pk2">${esc(p.mkt)} ${esc(sLab(p.label))} <b>${pct(p.fin!=null?p.fin:p.p)}</b></span>${why?`<span class="why">${why}</span>`:""}${resTag(p.res!=null?p.res:liveRes(g,p))}`;
   }
+  else if(p.first&&p.lineup){
+    // 같은 픽이어도 라인업 반영 뒤 확률·그림이 달라졌으면 보여줌 (픽은 그대로 고정)
+    const a=p.first.fin!=null?p.first.fin:p.first.p, b=p.fin!=null?p.fin:p.p;
+    const da=(p.first.aligned!=null&&p.aligned!=null&&p.first.aligned!==p.aligned)?`그림 ${p.first.aligned}→${p.aligned}/5`:"";
+    if(a!=null&&b!=null&&Math.abs(b-a)>=0.01||da)
+      h+=`<span>라인업 반영 후</span><span class="pk2">확률 <b>${pct(a)} → ${pct(b)}</b></span>${da?`<span class="why">${da}</span>`:""}<span class="why">픽은 그대로</span>`;
+  }
   return h?`<div class="nowrow">${h}</div>`:"";
 }
 function statusCell(g){
