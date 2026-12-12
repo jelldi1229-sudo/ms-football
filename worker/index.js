@@ -20,7 +20,7 @@ async function hashKey(s) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return [...new Uint8Array(b)].slice(0, 12).map(x => x.toString(16).padStart(2, "0")).join("");
 }
-const getSubs = async env => (await env.KV.get("subs", { type: "json", cacheTtl: 30 })) || {};
+const getSubs = async env => (await env.KV.get("subs", { type: "json" })) || {};
 
 export default {
   async fetch(req, env) {
@@ -113,7 +113,7 @@ async function tick(env) {
   const now = Date.now();
   const games = {};
   for (const s of Object.values(subs)) for (const [eid, g] of Object.entries(s.games)) games[eid] = g;
-  const st = (await env.KV.get("st", { type: "json", cacheTtl: 30 })) || {};
+  const st = (await env.KV.get("st", { type: "json" })) || {};
   // 끝났거나 오래된 경기는 정리
   const drop = [], dead = [];   // 지울 것만 모아뒀다가 마지막에 최신 목록에 반영 (그 사이 새로 켠 알림을 덮어쓰지 않게)
   for (const [k, s] of Object.entries(subs)) for (const [eid, g] of Object.entries(s.games)) {
@@ -145,9 +145,16 @@ async function tick(env) {
         const hs = +H.score || 0, as = +A.score || 0, state = c.status.type.state, nm = c.status.type.name || "";
         const prev = st[eid];
         const url = `${SITE}#/g/${eid}`;
-        if (!prev) { st[eid] = { hs, as, state, nm }; stDirty = true; return; }
+        if (!prev) { st[eid] = { hs, as, state, nm, sent: [] }; stDirty = true; return; }
+        const tot = k => String(k).split("-").reduce((x, y) => x + (+y || 0), 0);
+        let sent = prev.sent || [];
         if (hs !== prev.hs || as !== prev.as) {
           const scored = hs + as > prev.hs + prev.as;
+          // 점수가 줄어드는 건 두 번 연속 같은 값이 나올 때만 인정 (자료가 잠깐 옛날 값으로 돌아오는 경우 막기)
+          if (!scored && !(prev.pd && prev.pd.hs === hs && prev.pd.as === as)) {
+            st[eid] = { ...prev, pd: { hs, as } }; stDirty = true; return;
+          }
+          const key = `${hs}-${as}`;
           const who = hs > prev.hs ? g.h : as > prev.as ? g.a : "";
           let min = "", kind = "";
           if (scored) {
@@ -160,9 +167,13 @@ async function tick(env) {
             }
           }
           const sc = `${g.h} ${hs} : ${as} ${g.a}`;
-          msgs.push(scored
-            ? { eid, title: last_title(who, kind), body: sc + min, tag: `${eid}-${hs}-${as}`, url }
-            : { eid, title: "❌ 골 취소", body: sc, tag: `${eid}-${hs}-${as}`, url });
+          if (scored) {
+            if (!sent.includes(key)) msgs.push({ eid, title: last_title(who, kind), body: sc + min, tag: `${eid}-${key}`, url });   // 이미 알린 점수면 다시 안 보냄
+            sent = [...sent.filter(k => tot(k) < hs + as), key];
+          } else {
+            msgs.push({ eid, title: "❌ 골 취소", body: sc, tag: `${eid}-${key}`, url });
+            sent = sent.filter(k => tot(k) <= hs + as);
+          }
         }
         if (state === "post" && prev.state !== "post") {
           msgs.push({ eid, title: "🏁 경기 종료", body: `${g.h} ${hs} : ${as} ${g.a}`, tag: `${eid}-ft`, url });
@@ -171,8 +182,8 @@ async function tick(env) {
           if (nm === "STATUS_HALFTIME") msgs.push({ eid, title: "⏸ 전반 종료", body: `${g.h} ${hs} : ${as} ${g.a}`, tag: `${eid}-ht`, url });
           else if (nm === "STATUS_SECOND_HALF" && prev.nm === "STATUS_HALFTIME") msgs.push({ eid, title: "▶ 후반 시작", body: `${g.h} ${hs} : ${as} ${g.a}`, tag: `${eid}-2h`, url });
         }
-        if (hs !== prev.hs || as !== prev.as || state !== prev.state || nm !== prev.nm) {
-          st[eid] = { hs, as, state, nm, done: state === "post" }; stDirty = true;
+        if (hs !== prev.hs || as !== prev.as || state !== prev.state || nm !== prev.nm || prev.pd) {
+          st[eid] = { hs, as, state, nm, sent, done: state === "post" }; stDirty = true;
         }
       }));
       if (stDirty) {
