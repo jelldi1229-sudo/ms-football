@@ -427,7 +427,7 @@ def analyze(m, book, R, absent_src, now, play=None):
         # FotMob이 '확정 라인업'이라고 알려주면(ESPN보다 먼저 나올 수 있음) 그 11명으로 확정 처리.
         # 공식 라인업은 킥오프 75분 전보다 일찍 나오지 않으므로, 100분보다 멀면 믿지 않고, 이름이 10명 이상 맞을 때만 씀.
         fm_xi = None
-        if not confirmed and str(ext.get("ptype") or "").lower() in ("lineup", "confirmed", "official") \
+        if not confirmed and str(ext.get("ptype") or "").lower() in ("standard", "lineup", "confirmed", "official") \
                 and len(ext.get("pred") or []) >= 11 and (kick - now).total_seconds() <= 100 * 60:
             tmp = [q for q in (find_player(P, n) for n in ext["pred"]) if q]
             if len(tmp) >= 10:
