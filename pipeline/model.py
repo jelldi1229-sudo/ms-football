@@ -896,7 +896,7 @@ def markets(M, lh, la, odds):
     return mk
 
 
-MIN_X12_DEC = 1.30
+MIN_X12_DEC = 1.20
 
 
 def am_to_dec(am):
@@ -934,7 +934,7 @@ def choose_pick(mk, F, hn, an):
     for c in cands:
         c["fin"] = round(0.5 * c["p"] + 0.5 * c["imp"], 3) if c.get("imp") else c["p"]
         c["edge"] = round(c["p"] - c["imp"], 3) if c.get("imp") else 0.0
-    # 승무패 배당이 1.30 미만(1.14·1.2 같은 아주 낮은 배당)이면 픽 후보에서 뺌 (사용자 요청, 2026-12-12)
+    # 승무패 배당이 1.20 미만(1.1대 같은 아주 낮은 배당)이면 픽 후보에서 뺌 (사용자 요청, 2026-12-12)
     xo = x.get("odds") or [None] * 3
     for c, am in zip(cands[:3], xo):
         c["dec"] = am_to_dec(am)
