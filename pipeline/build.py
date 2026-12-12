@@ -237,6 +237,7 @@ def record(picks):
     out["first"] = {"all": agg(frows), "mkt": {k: agg([p for p in frows if p["mkt"] == k]) for k in ("승무패", "핸디", "언오버")},
                     "aligned": {f"{k}/5": agg([p for p in frows if min(p.get("aligned") or 0, 5) == k]) for k in (5, 4, 3, 2, 1, 0)},
                     "risk": {k: agg([p for p in frows if p.get("risk") == k]) for k in ("무관", "주의", "민감", "확정")},
+                    "comp": {COMP_KO[c]: agg([p for p in frows if p["comp"] == c]) for c in MAIN},
                     }
     both = [(p["first"], p) for p in picks.values() if p.get("first") and p["first"].get("res") is not None and p.get("res") is not None]
     out["first"]["vs"] = {"같은 픽": agg([f for f, c in both if pick_key(f) == pick_key(c)]),
