@@ -83,6 +83,7 @@ export default {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ROUNDS = 4, GAP = 15000;   // 1분 안에 15초 간격으로 4번 확인
 
+const last_title = (who, kind) => kind === " (자책골)" ? `⚽ ${who} 득점${kind}` : `⚽ ${who} 골${kind}`;
 async function tick(env) {
   const subs = await getSubs(env);
   try { const lt = await env.KV.get("tick", { cacheTtl: 60 }); if (!lt || Date.now() - Date.parse(lt) > 5 * 60e3) await env.KV.put("tick", new Date().toISOString()); } catch (e) {}
@@ -121,29 +122,31 @@ async function tick(env) {
         const hs = +H.score || 0, as = +A.score || 0, state = c.status.type.state, nm = c.status.type.name || "";
         const prev = st[eid];
         const url = `${SITE}#/g/${eid}`;
-        const pk = g.pick ? ` · 내 픽 ${g.pick}` : "";
         if (!prev) { st[eid] = { hs, as, state, nm }; stDirty = true; return; }
         if (hs !== prev.hs || as !== prev.as) {
           const scored = hs + as > prev.hs + prev.as;
           const who = hs > prev.hs ? g.h : as > prev.as ? g.a : "";
-          let line = "";
+          let min = "", kind = "";
           if (scored) {
             const goals = (c.details || []).filter(k => k.scoringPlay);
             const last = goals[goals.length - 1];
             if (last) {
-              const nm = (last.athletesInvolved && last.athletesInvolved[0] && last.athletesInvolved[0].displayName) || "";
-              const kind = last.ownGoal ? " (자책골)" : last.penaltyKick ? " (페널티킥)" : "";
-              line = `\n${(last.clock && last.clock.displayValue) || ""} ${nm}${kind}`.trimEnd();
+              const m = (last.clock && last.clock.displayValue) || "";
+              min = m ? ` · ${m}` : "";
+              kind = last.ownGoal ? " (자책골)" : last.penaltyKick ? " (페널티킥)" : "";
             }
           }
-          msgs.push({ eid, title: scored ? `⚽ 골! ${who}` : "골 취소 (비디오 판독)", body: `${g.h} ${hs} : ${as} ${g.a}${pk}${line}`, tag: `${eid}-${hs}-${as}`, url });
+          const sc = `${g.h} ${hs} : ${as} ${g.a}`;
+          msgs.push(scored
+            ? { eid, title: last_title(who, kind), body: sc + min, tag: `${eid}-${hs}-${as}`, url }
+            : { eid, title: "❌ 골 취소", body: sc, tag: `${eid}-${hs}-${as}`, url });
         }
         if (state === "post" && prev.state !== "post") {
-          msgs.push({ eid, title: "경기 종료", body: `${g.h} ${hs} : ${as} ${g.a}${pk}`, tag: `${eid}-ft`, url });
+          msgs.push({ eid, title: "🏁 경기 종료", body: `${g.h} ${hs} : ${as} ${g.a}`, tag: `${eid}-ft`, url });
         }
         if (prev.nm && nm !== prev.nm) {
-          if (nm === "STATUS_HALFTIME") msgs.push({ eid, title: "전반 종료", body: `${g.h} ${hs} : ${as} ${g.a}${pk}`, tag: `${eid}-ht`, url });
-          else if (nm === "STATUS_SECOND_HALF" && prev.nm === "STATUS_HALFTIME") msgs.push({ eid, title: "후반 시작", body: `${g.h} ${hs} : ${as} ${g.a}${pk}`, tag: `${eid}-2h`, url });
+          if (nm === "STATUS_HALFTIME") msgs.push({ eid, title: "⏸ 전반 종료", body: `${g.h} ${hs} : ${as} ${g.a}`, tag: `${eid}-ht`, url });
+          else if (nm === "STATUS_SECOND_HALF" && prev.nm === "STATUS_HALFTIME") msgs.push({ eid, title: "▶ 후반 시작", body: `${g.h} ${hs} : ${as} ${g.a}`, tag: `${eid}-2h`, url });
         }
         if (hs !== prev.hs || as !== prev.as || state !== prev.state || nm !== prev.nm) {
           st[eid] = { hs, as, state, nm, done: state === "post" }; stDirty = true;
