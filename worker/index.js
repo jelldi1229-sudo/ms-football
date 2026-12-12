@@ -43,11 +43,6 @@ export default {
       } else delete s.games[eid];
       subs[k] = s;
       await env.KV.put("subs", JSON.stringify(subs));
-      if (b.on) {
-        const g = s.games[eid];
-        const st = await sendPush(sub, { title: "🔔 골 알림 켜짐", body: `${g.h} vs ${g.a} — 골이 나면 바로 알려드릴게요.`, tag: `${eid}-on`, url: `${SITE}#/g/${eid}` }, await vapid(env), SITE);
-        if (st >= 300) return json({ ok: false, err: "알림 보내기 실패 " + st }, 502);
-      }
       return json({ ok: true, games: Object.keys(s.games) });
     }
 
