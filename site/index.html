@@ -263,24 +263,39 @@ function resTag(res){if(res==null)return "";return res>0?`<span class="res h">${
 const ahL=p=>p.ah_line!=null?p.ah_line:(p.mkt==="핸디"?p.line:null), ouL=p=>p.ou_line!=null?p.ou_line:(p.mkt==="언오버"?p.line:null);
 function lineChanged(f,p){const a1=ahL(f),a2=ahL(p),o1=ouL(f),o2=ouL(p);return (a1!=null&&a2!=null&&a1!==a2)||(o1!=null&&o2!=null&&o1!==o2)}
 // 1줄: 첫 픽(고정) — 한 번 나온 픽은 안 바뀜
-function pickChip(p,short){
+// 경기가 끝났는데 아직 적중 표시가 없으면 폰에서 바로 계산 (서버 계산은 매시간이라 늦음)
+function settleJs(pk,hs,as){
+  const m=pk.mkt,s=pk.sel; if(hs==null||as==null||isNaN(hs)||isNaN(as)) return null;
+  const sg=v=>v>1e-9?1:(Math.abs(v)<=1e-9?0:-1);
+  const two=(line,f)=>Math.abs(line*4)%2===1?(f(line-.25)+f(line+.25))/2:f(line);
+  if(m==="승무패"){const r=hs>as?"h":(hs<as?"a":"d");return r===s?1:-1}
+  if(m==="핸디"&&pk.line!=null){const line=s==="h"?pk.line:-pk.line,gd=s==="h"?hs-as:as-hs;return two(line,l=>sg(gd+l))}
+  if(m==="언오버"&&pk.line!=null){const tot=hs+as;return two(pk.line,l=>sg(s==="over"?tot-l:l-tot))}
+  return null;
+}
+function liveRes(g,pk){
+  if(!g||!pk) return null;
+  const L=LIVE[g.eid]; const sc=L&&L.state==="post"?L.score:(g.state==="post"?g.score:null);
+  return sc?settleJs(pk,sc.h,sc.a):null;
+}
+function pickChip(p,short,g){
   if(!p) return "";
   const f=p.first||p, fixed=!!p.first||p.locked;
   const st=fixed?`<span class="stl">${LOCK}고정</span>`:`<span class="stp">예상</span>`;
   const ed=f.imp!=null?` <small>모델 ${pct(f.p)}·배당 ${pct(f.imp)}</small>`:"";
   const same=!p.first||pkey(p.first)===pkey(p);
   const chg=same&&p.first?chgTag(f.aligned,p.aligned,p.at):"";
-  return `${f.aligned!=null?`<span class="${alCls(f.aligned)}">그림 ${f.aligned}/5</span>`:""}${chg}<span class="pk">${esc(f.mkt)} ${esc(sLab(f.label))} <b class="pc">${pct(f.fin!=null?f.fin:f.p)}</b>${short?"":ed}</span>${st}${resTag(p.first?f.res:p.res)}`;
+  return `${f.aligned!=null?`<span class="${alCls(f.aligned)}">그림 ${f.aligned}/5</span>`:""}${chg}<span class="pk">${esc(f.mkt)} ${esc(sLab(f.label))} <b class="pc">${pct(f.fin!=null?f.fin:f.p)}</b>${short?"":ed}</span>${st}${resTag((()=>{const r=p.first?f.res:p.res;return r!=null?r:liveRes(g,f)})())}`;
 }
 // 2줄: 라인업 위험도 + (달라졌으면) 지금 다시 본 판단
-function nowRow(p){
+function nowRow(p,g){
   if(!p) return "";
   let h="";
   if(p.lineup) h+=`<span class="lu">${CHK}라인업 확정</span>`;
   else{const r=RISK[p.risk]; if(r&&p.risk!=="확정") h+=`<span class="rk ${r[0]}">${r[1]}</span>`;}
   if(p.first&&pkey(p.first)!==pkey(p)){
     const why=[lineChanged(p.first,p)?"라인 변경":"",p.lineup?"라인업 반영":""].filter(Boolean).join(" · ");
-    h+=`<span>지금 다시 보면</span><span class="pk2">${esc(p.mkt)} ${esc(sLab(p.label))} <b>${pct(p.fin!=null?p.fin:p.p)}</b></span>${why?`<span class="why">${why}</span>`:""}${p.res!=null?resTag(p.res):""}`;
+    h+=`<span>지금 다시 보면</span><span class="pk2">${esc(p.mkt)} ${esc(sLab(p.label))} <b>${pct(p.fin!=null?p.fin:p.p)}</b></span>${why?`<span class="why">${why}</span>`:""}${resTag(p.res!=null?p.res:liveRes(g,p))}`;
   }
   return h?`<div class="nowrow">${h}</div>`:"";
 }
@@ -309,7 +324,7 @@ function gameCard(g,my){
   return `<div class="gc${my?" mygc":""}" role="button" tabindex="0" onclick="location.hash='#/g/${g.eid}'"><button class="cbell${on?" on":""}" data-bell="${g.eid}" aria-label="골 알림·My게임" onclick="toggleGoal('${g.eid}',event)">${BELL}</button><div class="row">${statusCell(g)}
         <div class="tm l"><div class="tmn"><b>${esc(sn(g.h.ko))}</b></div>${img(g.h)}</div>${scoreCell(g)}
         <div class="tm">${img(g.a)}<div class="tmn"><b>${esc(sn(g.a.ko))}</b></div></div></div>
-        ${g.pick?`<div class="pkrow">${pickChip(g.pick)}</div>${nowRow(g.pick)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
+        ${g.pick?`<div class="pkrow">${pickChip(g.pick,false,g)}</div>${nowRow(g.pick,g)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
 }
 async function renderList(){
   if(!BT){try{BT=(await J("data/record.json")).backtest||{}}catch(e){BT={}}}
@@ -387,7 +402,7 @@ async function pollLive(){
   if(r0.v==="game"&&G){const k=Date.parse(G.kick);if(Date.now()>k-20*60e3&&Date.now()<k+4*3600e3) await pollGame(); return;}
   const D=DAY[cur]; const now=Date.now();
   // 진행 중이거나 곧 시작하는 경기
-  const hotG=D?D.games.filter(g=>{const k=Date.parse(g.kick);const L=LIVE[g.eid];return (L?L.state==="in":false)||(now>k-20*60e3&&now<k+3*3600e3&&!(L&&L.state==="post"))}):[];
+  const hotG=D?D.games.filter(g=>{const k=Date.parse(g.kick);const L=LIVE[g.eid];return (L?L.state==="in":false)||(now>k-20*60e3&&(now<k+3*3600e3||(g.state==="in"&&now<k+12*3600e3))&&!(L&&L.state==="post"))}):[];
   let any=false, ok=0;
   if(D&&hotG.length&&hotG.length<=12){
     // 경기 수가 적으면 경기별로 가볍게(경기당 12KB)
@@ -553,7 +568,7 @@ async function renderPicks(){
       h+=`<div class="prow" onclick="location.hash='#/g/${g.eid}'"><div class="time">${pDay==="all"?(+g._d.slice(5,7))+"/"+(+g._d.slice(8))+"<br>":""}${hm(g.kick)}</div>
         <div class="small">${esc(g.compKo)}</div>
         <div><div class="mt">${esc(sn(g.h.ko))} ${sc&&st!=="pre"&&sc.h!=null?`<b class="n" style="${st==="in"?"color:var(--red)":""}">${sc.h}:${sc.a}</b>`:"vs"} ${esc(sn(g.a.ko))}${st==="in"?`<span style="color:var(--red)">● 진행 중</span>`:""}</div>
-        <div class="sub">${pickChip(g.pick,true)}</div>${nowRow(g.pick).replace('class="nowrow"','class="nowrow" style="justify-content:flex-start;padding-left:0"')}</div></div>`});
+        <div class="sub">${pickChip(g.pick,true,g)}</div>${nowRow(g.pick,g).replace('class="nowrow"','class="nowrow" style="justify-content:flex-start;padding-left:0"')}</div></div>`});
     h+=`</div>`;
   });
   app.innerHTML=h; cur=pDay==="all"?IDX.today:pDay; startLive();
