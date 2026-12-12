@@ -193,8 +193,9 @@ def fpl(espn_teams):
     for p in d.get("elements", []):
         if p.get("status") == "a" or p["team"] not in tmap:
             continue
-        if p.get("status") == "u" and "loan" in (p.get("news") or "").lower():
-            continue  # 임대·이적으로 빠진 선수
+        nw = (p.get("news") or "").lower()
+        if p.get("status") in ("u", "n") and any(k in nw for k in ("loan", "joined", "permanent", "transfer", "left the club", "released", "contract")):
+            continue  # 임대·이적·계약 종료로 빠진 선수
         if p.get("status") in ("u", "n") and not p.get("news"):
             continue
         r = res.setdefault(tmap[p["team"]], {"list": [], "pred": [], "src": ["FPL"]})
