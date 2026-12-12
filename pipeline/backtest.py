@@ -82,7 +82,7 @@ def main(start="2026-09-20", end=None):
     summary = {"from": start, "to": (end or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")), "all": js(rows),
                "mkt": {k: js([r for r in rows if r["mkt"] == k]) for k in ("승무패", "핸디", "언오버")},
                "fin": {lab: js([r for r in rows if lo <= r["fin"] < hi]) for lo, hi, lab in
-                       ((0, 0.55, "55% 미만"), (0.55, 0.6, "55~60%"), (0.6, 0.65, "60~65%"), (0.65, 0.7, "65~70%"), (0.7, 1.01, "70% 이상"))},
+                       ((0, 0.5, "50% 미만"), (0.5, 0.55, "50~55%"), (0.55, 0.6, "55~60%"), (0.6, 0.65, "60~65%"), (0.65, 0.7, "65~70%"), (0.7, 0.75, "70~75%"), (0.75, 1.01, "75% 이상"))},
                "comp": {COMP_KO[c]: js([r for r in rows if r["comp"] == c]) for c in MAIN},
                "aligned": {f"{k}/5": js([r for r in rows if min(r["aligned"], 5) == k]) for k in (5, 4, 3, 2, 1, 0)},
                "rec": {"two": js([r for r in rows if "상성" in r["pro"] and "흐름" in r["pro"]]),

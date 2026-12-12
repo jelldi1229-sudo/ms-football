@@ -235,7 +235,7 @@ def record(picks):
     for lo, hi, lab in ((-1, 0.0, "0 이하"), (0.0, 0.03, "0~3%"), (0.03, 0.06, "3~6%"), (0.06, 0.10, "6~10%"), (0.10, 9, "10% 이상")):
         out["edge"][lab] = agg([p for p in rows if p.get("edge") is not None and lo < p["edge"] <= hi])
     out["fin"] = {}
-    for lo, hi, lab in ((0, 0.55, "55% 미만"), (0.55, 0.6, "55~60%"), (0.6, 0.65, "60~65%"), (0.65, 0.7, "65~70%"), (0.7, 1.01, "70% 이상")):
+    for lo, hi, lab in ((0, 0.5, "50% 미만"), (0.5, 0.55, "50~55%"), (0.55, 0.6, "55~60%"), (0.6, 0.65, "60~65%"), (0.65, 0.7, "65~70%"), (0.7, 0.75, "70~75%"), (0.75, 1.01, "75% 이상")):
         out["fin"][lab] = agg([p for p in rows if lo <= (p.get("fin") or p["p"]) < hi])
     for lo, hi, lab in ((-9, 0.25, "0.25골 미만"), (0.25, 0.5, "0.25~0.5골"), (0.5, 1.0, "0.5~1골"), (1.0, 99, "1골 이상")):
         out["gap"][lab] = agg([p for p in rows if p.get("gap") is not None and lo <= p["gap"] < hi])
@@ -249,6 +249,7 @@ def record(picks):
                       "mkt": p["mkt"], "s": p.get("score"), "res": p["res"], "edge": p.get("edge"), "gap": p.get("gap"), "al": p.get("aligned")} for p in recent]
     out["first"] = {"all": agg(frows), "mkt": {k: agg([p for p in frows if p["mkt"] == k]) for k in ("승무패", "핸디", "언오버")},
                     "aligned": {f"{k}/5": agg([p for p in frows if min(p.get("aligned") or 0, 5) == k]) for k in (5, 4, 3, 2, 1, 0)},
+                    "fin": {lab: agg([p for p in frows if lo <= (p.get("fin") if p.get("fin") is not None else p["p"]) < hi]) for lo, hi, lab in ((0, 0.5, "50% 미만"), (0.5, 0.55, "50~55%"), (0.55, 0.6, "55~60%"), (0.6, 0.65, "60~65%"), (0.65, 0.7, "65~70%"), (0.7, 0.75, "70~75%"), (0.75, 1.01, "75% 이상"))},
                     "risk": {k: agg([p for p in frows if p.get("risk") == k]) for k in ("무관", "주의", "민감", "확정")},
                     "comp": {COMP_KO[c]: agg([p for p in frows if p["comp"] == c]) for c in MAIN},
                     }
