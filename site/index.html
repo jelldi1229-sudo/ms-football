@@ -158,7 +158,7 @@ tr.sel td{background:var(--hl);font-weight:700}
 </div></header>
 <div class="wrap"><main id="app"><div class="empty">불러오는 중…</div></main></div>
 <script>
-const COMPS=[["eng.1","프리미어리그"],["esp.1","라리가"],["ita.1","세리에A"],["ger.1","분데스리가"],["fra.1","리그1"],["ned.1","에레디비시"],["por.1","프리메이라리가"],["uefa.champions","챔피언스리그"],["uefa.europa","유로파리그"]];
+const COMPS=[["eng.1","프리미어리그"],["eng.2","챔피언십"],["esp.1","라리가"],["ita.1","세리에A"],["ger.1","분데스리가"],["fra.1","리그1"],["ned.1","에레디비시"],["por.1","프리메이라리가"],["uefa.champions","챔피언스리그"],["uefa.europa","유로파리그"]];
 const $=s=>document.querySelector(s), app=$("#app");
 let IDX=null, DAY={}, cur=null, compF="all", liveTimer=null, LIVE={};
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -226,7 +226,9 @@ function dayChips(){
 function go(k){const ds=IDX.dates;const i=ds.indexOf(cur)+k;if(i>=0&&i<ds.length)setDay(ds[i])}
 async function setDay(d){cur=d;location.hash="#/d/"+d}
 async function loadDay(d){if(!DAY[d]||Date.now()-DAY[d]._t>60e3){DAY[d]=await J("data/"+d+".json");DAY[d]._t=Date.now()}return DAY[d]}
+let BT=null;
 async function renderList(){
+  if(!BT){try{BT=(await J("data/record.json")).backtest||{}}catch(e){BT={}}}
   const D=await loadDay(cur);
   const games=D.games||[];
   const cnt={};games.forEach(g=>cnt[g.comp]=(cnt[g.comp]||0)+1);
@@ -236,7 +238,8 @@ async function renderList(){
   if(!sel.length) h+=`<div class="card empty">이 날은 경기가 없어요.</div>`;
   COMPS.forEach(([c,ko])=>{
     const gs=sel.filter(g=>g.comp===c); if(!gs.length)return;
-    h+=`<div><div class="lgh">${ko} <span class="cnt">${gs.length}경기</span></div>`;
+    const bc=BT&&BT.comp&&BT.comp[ko]; const weak=bc&&bc.n>=30&&bc.rate<0.52;
+    h+=`<div><div class="lgh">${ko} <span class="cnt">${gs.length}경기</span>${weak?`<span class="rk warn">검증 적중률 ${(bc.rate*100).toFixed(0)}% (${bc.n}경기) · 참고용</span>`:""}</div>`;
     gs.forEach(g=>{
       h+=`<button class="gc" onclick="location.hash='#/g/${g.eid}'"><div class="row">${statusCell(g)}
         <div class="tm l"><div class="tmn"><b>${esc(g.h.ko)}</b></div>${img(g.h)}</div>${scoreCell(g)}

@@ -24,7 +24,7 @@ def get(url, timeout=25):
     except Exception:
         FAIL[0] += 1
         raise
-FM_LEAGUE = {"eng.1": (47, "premier-league"), "esp.1": (87, "laliga"), "ita.1": (55, "serie"),
+FM_LEAGUE = {"eng.1": (47, "premier-league"), "eng.2": (48, "championship"), "esp.1": (87, "laliga"), "ita.1": (55, "serie"),
              "ger.1": (54, "bundesliga"), "fra.1": (53, "ligue-1"), "ned.1": (57, "eredivisie"),
              "por.1": (61, "liga-portugal"), "uefa.champions": (42, "champions-league"),
              "uefa.europa": (73, "europa-league")}
