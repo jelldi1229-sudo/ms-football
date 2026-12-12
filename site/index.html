@@ -360,10 +360,24 @@ function liveBadge(any){
   const t=lastOk?new Date(lastOk).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}):"";
   el.innerHTML=any?`<span class="dot"></span>실시간 ${t}`:(lastOk&&Date.now()-lastOk>90e3?`<span style="color:var(--red)">점수 갱신 안 됨</span>`:"");
 }
+// 휴대폰에서 ESPN에 직접 못 붙으면 알림 서버를 거쳐 받기
+let viaServer=0;
+async function fetchViaServer(gs){
+  if(!PUSH)await pushPrep(); if(!PUSH||!PUSH.url||!gs.length) return {ok:0,any:false};
+  const r=await fetch(`${PUSH.url}/live?ids=${gs.map(g=>g.comp+":"+g.eid).join(",")}`,{cache:"no-store"}); if(!r.ok) throw new Error(r.status);
+  let any=false; const arr=await r.json();
+  arr.forEach(x=>{LIVE[x.id]={state:x.state,name:x.name,short:x.short,disp:x.disp,clk:x.clk,per:x.per,at:Date.now(),score:{h:x.h,a:x.a}};LIVE[x.id].detail=liveDetail(LIVE[x.id]);if(x.state==="in")any=true});
+  return {ok:arr.length,any};
+}
 async function fetchOne(comp,eid){const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${comp}/scoreboard/${eid}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);return putLive(await r.json())}
 async function pollGame(){
   if(!G) return;
-  try{const any=await fetchOne(G.comp,G.eid);lastOk=Date.now();liveBadge(any);updateGameScore()}catch(e){liveBadge(false)}
+  try{
+    let any;
+    if(viaServer<2){try{any=await fetchOne(G.comp,G.eid);viaServer=0}catch(e){viaServer++;any=null}}
+    if(any==null){const x=await fetchViaServer([G]);if(!x.ok)throw new Error("없음");any=x.any}
+    lastOk=Date.now();liveBadge(any);updateGameScore()
+  }catch(e){liveBadge(false)}
 }
 let polling=false;
 async function pollLive(){
@@ -377,7 +391,8 @@ async function pollLive(){
   let any=false, ok=0;
   if(D&&hotG.length&&hotG.length<=12){
     // 경기 수가 적으면 경기별로 가볍게(경기당 12KB)
-    await Promise.all(hotG.map(async g=>{try{if(await fetchOne(g.comp,g.eid))any=true;ok++}catch(e){}}));
+    if(viaServer<2){await Promise.all(hotG.map(async g=>{try{if(await fetchOne(g.comp,g.eid))any=true;ok++}catch(e){}}));viaServer=ok?0:viaServer+1}
+    if(!ok){try{const x=await fetchViaServer(hotG);ok=x.ok;any=any||x.any}catch(e){}}
   }else{
     if(D&&!hotG.length&&now-lastFull<60e3) return;
     lastFull=now;
