@@ -69,8 +69,10 @@ main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 .sc{text-align:center;font-size:20px;font-weight:700}
 .sc.pre{font-size:13px;color:var(--mute);font-weight:500}
 .pkrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:7px;padding-left:60px}
-.chg{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;color:#B42318;background:#FEE4E2;border-radius:5px;padding:1px 6px}
-[data-theme=dark] .chg{color:#FECACA;background:#7F1D1D}
+.chg{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;border-radius:5px;padding:1px 6px;line-height:16px}
+.chg svg{display:block;flex:none}
+.chg.dn{color:#B42318;background:#FEE4E2}.chg.up{color:#166534;background:#DCFCE7}
+[data-theme=dark] .chg.dn{color:#FECACA;background:#7F1D1D}[data-theme=dark] .chg.up{color:#BBF7D0;background:#14532D}
 .pk{display:inline-flex;align-items:center;gap:4px;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;color:#fff;background:#111214;border:1px solid var(--chipbd);white-space:nowrap}
 .pk .pc{color:var(--gold);font-weight:600}
 .pk small{font-weight:500;opacity:.75;font-size:11px}
@@ -84,7 +86,7 @@ main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 h2{font-size:15px;margin:0 0 8px}
 h3{font-size:13px;margin:12px 0 6px;color:var(--sub)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:720px){.grid2{grid-template-columns:1fr}.pkrow{padding-left:52px}.gc .pk small{display:none}.row{grid-template-columns:44px minmax(0,1fr) 52px minmax(0,1fr)}.tm b{font-size:13px}}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}.pkrow{padding-left:0}.gc .pk small{display:none}.row{grid-template-columns:44px minmax(0,1fr) 52px minmax(0,1fr)}.tm b{font-size:13px}}
 .mh{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;text-align:center}
 .mh img{width:56px;height:56px;object-fit:contain}
 .mh .nm{font-size:17px;font-weight:900}
@@ -163,13 +165,19 @@ themeIcon();
 document.getElementById("theme").onclick=()=>{const t=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=t;try{localStorage.setItem("msf-theme",t)}catch(e){};themeIcon()};
 function img(t,cls){return `<img ${cls?`class="${cls}"`:""} src="${t.logo}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`}
 const LOCK='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const ARR='<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
+function chgTag(prev,now,at,withTime){
+  if(prev==null||now==null||prev===now) return "";
+  const up=now>prev;
+  return `<span class="chg ${up?"up":"dn"}" title="${esc(at||"")} 변경">변경 ${prev}${ARR}${now}${withTime&&at?` · ${esc(at)}`:""}</span>`;
+}
 function pickChip(p,short){
   if(!p) return "";
   const st=p.locked?`<span class="stl">${LOCK}고정</span>`:`<span class="stp">예상</span>`;
   const ed=p.imp!=null?` <small>모델 ${pct(p.p)}·배당 ${pct(p.imp)}</small>`:"";
   let r="";
   if(p.res!=null){r=p.res>0?`<span class="res h">${p.res===1?"적중":"반적중"}</span>`:p.res<0?`<span class="res m">${p.res===-1?"미적중":"반미적중"}</span>`:`<span class="res p">적특</span>`}
-  const chg=(p.al_prev!=null&&p.aligned!=null&&p.al_prev!==p.aligned)?`<span class="chg" title="${esc(p.al_chg||"")} 변경">변경! ${p.al_prev}→${p.aligned}</span>`:"";
+  const chg=chgTag(p.al_prev,p.aligned,p.al_chg);
   return `${p.aligned!=null?`<span class="${alCls(p.aligned)}">그림 ${p.aligned}/5</span>`:""}${chg}<span class="pk">${esc(p.mkt)} ${esc(p.label)} <b class="pc">${pct(p.fin!=null?p.fin:p.p)}</b>${short?"":ed}</span>${st}${r}`;
 }
 function statusCell(g){
@@ -246,7 +254,7 @@ async function renderGame(eid){
   h+=`<div class="pick"><div class="stt">${stt.locked?`<span class="lkb">고정</span>`:`<span class="prb">예상</span><span>라인업 발표 전이라 바뀔 수 있음</span>`}<span>${stt.lineup?"확정 라인업 반영":"예상 라인업 기준"} · ${esc(stt.at||"")}</span></div>
    <div class="lab">${esc(p.mkt)} · ${esc(p.label)}</div>
    <div class="meta"><span>최종 확률 <b>${pct(p.fin!=null?p.fin:p.p)}</b></span><span>모델 ${pct(p.p)}</span>${p.imp!=null?`<span>배당 ${pct(p.imp)}</span><span>모델−배당 ${sgn(Math.round(p.edge*1000)/10)}%p</span>`:`<span>배당 없음(모델만)</span>`}${p.gap!=null?`<span>모델 기대값의 라인 대비 ${sgn(p.gap)}골</span>`:""}</div>
-   <div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"gon":"goff"}">${g}</span>`).join("")}<span class="gcnt">그림 ${an.story.aligned}/5</span>${(stt.al_prev!=null&&stt.al_prev!==an.story.aligned)?`<span class="chg">변경! ${stt.al_prev}→${an.story.aligned} · ${esc(stt.al_chg||"")}</span>`:""}</div>
+   <div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"gon":"goff"}">${g}</span>`).join("")}<span class="gcnt">그림 ${an.story.aligned}/5</span>${chgTag(stt.al_prev,an.story.aligned,stt.al_chg,true)}</div>
    <div style="font-size:11px;opacity:.8">최종 확률 = 모델 분석 50% + 배당 50%. 이번 시즌 검증에서 같은 방향 갈래 3개 이상인 픽 적중률 65%대, 2개 이하는 51%대.</div></div>`;
   h+=`<div class="card pad"><h2>판단</h2><div class="story">${esc(an.story.text)}</div>
     <div class="grid2" style="margin-top:10px"><div><h3>근거</h3><ul class="fl">${an.story.pros.map(f=>`<li><span class="tg pro">${esc(f.g)}</span><span>${esc(f.t)}</span></li>`).join("")||'<li class="small">없음</li>'}</ul></div>
