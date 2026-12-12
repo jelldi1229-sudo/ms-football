@@ -312,11 +312,14 @@ async function renderGame(eid){
     <div><h3>반대 근거</h3><ul class="fl">${an.story.cons.map(f=>`<li><span class="tg con">${esc(f.g)}</span><span>${esc(f.t)}</span></li>`).join("")||'<li class="small">눈에 띄는 반대 근거 없음</li>'}</ul></div></div></div>`;
   // 시장
   const x=mk.x12, ou=mk.ou, ah=mk.ah;
-  const row=(lab,pm,pi,sel)=>`<tr class="${sel?"sel":""}"><td class="l">${lab}</td><td>${pct(pm)}</td><td>${pi!=null?pct(pi):"–"}</td><td>${pi!=null?sgn(Math.round((pm-pi)*1000)/10)+"%p":"–"}</td><td><b>${pct(pi!=null?(pm+pi)/2:pm)}</b></td></tr>`;
-  h+=`<div class="card pad"><h2>시장별 확률 <span class="small">모델 vs 배당${mk.prov?" ("+esc(mk.prov)+")":""}</span></h2><table><tr><th class="l">선택</th><th>모델</th><th>배당</th><th>차이</th><th>최종</th></tr>
-   ${row(G.h.ko+" 승",x.p[0],x.imp&&x.imp[0],p.mkt==="승무패"&&p.sel==="h")}${row("무승부",x.p[1],x.imp&&x.imp[1],p.mkt==="승무패"&&p.sel==="d")}${row(G.a.ko+" 승",x.p[2],x.imp&&x.imp[2],p.mkt==="승무패"&&p.sel==="a")}
-   ${row(`${G.h.ko} 핸디 ${sgn(ah.line)}`,ah.p_h,ah.imp&&ah.imp[0],p.mkt==="핸디"&&p.sel==="h")}${row(`${G.a.ko} 핸디 ${sgn(-ah.line)}`,ah.p_a,ah.imp&&ah.imp[1],p.mkt==="핸디"&&p.sel==="a")}
-   ${row(`오버 ${ou.line}`,ou.p_over,ou.imp&&ou.imp[0],p.mkt==="언오버"&&p.sel==="over")}${row(`언더 ${ou.line}`,ou.p_under,ou.imp&&ou.imp[1],p.mkt==="언오버"&&p.sel==="under")}</table>
+  const dec=am=>{if(am==null||!+am)return null;am=+am;return 1+(am>0?am/100:100/-am)};
+  const od=(arr,i)=>arr&&arr.odds?dec(arr.odds[i]):null;
+  const row=(lab,pm,pi,sel,o,low)=>`<tr class="${sel?"sel":""}"><td class="l">${lab}</td><td>${pct(pm)}</td><td>${pi!=null?pct(pi):"–"}</td><td>${pi!=null?sgn(Math.round((pm-pi)*1000)/10)+"%p":"–"}</td><td><b>${pct(pi!=null?(pm+pi)/2:pm)}</b></td><td class="n">${o?`<b>${o.toFixed(2)}</b>${low?' <span class="small">픽 제외</span>':""}`:"–"}</td></tr>`;
+  h+=`<div class="card pad"><h2>시장별 확률 <span class="small">모델 vs 배당${mk.prov?" ("+esc(mk.prov)+")":""}</span></h2><table><tr><th class="l">선택</th><th>모델</th><th>배당 확률</th><th>차이</th><th>최종</th><th>배당</th></tr>
+   ${row(G.h.ko+" 승",x.p[0],x.imp&&x.imp[0],p.mkt==="승무패"&&p.sel==="h",od(x,0),od(x,0)&&od(x,0)<1.3)}${row("무승부",x.p[1],x.imp&&x.imp[1],p.mkt==="승무패"&&p.sel==="d",od(x,1))}${row(G.a.ko+" 승",x.p[2],x.imp&&x.imp[2],p.mkt==="승무패"&&p.sel==="a",od(x,2),od(x,2)&&od(x,2)<1.3)}
+   ${row(`${G.h.ko} 핸디 ${sgn(ah.line)}`,ah.p_h,ah.imp&&ah.imp[0],p.mkt==="핸디"&&p.sel==="h",od(ah,0))}${row(`${G.a.ko} 핸디 ${sgn(-ah.line)}`,ah.p_a,ah.imp&&ah.imp[1],p.mkt==="핸디"&&p.sel==="a",od(ah,1))}
+   ${row(`오버 ${ou.line}`,ou.p_over,ou.imp&&ou.imp[0],p.mkt==="언오버"&&p.sel==="over",od(ou,0))}${row(`언더 ${ou.line}`,ou.p_under,ou.imp&&ou.imp[1],p.mkt==="언오버"&&p.sel==="under",od(ou,1))}</table>
+   <div class="small" style="margin-top:4px">배당 = 소수점 배당. 승무패 배당 1.30 미만은 픽에서 자동 제외.</div>
    <div class="small" style="margin-top:6px">기대 득점 ${an.lam.h} : ${an.lam.a} (합 ${ou.exp}골, 득실차 ${sgn(ah.exp_gd)}) · 가능성 높은 스코어 ${an.scores.map(s=>`${s[0]}-${s[1]} (${pct(s[2])})`).join(", ")}</div></div>`;
   h+=`<div class="tabs" id="tabs">${[["all","전체"],["h2h","상성"],["flow","흐름"],["sched","일정·피로"],["ha","홈·원정"],["lu","라인업"]].map(t=>`<button class="${tab===t[0]?"on":""}" onclick="tab='${t[0]}';renderGame('${eid}')">${t[1]}</button>`).join("")}</div>`;
   const S={h2h:secH2H(an),flow:secFlow(an),sched:secSched(an),ha:secHA(an),lu:secLU(an)};

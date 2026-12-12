@@ -896,6 +896,16 @@ def markets(M, lh, la, odds):
     return mk
 
 
+MIN_X12_DEC = 1.30
+
+
+def am_to_dec(am):
+    if am in (None, 0):
+        return None
+    am = float(am)
+    return round(1 + (am / 100 if am > 0 else 100 / -am), 2)
+
+
 def choose_pick(mk, F, hn, an):
     """경기당 픽 하나.
     최종 확률 = 모델 50% + 배당 50% (배당이 없으면 모델만). 무승부를 뺀 선택지 중 최종 확률이 가장 높은 것.
@@ -924,7 +934,11 @@ def choose_pick(mk, F, hn, an):
     for c in cands:
         c["fin"] = round(0.5 * c["p"] + 0.5 * c["imp"], 3) if c.get("imp") else c["p"]
         c["edge"] = round(c["p"] - c["imp"], 3) if c.get("imp") else 0.0
-    pool = [c for c in cands if c["sel"] != "d"]
+    # 승무패 배당이 1.30 미만(1.14·1.2 같은 아주 낮은 배당)이면 픽 후보에서 뺌 (사용자 요청, 2026-12-12)
+    xo = x.get("odds") or [None] * 3
+    for c, am in zip(cands[:3], xo):
+        c["dec"] = am_to_dec(am)
+    pool = [c for c in cands if c["sel"] != "d" and not (c["mkt"] == "승무패" and c.get("dec") and c["dec"] < MIN_X12_DEC)]
     best = dict(max(pool, key=lambda c: (c["fin"], c["align"])))
     best["alts"] = [{k: c.get(k) for k in ("mkt", "label", "p", "imp", "fin", "edge", "gap")} for c in cands]
     best["has_odds"] = bool(mk["x12"].get("imp") or mk["ou"].get("imp"))
