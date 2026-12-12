@@ -7,7 +7,7 @@ on:
   workflow_dispatch: {}
   push:
     branches: [main]
-    paths: ["site/index.html", "site/*.svg", "pipeline/**", "model/names_ko.json", ".github/workflows/**"]
+    paths: ["site/index.html", "site/*.svg", "site/*.png", "site/*.js", "site/*.webmanifest", "pipeline/**", "model/names_ko.json", ".github/workflows/**"]
 
 permissions:
   contents: write
