@@ -380,7 +380,7 @@ async function renderGame(eid){
    <div class="mh" style="margin-top:8px"><div>${img(G.h)}<div class="nm">${esc(G.h.ko)}</div><div class="small">홈</div></div>
    <div id="gscore">${L&&L.state!=="pre"?`<div class="big n">${L.score.h} : ${L.score.a}</div><div class="small">${esc(L.detail)}</div>`:`<div class="small">예상 득점</div><div class="big n">${an.lam.h} : ${an.lam.a}</div>`}</div>
    <div>${img(G.a)}<div class="nm">${esc(G.a.ko)}</div><div class="small">원정</div></div></div>
-   ${(L?L.state:"pre")!=="post"&&Date.now()<Date.parse(G.kick)+3*3600e3?`<div class="gbw"><button id="gbell" class="gbell${FOL[eid]?" on":""}" onclick="toggleGoal('${eid}',event)">${BELL}<span>${FOL[eid]?"골 알림 켜짐":"골 알림 받기"}</span></button><div id="gbmsg" class="small"></div></div>`:""}</div>`;
+   </div>`;
   // 픽: 첫 픽(고정)이 메인, 지금 판단은 달라졌을 때 따로
   const F=an.first||p, hasF=!!an.first, same=!hasF||pkey(F)===pkey(p), RK=an.risk||{};
   h+=`<div class="pick"><div class="stt">${hasF||stt.locked?`<span class="lkb">고정</span><span>처음 나온 픽 · ${esc(F.at||stt.at||"")} — 이후 바뀌지 않음</span>${stt.lineup?`<span class="lub">${CHK}라인업 확정</span>`:""}`:`<span class="prb">예상</span><span>배당이 나오면 그때 픽으로 고정돼요</span>`}</div>
