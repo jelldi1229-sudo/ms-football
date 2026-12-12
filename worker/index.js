@@ -52,6 +52,29 @@ export default {
       const s = b.endpoint ? subs[await hashKey(b.endpoint)] : null;
       return json({ games: s ? Object.keys(s.games) : [] });
     }
+    // 내 폰으로 시험 알림 (받는 사람 본인의 알림 주소로만 보냄)
+    if (u.pathname === "/test" && req.method === "POST") {
+      let b; try { b = await req.json(); } catch (e) { return json({ ok: false, err: "형식 오류" }, 400); }
+      const sub = b.sub;
+      if (!sub || !sub.endpoint || !sub.keys) return json({ ok: false, err: "형식 오류" }, 400);
+      if (!PUSH_HOSTS.test(new URL(sub.endpoint).hostname)) return json({ ok: false, err: "알림 주소 오류" }, 400);
+      const v = await vapid(env), t = Date.now(), url = SITE;
+      const list = [
+        ["⚽ 울버햄튼 골", "울버햄튼 1 : 0 밀월 · 23'"],
+        ["⚽ 밀월 득점 (자책골)", "울버햄튼 1 : 1 밀월 · 40'"],
+        ["❌ 골 취소", "울버햄튼 1 : 0 밀월"],
+        ["⏸ 전반 종료", "울버햄튼 1 : 0 밀월"],
+        ["▶ 후반 시작", "울버햄튼 1 : 0 밀월"],
+        ["🏁 경기 종료", "울버햄튼 1 : 0 밀월"],
+      ];
+      let ok = 0;
+      for (let i = 0; i < list.length; i++) {
+        if (i) await sleep(2000);
+        const code = await sendPush(sub, { eid: "t", title: list[i][0], body: list[i][1], tag: `test-${t}-${i}`, url }, v, SITE).catch(() => 0);
+        if (code >= 200 && code < 300) ok++;
+      }
+      return json({ ok: ok > 0, sent: ok });
+    }
     // 실시간 점수 대신 받아주기: /live?ids=esp.1:401882771,ita.1:401874820
     if (u.pathname === "/live") {
       const ids = (u.searchParams.get("ids") || "").split(",").filter(x => /^[a-z0-9.]+:\d+$/.test(x)).slice(0, 20);
