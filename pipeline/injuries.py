@@ -171,6 +171,8 @@ def fotmob(upcoming):
                     r["list"].append({"name": u["name"], "why": u["why"], "back": u["back"], "src": "FotMob"})
                 if cand["xi"]:
                     r["pred"] = cand["xi"]; r["ptype"] = ltype
+                    if str(ltype).lower() != "predicted":
+                        print(f"   FotMob 라인업({ltype}) {tm['name']} {m.get('date')} {len(cand['xi'])}명")
                 r["src"].append("FotMob"); ok += 1
     from collections import Counter
     pt = Counter(str(v.get("ptype")) + ("/11명" if len(v.get("pred") or []) >= 11 else "/%d명" % len(v.get("pred") or [])) for v in res.values())
