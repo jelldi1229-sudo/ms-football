@@ -479,19 +479,6 @@ async function renderRec(){
     <ul class="small" style="margin:6px 0 6px 18px;padding:0;line-height:1.6"><li>패스 (라인업 뒤 승무패·핸디 ↔ 언오버로 바뀐 픽)</li><li>최종 확률 55~60% 픽 (검증 50% 안팎)</li><li>일정이 받쳐주지 않는 언오버 픽 (검증 50% 안팎)</li></ul>
     <div class="rstat"><div><span>거르고 남은 픽 (시즌 검증)</span><b>329경기 68.4%</b></div><div><span>앞 절반 / 뒤 절반</span><b>68.9% / 67.9%</b></div></div>
     <div class="small" style="color:var(--mute)">같은 지난 경기로 기준을 골라서 실제 성적은 이보다 조금 낮을 수 있어요.${Object.keys(cut).length?` 이번에 거른 픽: ${Object.entries(cut).map(([k,v])=>`${k} ${v}`).join(", ")}`:""}</div></div>`;
-  // ── 시작했거나 끝난 추천 픽 (경기 시작 전에 추천됐던 것, 결과까지 남김)
-  const done=all.filter(g=>g.pick&&g.pick.rec===true&&(g.state!=="pre"||Date.parse(g.kick)<=now||(LIVE[g.eid]&&LIVE[g.eid].state!=="pre"))).sort((a,b)=>Date.parse(b.kick)-Date.parse(a.kick));
-  if(done.length){
-    done.forEach(g=>GINFO[String(g.eid)]=ginfo(g));
-    const rr=g=>{const f=FP(g);const r=f.res!=null?f.res:liveRes(g,f);return r};
-    const hit=done.filter(g=>{const r=rr(g);return r!=null&&r>0}).length, miss=done.filter(g=>{const r=rr(g);return r!=null&&r<0}).length, pend=done.length-hit-miss-done.filter(g=>rr(g)===0).length;
-    h+=`<div class="rsec"><b>시작·끝난 추천 픽</b><span>${done.length}경기</span></div><div class="small rsub">경기 시작 전에 추천했던 픽이에요. 결과가 나와도 남겨 둬요. 적중 <b>${hit}</b> · 미적중 <b>${miss}</b>${pend?` · 진행 중 ${pend}`:""}</div>`;
-    let last="";
-    done.forEach(g=>{const d=kst(g.kick),k=(d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+DOW[d.getUTCDay()]+")";
-      if(k!==last){last=k;h+=`<div class="lgh">${k} <span class="cnt">${done.filter(x=>{const e=kst(x.kick);return e.getUTCMonth()===d.getUTCMonth()&&e.getUTCDate()===d.getUTCDate()}).length}경기</span></div>`}
-      const three=Array.isArray(g.pro)&&g.pro.includes("일정");
-      h+=`<div class="rtag"><span class="${three?"s":""}">${three?"★ 상성·흐름·일정 모두":"상성·흐름 모두"}</span><span class="t">${esc(g.compKo)}</span></div>`+gameCard(g,false)});
-  }
   // ── 조합: 서버가 만든 것(data/combos.json). 첫 경기가 시작되면 고정돼서 결과까지 남음
   let CB={upcoming:[],locked:[],leagues:[]};try{CB=await J("data/combos.json")}catch(e){}
   const GM={};all.forEach(g=>GM[g.eid]=g);
@@ -519,13 +506,6 @@ async function renderRec(){
       h+=l2.map((x,i)=>ccard(`${esc(ko)} 두 경기 ${i+1}${x.sub?" + 서브":""}`,x,false)).join("")+l3.map((x,i)=>ccard(`${esc(ko)} 세 경기 ${i+1}`,x,false)).join("");
     });
   }
-  // 시작·끝난 조합 (고정)
-  const LK=(CB.locked||[]).slice().sort((a,b)=>(b.locked_at||"").localeCompare(a.locked_at||""));
-  if(LK.length){
-    const won=LK.filter(c=>c.legs.every(L=>{const r=lres(L);return r!=null&&r>=0})).length, lost=LK.filter(c=>c.legs.some(L=>{const r=lres(L);return r!=null&&r<0})).length;
-    h+=`<div class="rsec"><b>시작·끝난 조합</b><span>${LK.length}개</span></div><div class="small rsub">첫 경기가 시작될 때 보여주던 조합을 그대로 고정했어요. 결과가 나와도 남겨 둬요. 적중 <b>${won}</b> · 미적중 <b>${lost}</b>${LK.length-won-lost?` · 진행 중 ${LK.length-won-lost}`:""}</div>`;
-    h+=LK.map(c=>{const kind=c.kind==="two"?`두 경기${c.sub?" + 서브":""}`:"세 경기";const lg=c.league?((LG.find(x=>x[0]===c.league)||[])[1]||(COMPS.find(x=>x[0]===c.league)||[])[1]||"")+" ":"";return ccard(lg+kind,c,true)}).join("");
-  }
   h+=`<div class="small" style="margin:4px 2px 0;color:var(--mute)">'모두 맞을 확률'은 각 픽 최종 확률을 곱한 값이에요. 확정 전 픽은 라인업이 나온 뒤 패스로 바뀌면 조합에서 빠져요.</div>`;
   const dkey=g=>{const d=kst(g.kick);return (d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+DOW[d.getUTCDay()]+")"};
   const sect=(title,sub,list)=>{
@@ -545,6 +525,29 @@ async function renderRec(){
   const hid=wait;
   if(hid) h+=`<div class="small" style="margin:12px 2px;color:var(--mute)">라인업에 따라 픽이 바뀔 수 있는 ${hid}경기는 라인업이 나온 뒤에 '확정 후' 목록에 올라와요.</div>`;
   if(!rec.length) h+=`<div class="card empty">지금 조건에 맞는 경기가 없어요. 경기 시작 전인 경기만 보여줘요.</div>`;
+  // 시작·끝난 것은 맨 아래로
+  let hEnd="";
+  // ── 시작했거나 끝난 추천 픽 (경기 시작 전에 추천됐던 것, 결과까지 남김)
+  const done=all.filter(g=>g.pick&&g.pick.rec===true&&(g.state!=="pre"||Date.parse(g.kick)<=now||(LIVE[g.eid]&&LIVE[g.eid].state!=="pre"))).sort((a,b)=>Date.parse(b.kick)-Date.parse(a.kick));
+  if(done.length){
+    done.forEach(g=>GINFO[String(g.eid)]=ginfo(g));
+    const rr=g=>{const f=FP(g);const r=f.res!=null?f.res:liveRes(g,f);return r};
+    const hit=done.filter(g=>{const r=rr(g);return r!=null&&r>0}).length, miss=done.filter(g=>{const r=rr(g);return r!=null&&r<0}).length, pend=done.length-hit-miss-done.filter(g=>rr(g)===0).length;
+    hEnd+=`<div class="rsec"><b>시작·끝난 추천 픽</b><span>${done.length}경기</span></div><div class="small rsub">경기 시작 전에 추천했던 픽이에요. 결과가 나와도 남겨 둬요. 적중 <b>${hit}</b> · 미적중 <b>${miss}</b>${pend?` · 진행 중 ${pend}`:""}</div>`;
+    let last="";
+    done.forEach(g=>{const d=kst(g.kick),k=(d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+DOW[d.getUTCDay()]+")";
+      if(k!==last){last=k;hEnd+=`<div class="lgh">${k} <span class="cnt">${done.filter(x=>{const e=kst(x.kick);return e.getUTCMonth()===d.getUTCMonth()&&e.getUTCDate()===d.getUTCDate()}).length}경기</span></div>`}
+      const three=Array.isArray(g.pro)&&g.pro.includes("일정");
+      hEnd+=`<div class="rtag"><span class="${three?"s":""}">${three?"★ 상성·흐름·일정 모두":"상성·흐름 모두"}</span><span class="t">${esc(g.compKo)}</span></div>`+gameCard(g,false)});
+  }
+  // 시작·끝난 조합 (고정)
+  const LK=(CB.locked||[]).slice().sort((a,b)=>(b.locked_at||"").localeCompare(a.locked_at||""));
+  if(LK.length){
+    const won=LK.filter(c=>c.legs.every(L=>{const r=lres(L);return r!=null&&r>=0})).length, lost=LK.filter(c=>c.legs.some(L=>{const r=lres(L);return r!=null&&r<0})).length;
+    hEnd+=`<div class="rsec"><b>시작·끝난 조합</b><span>${LK.length}개</span></div><div class="small rsub">첫 경기가 시작될 때 보여주던 조합을 그대로 고정했어요. 결과가 나와도 남겨 둬요. 적중 <b>${won}</b> · 미적중 <b>${lost}</b>${LK.length-won-lost?` · 진행 중 ${LK.length-won-lost}`:""}</div>`;
+    hEnd+=LK.map(c=>{const kind=c.kind==="two"?`두 경기${c.sub?" + 서브":""}`:"세 경기";const lg=c.league?((LG.find(x=>x[0]===c.league)||[])[1]||(COMPS.find(x=>x[0]===c.league)||[])[1]||"")+" ":"";return ccard(lg+kind,c,true)}).join("");
+  }
+  h+=hEnd;
   app.innerHTML=h; paintAllBells();
 }
 function paintAllBells(){document.querySelectorAll("[data-bell]").forEach(b=>b.classList.toggle("on",!!FOL[b.dataset.bell]))}
