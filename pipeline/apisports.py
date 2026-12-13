@@ -147,7 +147,7 @@ def fetch_eh(ms):
         # 2) 경기별 3way 핸디 배당 (킥오프가 가까운 순, 한도 안에서)
         g = dict(st.get("g") or {})
         got = st.get("got") or {}      # 경기별 마지막으로 받은 시각
-        todo = [(fid, m) for fid, m in sorted(match.items(), key=lambda x: (m_has := x[1]["id"] in g, x[1]["date"]))
+        todo = [(fid, m) for fid, m in sorted(match.items(), key=lambda x: (x[1]["id"] in g, x[1]["date"]))
                 if now - got.get(fid, 0) > ODDS_EVERY]
         for fid, m in todo:
             if _use() >= DAILY_MAX or _use() - n0 >= PER_RUN:
