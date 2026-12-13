@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{var _t=localStorage.getItem("msf-theme");if(!_t)_t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=_t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
 :root{--bg:#F6F8FC;--card:#fff;--ink:#111214;--sub:#545B6B;--mute:#7A8293;--line:#E1E6F0;--soft:#EEF3FD;--main:#1A44A8;--dk:#1A44A8;--sky:#2A6FBF;--gold:#F5C518;--lime:#F5C518;--blue:#1A44A8;--bb:#1A44A8;--grn:#16a34a;--red:#B42318;--org:#c2410c;--hl:#F1F5FE;--chipbd:transparent}
 [data-theme=dark]{--bg:#0A0F1E;--card:#121A2E;--ink:#E8EDF7;--sub:#A9B4CB;--mute:#7F8AA3;--line:#26324D;--soft:#0A0F1E;--dk:#1A44A8;--sky:#5FA3E6;--hl:#1A2440;--blue:#9AB2EC;--bb:#3A63CC;--chipbd:#26324D}
@@ -86,6 +86,21 @@ body.hasslip > .wrap{padding-bottom:64px}
 .sjoin{display:flex;gap:6px;margin-top:8px}.sjoin input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px;background:var(--card);color:var(--ink);text-transform:uppercase}
 .sm{border:0;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:800;cursor:pointer}
 nav.seg a{font-size:13px}
+.mbc{background:var(--card);border-radius:18px;overflow:hidden;margin:10px 0;border:2px solid var(--line);font-family:'Jua','Noto Sans KR',sans-serif}
+.mbh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 14px;background:var(--soft);color:var(--sub)}
+.mbt{font-size:19px}.mbp{border-radius:999px;padding:2px 10px;font-size:13px;background:var(--card);white-space:nowrap}
+.mbl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;border-top:1px dashed var(--line);cursor:pointer}
+.mbn{font-size:14px;color:var(--ink)}.mbs{font-size:16px;margin:0 5px}.mbk{font-size:12px;color:var(--sub);margin-top:2px;font-family:'Noto Sans KR',sans-serif}
+.mbm{font-size:12px;color:var(--mute);white-space:nowrap}
+.mbr{border-radius:999px;padding:2px 11px;font-size:15px;white-space:nowrap}
+.mbr.h{background:#E1F5EE;color:#085041}.mbr.m{background:#FAECE7;color:#712B13}.mbr.p{background:#E6F1FB;color:#0C447C}
+.mbf{display:flex;justify-content:space-between;align-items:center;padding:6px 14px 8px;font-size:12px;color:var(--mute);border-top:1px dashed var(--line);font-family:'Noto Sans KR',sans-serif}
+.mbf button{border:0;background:transparent;color:var(--mute);font-size:12px;cursor:pointer}
+.mbc.h{border-color:#5DCAA5}.mbc.h .mbh{background:#9FE1CB;color:#04342C}.mbc.h .mbp{background:#fff;color:#085041}
+.mbc.m{border-color:#F0997B}.mbc.m .mbh{background:#F5C4B3;color:#4A1B0C}.mbc.m .mbp{background:#fff;color:#712B13}
+.mbc.p{border-color:#85B7EB}.mbc.p .mbh{background:#B5D4F4;color:#042C53}.mbc.p .mbp{background:#fff;color:#0C447C}
+[data-theme=dark] .mbc.h .mbh{background:#085041;color:#E1F5EE}[data-theme=dark] .mbc.m .mbh{background:#712B13;color:#FAECE7}[data-theme=dark] .mbc.p .mbh{background:#0C447C;color:#E6F1FB}
+[data-theme=dark] .mbr.h{background:#085041;color:#E1F5EE}[data-theme=dark] .mbr.m{background:#712B13;color:#FAECE7}[data-theme=dark] .mbr.p{background:#0C447C;color:#E6F1FB}
 .cbox{padding:8px 10px;margin:6px 0}.dayh{margin:18px 2px 0;padding:8px 10px;border-radius:10px;background:#F5C518;color:#111214;font-weight:800;font-size:14px}.dayh .cnt{font-weight:600;font-size:12px;margin-left:4px}.cbl.sub{background:#fff7e0;border-radius:6px;padding:6px 4px}[data-theme=dark] .cbl.sub{background:#3a2f0b}.subb{display:inline-block;font-size:10px;font-weight:800;color:#111214;background:#F5C518;border-radius:4px;padding:0 5px;margin-right:4px}.cbh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 6px;font-size:12px;margin-bottom:4px}.cbh span{color:var(--sub)}
 .cbl{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"ct cm cl" "cp cp co";gap:2px 8px;align-items:center;font-size:12.5px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}.cbl .ct{grid-area:ct}.cbl .cm{grid-area:cm}.cbl .cl{grid-area:cl}.cbl .cp{grid-area:cp;font-weight:600}.cbl .co{grid-area:co}
 .cbl .ct{color:var(--mute)}.cbl .cm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cbl .cp{white-space:nowrap}.cbl .co{text-align:right;font-weight:800;font-size:13px;color:var(--gold2,#B8860B)}
@@ -569,10 +584,18 @@ async function renderMy(){
   if(!BETS.length) h+=`<div class="card empty">아직 만든 조합이 없어요.</div>`;
   const stat=b=>{const rs=b.legs.map(lres);if(rs.some(r=>r!=null&&r<0))return["m","미적중"];if(rs.every(r=>r!=null))return["h","적중"];if(b.legs.some(L=>Date.parse(L.kick)<=now))return["p","진행 중"];return["w","대기"]};
   const live=[],done=[];BETS.forEach(b=>{const s=stat(b);(s[0]==="h"||s[0]==="m"?done:live).push([b,s])});
-  const card=([b,s])=>`<div class="card cbox"><div class="cbh"><b>${b.legs.length}경기 조합 <span class="res ${s[0]==="w"?"p":s[0]}">${s[1]}</span></b><span>합계 배당 <b>${b.od?b.od.toFixed(2):"–"}</b> · 모두 맞을 확률 약 <b>${Math.round((b.pr||0)*100)}%</b></span></div>
-    ${b.legs.map(L=>{const g=gOf(L);if(g){MYG.push(g);GINFO[String(g.eid)]=ginfo(g)}const d=kst(L.kick),r=lres(L),lv=LIVE[L.eid];const sc=lv&&lv.state!=="pre"&&lv.score?`${lv.score.h} : ${lv.score.a}`:(g&&g.score&&g.score.h!=null?`${g.score.h} : ${g.score.a}`:"");
-      return `<div class="cbl" onclick="location.hash='#/g/${L.eid}'"><span class="ct">${d.getUTCMonth()+1}/${d.getUTCDate()} ${hm(L.kick)}</span><span class="cm">${esc(sn(L.h))} ${sc?`<b>${sc}</b>`:"-"} ${esc(sn(L.a))}</span><span class="cl">${esc(L.compKo)}</span><span class="cp">${esc(L.mkt)} ${esc(sLab(L.label))} <small style="color:var(--mute)">${pct(L.fin)}</small> ${r!=null?resTag(r):(lv&&lv.state==="in"?`<span class="res p">진행 중</span>`:"")}</span><span class="co">${L.od?(+L.od).toFixed(2):"–"}</span></div>`}).join("")}
-    <div class="small" style="display:flex;justify-content:space-between;margin-top:4px;color:var(--mute)"><span>${esc(b.at)} 만듦</span><button class="sx" style="font-size:12px" onclick="delBet(${b.id})">지우기</button></div></div>`;
+  const card=([b,s])=>{
+    const rs=b.legs.map(lres), hit=rs.filter(r=>r!=null&&r>0).length, left=rs.filter(r=>r==null).length;
+    const first=b.legs.reduce((a,L)=>Math.min(a,Date.parse(L.kick)),Infinity), fd=kst(new Date(first).toISOString());
+    const head=s[0]==="h"?"조합 적중":s[0]==="m"?"조합 미적중":s[0]==="p"?`진행 중 · ${left}경기 남음`:`대기 · ${fd.getUTCMonth()+1}/${fd.getUTCDate()} ${hm(new Date(first).toISOString())} 시작`;
+    return `<div class="mbc ${s[0]}"><div class="mbh"><span class="mbt">${head}</span><span class="mbp">${hit}/${b.legs.length} · ${b.od?b.od.toFixed(2)+"배":"–"}</span></div>
+    ${b.legs.map((L,k)=>{const g=gOf(L);if(g){MYG.push(g);GINFO[String(g.eid)]=ginfo(g)}const r=rs[k],lv=LIVE[L.eid];
+      const sc=lv&&lv.state!=="pre"&&lv.score?`${lv.score.h} : ${lv.score.a}`:(g&&g.score&&g.score.h!=null?`${g.score.h} : ${g.score.a}`:"");
+      const clk=lv&&lv.state==="in"&&lv.disp?` <small class="mbm">${esc(lv.short||lv.disp)}</small>`:"";
+      const tag=r!=null?(r>0?`<span class="mbr h">${r===1?"적중":"반적중"}</span>`:r<0?`<span class="mbr m">${r===-1?"미적중":"반미적중"}</span>`:`<span class="mbr p">적특</span>`)
+        :(sc?`<span class="mbr p">진행 중</span>`:`<span class="mbm">${kst(L.kick).getUTCMonth()+1}/${kst(L.kick).getUTCDate()} ${hm(L.kick)}</span>`);
+      return `<div class="mbl" onclick="location.hash='#/g/${L.eid}'"><div><div class="mbn">${sc?`${esc(sn(L.h))}<span class="mbs">${sc}</span>${esc(sn(L.a))}${clk}`:`${esc(sn(L.h))} - ${esc(sn(L.a))}`}</div><div class="mbk">${esc(L.mkt)} ${esc(sLab(L.label))} · ${L.od?(+L.od).toFixed(2):"–"}</div></div>${tag}</div>`}).join("")}
+    <div class="mbf"><span>${esc(b.at)} 만듦</span><button onclick="delBet(${b.id})">지우기</button></div></div>`};
   if(live.length) h+=`<div class="rsec"><b>진행 중·대기</b><span>${live.length}개</span></div>`+live.map(card).join("");
   if(done.length) h+=`<div class="rsec"><b>끝난 조합</b><span>${done.length}개</span></div><div class="small rsub">적중 <b>${done.filter(x=>x[1][0]==="h").length}</b> · 미적중 <b>${done.filter(x=>x[1][0]==="m").length}</b></div>`+done.map(card).join("");
   if(changed){LS.set("msf_bets",BETS);syncPush()}
