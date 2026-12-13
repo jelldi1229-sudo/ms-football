@@ -100,6 +100,7 @@ main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 .gbell.on{color:#111214;background:#F5C518;border-color:#F5C518}
 .gbw .small{margin-top:4px;min-height:1em}
 .time .bl{display:inline-flex;vertical-align:-2px;margin-left:4px;color:#C9A000}
+.alb.alno{background:#DC2626!important;color:#fff!important;border-color:#DC2626!important}
 .passb{display:inline-flex;align-items:center;font-size:11px;font-weight:800;color:#fff;background:#EF4444;border-radius:5px;padding:1px 7px;margin-right:4px;white-space:nowrap}
 .lub{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:11px;font-weight:700;color:#F5C518;border:1px solid #F5C518;border-radius:5px;padding:0 6px}
 .lu{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#fff;background:#1A44A8;border-radius:5px;padding:1px 7px;white-space:nowrap}.lu svg{flex:none}
@@ -302,7 +303,8 @@ function pickChip(p,short,g){
   const ed=f.imp!=null?` <small>모델 ${pct(f.p)}·배당 ${pct(f.imp)}</small>`:"";
   const same=!p.first||pkey(p.first)===pkey(p);
   const chg=same&&p.first?chgTag(f.aligned,p.aligned,p.at):"";
-  return `${isPass(p)?PASSB:""}${f.aligned!=null?`<span class="${alCls(f.aligned)}">그림 ${f.aligned}/5</span>`:""}${chg}<span class="pk">${esc(f.mkt)} ${esc(sLab(f.label))} <b class="pc">${pct(f.fin!=null?f.fin:f.p)}</b>${short?"":ed}</span>${st}${resTag((()=>{const r=p.first?f.res:p.res;return r!=null?r:liveRes(g,f)})())}${luckTag(f)}`;
+  const PRO=(g&&Array.isArray(g.pro)&&g.pro)||f.pro, noSI=Array.isArray(PRO)&&!PRO.includes("상성")&&!PRO.includes("일정");
+  return `${isPass(p)?PASSB:""}${f.aligned!=null?`<span class="${alCls(f.aligned)}${noSI?" alno":""}"${noSI?` title="상성·일정 둘 다 픽 쪽이 아님 (시즌 검증 56.9%)"`:""}>그림 ${f.aligned}/5</span>`:""}${chg}<span class="pk">${esc(f.mkt)} ${esc(sLab(f.label))} <b class="pc">${pct(f.fin!=null?f.fin:f.p)}</b>${short?"":ed}</span>${st}${resTag((()=>{const r=p.first?f.res:p.res;return r!=null?r:liveRes(g,f)})())}${luckTag(f)}`;
 }
 // 2줄: 라인업 위험도 + (달라졌으면) 지금 다시 본 판단
 function nowRow(p,g){
@@ -460,7 +462,8 @@ async function renderRec(){
   const base=g=>g.pick&&(!LIVE[g.eid]||LIVE[g.eid].state==="pre")&&g.state==="pre"&&Date.parse(g.kick)>now&&Array.isArray(g.pro)&&g.pro.includes("상성")&&g.pro.includes("흐름");
   const FP=g=>g.pick.first||g.pick, FIN=g=>{const f=FP(g);return f.fin!=null?f.fin:f.p};
   // 걸러내는 기준 (시즌 검증: 거르고 남은 329경기 68.4%, 앞 절반 68.9% / 뒤 절반 67.9%)
-  const why=g=>isPass(g.pick)?"패스":(FIN(g)>=0.55&&FIN(g)<0.6)?"확률 55~60%":(FP(g).mkt==="언오버"&&!g.pro.includes("일정"))?"일정 없는 언오버":"";
+  const noSI=g=>!g.pro.includes("상성")&&!g.pro.includes("일정");
+  const why=g=>isPass(g.pick)?"패스":(noSI(g)&&FIN(g)<0.6)?"상성·일정 없음 60% 미만":(noSI(g)&&FP(g).mkt==="언오버")?"상성·일정 없는 언오버":(FIN(g)>=0.55&&FIN(g)<0.6)?"확률 55~60%":(FP(g).mkt==="언오버"&&!g.pro.includes("일정"))?"일정 없는 언오버":"";
   const cand=all.filter(base).sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
   const rec=cand.filter(g=>!why(g));
   const cut={};cand.filter(g=>why(g)).forEach(g=>cut[why(g)]=(cut[why(g)]||0)+1);
