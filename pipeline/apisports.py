@@ -88,7 +88,8 @@ def _parse_line(v):
 
 
 def fetch_eh(ms):
-    """우리 대회 시작 전 경기의 3way 핸디 배당을 받아 cache/eh.json에 저장 ({ESPN 경기 id: {라인: [홈, 무, 원정]}})."""
+    """우리 대회 시작 전 경기의 3way 핸디 배당을 받아 cache/eh.json에 저장 ({ESPN 경기 id: {라인: [홈, 무, 원정]}}).
+    무료 요금제는 리그+시즌 조회가 막혀 있어서, 날짜로 경기 목록을 받고 경기별로 배당을 받는다."""
     if not os.environ.get("APISPORTS_KEY"):
         return
     from injuries import sim
@@ -99,70 +100,69 @@ def fetch_eh(ms):
         print(f"   3way 핸디: {len(st.get('g', {}))}경기 (다음 갱신까지 {int((ODDS_EVERY - (now - st['t'])) / 60)}분) · 오늘 요청 {_use()}번")
         return
     nowd = dt.datetime.now(dt.timezone.utc)
-    up = [m for m in ms if m["comp"] in MAIN and m["state"] == "pre" and nowd <= parse_utc(m["date"]) <= nowd + dt.timedelta(days=3)]
-    comps = sorted({m["comp"] for m in up if m["comp"] in LEAGUES})
+    up = [m for m in ms if m["comp"] in MAIN and m["comp"] in LEAGUES and m["state"] == "pre"
+          and nowd <= parse_utc(m["date"]) <= nowd + dt.timedelta(hours=40)]
+    errs = []
     try:
-        # 1) 'Handicap Result' 배당 번호 (한 번만)
         if not st.get("bet"):
             j = _get("/odds/bets?search=Handicap")
+            if j.get("errors"): errs.append(("bets", j["errors"]))
             for b in j.get("response") or []:
                 if str(b.get("name", "")).lower() == "handicap result":
                     st["bet"] = b["id"]
         if not st.get("bet"):
-            print("   3way 핸디: 배당 번호를 못 찾음"); save(EH, st); return
-        # 2) 경기 목록 (팀 이름·시간 → ESPN 경기와 맞추기), 12시간마다
+            print("   3way 핸디: 배당 번호를 못 찾음", errs); save(EH, st); return
+        # 1) 날짜별 경기 목록 (12시간마다, 하루 1번 요청) → ESPN 경기와 맞추기
         fx = st.get("fx") or {}
         if not st.get("tf") or now - st["tf"] > FIX_EVERY:
             fx = {}
-            d0 = nowd.strftime("%Y-%m-%d"); d1 = (nowd + dt.timedelta(days=3)).strftime("%Y-%m-%d")
-            for c in comps:
-                season = int(min(parse_utc(m["date"]) for m in up if m["comp"] == c).strftime("%Y"))
-                for s_ in (season, season - 1):
-                    j = _get(f"/fixtures?league={LEAGUES[c]}&season={s_}&from={d0}&to={d1}")
-                    rs = j.get("response") or []
-                    if rs:
-                        for f in rs:
-                            fx[str(f["fixture"]["id"])] = {"c": c, "s": s_, "t": f["fixture"]["date"],
-                                                           "h": f["teams"]["home"]["name"], "a": f["teams"]["away"]["name"]}
-                        break
-            st["fx"], st["tf"] = fx, now
-        # 3) 리그별 3way 핸디 배당 (Bet365)
-        odds = {}
-        for c, s_ in sorted({(v["c"], v["s"]) for v in fx.values()}):
-            for page in (1, 2, 3):
-                j = _get(f"/odds?league={LEAGUES[c]}&season={s_}&bookmaker={BET365}&bet={st['bet']}&page={page}")
+            ids = set(LEAGUES.values())
+            for d in sorted({(parse_utc(m["date"])).strftime("%Y-%m-%d") for m in up}):
+                j = _get(f"/fixtures?date={d}")
+                if j.get("errors"): errs.append(("fixtures " + d, j["errors"]))
                 for f in j.get("response") or []:
-                    fid = str((f.get("fixture") or {}).get("id"))
-                    for b in f.get("bookmakers") or []:
-                        for bet in b.get("bets") or []:
-                            lines = {}
-                            for v in bet.get("values") or []:
-                                side, L = _parse_line(v.get("value"))
-                                if side is None:
-                                    continue
-                                lines.setdefault(L, {})[side] = float(v["odd"])
-                            odds[fid] = {str(L): [x["h"], x["d"], x["a"]] for L, x in lines.items() if len(x) == 3}
-                if page >= ((j.get("paging") or {}).get("total") or 1):
-                    break
-        # 4) ESPN 경기와 맞추기
-        g = {}
-        for fid, o in odds.items():
-            f = fx.get(fid)
-            if not f or not o:
-                continue
-            t0 = parse_utc(f["t"].replace("+00:00", "Z")[:16] + "Z") if "T" in f["t"] else None
+                    if (f.get("league") or {}).get("id") in ids:
+                        fx[str(f["fixture"]["id"])] = {"t": f["fixture"]["date"], "lg": f["league"]["id"],
+                                                       "h": f["teams"]["home"]["name"], "a": f["teams"]["away"]["name"]}
+            st["fx"], st["tf"] = fx, now
+        inv = {v: k for k, v in LEAGUES.items()}
+        match = {}
+        for fid, f in fx.items():
+            c = inv.get(f["lg"]); t0 = parse_utc(f["t"][:16] + "Z")
             best, bs = None, 0
             for m in up:
-                if m["comp"] != f["c"] or (t0 and abs((parse_utc(m["date"]) - t0).total_seconds()) > 3 * 3600):
+                if m["comp"] != c or abs((parse_utc(m["date"]) - t0).total_seconds()) > 3 * 3600:
                     continue
-                s = sim(f["h"], m["h"]["name"]) + sim(f["a"], m["a"]["name"])
-                if s > bs:
-                    best, bs = m, s
+                sc = sim(f["h"], m["h"]["name"]) + sim(f["a"], m["a"]["name"])
+                if sc > bs:
+                    best, bs = m, sc
             if best and bs >= 1.2:
-                g[best["id"]] = o
-        st["g"], st["t"] = g, now
+                match[fid] = best
+        # 2) 경기별 3way 핸디 배당 (킥오프가 가까운 순, 한도 안에서)
+        g = dict(st.get("g") or {})
+        for fid, m in sorted(match.items(), key=lambda x: x[1]["date"]):
+            if _use() >= DAILY_MAX:
+                break
+            j = _get(f"/odds?fixture={fid}&bookmaker={BET365}&bet={st['bet']}")
+            if j.get("errors"): errs.append(("odds " + fid, j["errors"])); continue
+            for f in j.get("response") or []:
+                for b in f.get("bookmakers") or []:
+                    for bet in b.get("bets") or []:
+                        lines = {}
+                        for v in bet.get("values") or []:
+                            side, L = _parse_line(v.get("value"))
+                            if side is not None:
+                                lines.setdefault(L, {})[side] = float(v["odd"])
+                        o = {str(L): [x["h"], x["d"], x["a"]] for L, x in lines.items() if len(x) == 3}
+                        if o:
+                            g[m["id"]] = o
+        # 지난 경기 정리
+        keep = {m["id"] for m in ms if m["state"] == "pre"}
+        st["g"] = {k: v for k, v in g.items() if k in keep}
+        if match:
+            st["t"] = now
         save(EH, st)
-        print(f"   3way 핸디: {len(g)}경기 맞춤 (배당 {len(odds)}경기, 경기 목록 {len(fx)}개) · 오늘 요청 {_use()}번")
+        print(f"   3way 핸디: {len(st['g'])}경기 (경기 목록 {len(fx)}개, 맞춤 {len(match)}개) · 오늘 요청 {_use()}번", ("· 오류 " + str(errs)[:300]) if errs else "")
     except Exception as e:
         save(EH, st)
-        print("   3way 핸디 실패:", str(e)[:150], "· 오늘 요청", _use(), "번")
+        print("   3way 핸디 실패:", str(e)[:150], "· 오늘 요청", _use(), "번", str(errs)[:300])
