@@ -107,6 +107,19 @@ nav.seg a{font-size:13px}
 .ltgo{width:100%;margin-top:6px;border:0;border-radius:12px;padding:12px;font-size:16px;font-family:'Jua','Noto Sans KR',sans-serif;background:#1A44A8;color:#fff;cursor:pointer}
 .ltc2{margin-top:10px;padding:8px 10px;border:1px dashed #F5C518;border-radius:14px}.ltsave{width:100%;margin-top:6px;border:1px solid #1A44A8;background:transparent;color:#1A44A8;border-radius:10px;padding:8px;font-weight:800;font-size:13px;cursor:pointer}
 .stag.lt{background:#FFF4D6;color:#7A5B00}
+html.locked body>:not(#lock):not(script){display:none!important}
+#lock{position:fixed;inset:0;z-index:999;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+#lock .lk{width:100%;max-width:320px;text-align:center}
+#lock .lkt{font-family:'Jua','Noto Sans KR',sans-serif;font-size:22px;margin:14px 0 4px;color:var(--ink)}
+#lock .lks{font-size:13px;color:var(--sub);min-height:18px}
+#lock .dots{display:flex;justify-content:center;gap:14px;margin:18px 0}
+#lock .dots i{width:14px;height:14px;border-radius:50%;border:2px solid #1A44A8;display:block}#lock .dots i.on{background:#1A44A8}
+#lock .dots.bad{animation:shk .3s}@keyframes shk{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#lock .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:6px}
+#lock .pad button{height:62px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font-size:24px;font-family:'Jua','Noto Sans KR',sans-serif;cursor:pointer;width:62px;justify-self:center}
+#lock .pad button:active{background:#DCE5FA}
+#lock .fid{margin-top:18px;border:0;border-radius:12px;padding:12px 16px;width:100%;background:#1A44A8;color:#fff;font-size:15px;font-weight:800;cursor:pointer}
+#lock .fid2{margin-top:8px;border:0;background:transparent;color:var(--sub);font-size:13px;cursor:pointer}
 .cbox{padding:8px 10px;margin:6px 0}.dayh{margin:18px 2px 0;padding:8px 10px;border-radius:10px;background:#F5C518;color:#111214;font-weight:800;font-size:14px}.dayh .cnt{font-weight:600;font-size:12px;margin-left:4px}.cbl.sub{background:#fff7e0;border-radius:6px;padding:6px 4px}[data-theme=dark] .cbl.sub{background:#3a2f0b}.subb{display:inline-block;font-size:10px;font-weight:800;color:#111214;background:#F5C518;border-radius:4px;padding:0 5px;margin-right:4px}.cbh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 6px;font-size:12px;margin-bottom:4px}.cbh span{color:var(--sub)}
 .cbl{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"ct cm cl" "cp cp co";gap:2px 8px;align-items:center;font-size:12.5px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}.cbl .ct{grid-area:ct}.cbl .cm{grid-area:cm}.cbl .cl{grid-area:cl}.cbl .cp{grid-area:cp;font-weight:600}.cbl .co{grid-area:co}
 .cbl .ct{color:var(--mute)}.cbl .cm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cbl .cp{white-space:nowrap}.cbl .co{text-align:right;font-weight:800;font-size:13px;color:var(--gold2,#B8860B)}
@@ -233,6 +246,7 @@ tr.sel td{background:var(--hl);font-weight:700}
 </style>
 </head>
 <body>
+<script>try{if(sessionStorage.getItem("msf_ok")!=="1")document.documentElement.classList.add("locked")}catch(e){document.documentElement.classList.add("locked")}</script>
 <header><div class="wrap hd2">
   <div class="hrow"><a class="brand" href="#/"><svg width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="MS"><defs><clipPath id="hc"><circle cx="32" cy="32" r="29"/></clipPath></defs><g clip-path="url(#hc)"><rect width="64" height="64" fill="#111214"/><rect x="11" width="10" height="64" fill="#23262E"/><rect x="31" width="10" height="64" fill="#23262E"/><rect x="51" width="10" height="64" fill="#23262E"/></g><circle cx="32" cy="32" r="29.5" fill="none" stroke="#F5C518" stroke-width="3"/><text x="32" y="41" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="24" fill="#FFFFFF">MS</text></svg><span class="wm"><b>MS</b><span>축구 경기 분석</span></span></a><span class="sp"></span><span class="live" id="live"></span><button class="tb" id="theme" aria-label="다크 모드 전환"></button></div>
   <nav class="seg"><a href="#/" id="nv-g">경기</a><a href="#/rec" id="nv-c">추천</a><a href="#/picks" id="nv-p">그림별 픽</a><a href="#/report" id="nv-r">모델 성적</a><a href="#/my" id="nv-m">나의 배팅</a></nav>
@@ -956,6 +970,40 @@ async function render(){
     window.scrollTo(0,0);
   }catch(e){app.innerHTML=`<div class="card empty">데이터를 불러오지 못했어요. (${esc(e.message)})</div>`}
 }
+// ── 잠금: 관리자 번호(또는 Face ID)로 열기. 앱을 열 때마다(세션마다) 물어봄
+// 공개 저장소라 진짜 보안은 아니고, 주소를 아는 사람이 바로 못 보게 막는 정도
+const LOCK_H="629249378fc51bf1de0bd135770fb592ab8a901ba9d06984dab8150f163b54fa";
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))), unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function sha(t){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function canFid(){try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}}
+function unlock(){try{sessionStorage.setItem("msf_ok","1")}catch(e){}document.documentElement.classList.remove("locked");const l=document.getElementById("lock");if(l)l.remove()}
+async function fidUnlock(){const id=LS.get("msf_fid",null);if(!id)return;const say=document.querySelector("#lock .lks");
+  try{await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:"public-key",id:unb64(id),transports:["internal"]}],userVerification:"required",timeout:60000}});unlock()}
+  catch(e){if(say)say.textContent="Face ID를 못 했어요. 관리자 번호를 눌러 주세요."}}
+async function fidSetup(){const say=document.querySelector("#lock .lks");
+  try{const c=await navigator.credentials.create({publicKey:{rp:{name:"MS 축구",id:location.hostname},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:"admin",displayName:"관리자"},
+    challenge:crypto.getRandomValues(new Uint8Array(32)),pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"preferred"},timeout:60000}});
+    LS.set("msf_fid",b64(c.rawId));toast("다음부터 Face ID로 열 수 있어요");unlock()}
+  catch(e){if(say)say.textContent="Face ID 등록을 못 했어요. 나중에 다시 해 볼 수 있어요.";setTimeout(unlock,1200)}}
+async function showLock(){
+  if(!document.documentElement.classList.contains("locked"))return;
+  const fidOn=!!LS.get("msf_fid",null)&&await canFid();
+  const e=document.createElement("div");e.id="lock";
+  e.innerHTML=`<div class="lk"><div style="display:flex;justify-content:center">${document.querySelector(".brand svg")?document.querySelector(".brand svg").outerHTML:""}</div><div class="lkt">관리자 번호</div><div class="lks">${fidOn?"Face ID로 열거나 번호 4자리를 눌러 주세요":"번호 4자리를 눌러 주세요"}</div>
+   <div class="dots">${"<i></i>".repeat(4)}</div><div class="pad">${[1,2,3,4,5,6,7,8,9,"",0,"⌫"].map(k=>k===""?"<span></span>":`<button data-k="${k}">${k}</button>`).join("")}</div>
+   ${fidOn?`<button class="fid" onclick="fidUnlock()">Face ID로 열기</button>`:""}</div>`;
+  document.body.appendChild(e);
+  let v="";const dots=e.querySelector(".dots");
+  const paint=()=>dots.querySelectorAll("i").forEach((d,i)=>d.classList.toggle("on",i<v.length));
+  e.querySelectorAll(".pad button").forEach(b=>b.onclick=async()=>{const k=b.dataset.k;if(k==="⌫"){v=v.slice(0,-1);paint();return}if(v.length>=4)return;v+=k;paint();
+    if(v.length===4){if(await sha("msf-admin:"+v)===LOCK_H){
+        if(!LS.get("msf_fid",null)&&await canFid()){e.querySelector(".lk").innerHTML=`<div class="lkt">다음부터 Face ID로 열까요?</div><div class="lks">번호 대신 얼굴로 바로 열 수 있어요.</div><button class="fid" onclick="fidSetup()">Face ID 켜기</button><button class="fid2" onclick="LS.set('msf_fid_no',1);unlock()">나중에</button>`;if(LS.get("msf_fid_no",0))unlock()}
+        else unlock()}
+      else{dots.classList.add("bad");e.querySelector(".lks").textContent="번호가 달라요";setTimeout(()=>{dots.classList.remove("bad");v="";paint()},350)}}});
+  if(fidOn) setTimeout(()=>{const b=e.querySelector(".fid");if(b)b.focus()},50);
+}
+showLock();
 window.addEventListener("hashchange",()=>{tab=tab;render()});
 paintSlip(); new MutationObserver(()=>paintAdds()).observe(document.getElementById("app"),{childList:true});
 if(SYNC){linkPhone();pullFol(true)}
