@@ -580,6 +580,13 @@ async function joinCode(){const v=(document.getElementById("syncin").value||"").
 function copyCode(){try{navigator.clipboard.writeText(SYNC);toast("코드를 복사했어요")}catch(e){}}
 let MYG=[];
 async function renderMy(){
+  // 가져오기 링크 (#/my?imp=…): 베트맨 등에서 산 조합을 한 번만 담음
+  const im=(location.hash.match(/imp=([a-f0-9]+)/)||[])[1];
+  if(im){const done=LS.get("msf_imp",[]);
+    if(!done.includes(im)){try{const j=await J("data/imp/"+im+".json");const have=new Set(BETS.map(b=>b.id));let n=0;
+      (j.bets||[]).forEach(b=>{if(!have.has(b.id)){BETS.push(b);n++}});BETS.sort((a,b)=>b.id-a.id);LS.set("msf_bets",BETS);done.push(im);LS.set("msf_imp",done);
+      await syncPush();toast(`조합 ${n}개를 담았어요`)}catch(e){toast("가져오기 실패")}}
+    history.replaceState(null,"","#/my")}
   if(!SYNC&&BETS.length) await syncPush(); else await syncPull(false);
   const now=Date.now(); MYG=[];
   const need=[...new Set(BETS.flatMap(b=>b.legs.map(L=>kday(L.kick))))];
@@ -602,7 +609,7 @@ async function renderMy(){
       const tag=r!=null?(r>0?`<span class="mbr h">${r===1?"적중":"반적중"}</span>`:r<0?`<span class="mbr m">${r===-1?"미적중":"반미적중"}</span>`:`<span class="mbr p">적특</span>`)
         :(sc?`<span class="mbr p">진행 중</span>`:`<span class="mbm">${kst(L.kick).getUTCMonth()+1}/${kst(L.kick).getUTCDate()} ${hm(L.kick)}</span>`);
       return `<div class="mbl" onclick="location.hash='#/g/${L.eid}'"><div><div class="mbn">${sc?`${esc(sn(L.h))}<span class="mbs">${sc}</span>${esc(sn(L.a))}${clk}`:`${esc(sn(L.h))} - ${esc(sn(L.a))}`}</div><div class="mbk">${esc(L.mkt)} ${esc(sLab(L.label))} · ${L.od?(+L.od).toFixed(2):"–"}</div></div>${tag}</div>`}).join("")}
-    <div class="mbf"><span>${esc(b.at)} 만듦</span><button onclick="delBet(${b.id})">지우기</button></div></div>`};
+    <div class="mbf"><span>${esc(b.at)} ${b.src==="betman"?"베트맨 구매":"만듦"}</span><button onclick="delBet(${b.id})">지우기</button></div></div>`};
   if(live.length) h+=`<div class="rsec"><b>진행 중·대기</b><span>${live.length}개</span></div>`+live.map(card).join("");
   if(done.length) h+=`<div class="rsec"><b>끝난 조합</b><span>${done.length}개</span></div><div class="small rsub">적중 <b>${done.filter(x=>x[1][0]==="h").length}</b> · 미적중 <b>${done.filter(x=>x[1][0]==="m").length}</b></div>`+done.map(card).join("");
   if(changed){LS.set("msf_bets",BETS);syncPush()}
