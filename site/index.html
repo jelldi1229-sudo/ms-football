@@ -38,7 +38,7 @@ header{background:var(--card);border-bottom:1px solid var(--line);position:stick
 .sp{flex:1}
 .tb{width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:var(--card);display:flex;align-items:center;justify-content:center;padding:0;color:var(--sub)}
 [data-theme=dark] .tb{color:var(--gold)}
-nav.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--soft);border-radius:10px;padding:4px;max-width:520px;width:100%}
+nav.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--soft);border-radius:10px;padding:4px;max-width:520px;width:100%}
 nav.seg a{display:flex;justify-content:center;padding:7px 0;font-size:13px;font-weight:500;color:var(--sub);border-radius:7px;text-decoration:none}
 nav.seg a.on{background:var(--main);color:#fff;font-weight:800}
 .live{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--mute)}
@@ -68,6 +68,21 @@ main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 [data-theme=dark] .cbell{background:#1C2A52;color:#8FB0F0}[data-theme=dark] .cbell.on{background:#F5C518;color:#111214}
 .gc .row{padding-right:22px}
 .mygc{border-color:#F5C518}
+.addrow{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
+.addb{border:1px solid #1A44A8;background:transparent;color:#1A44A8;border-radius:999px;font-size:12px;font-weight:700;padding:3px 10px;cursor:pointer}
+.addb.on{background:#1A44A8;color:#fff}[data-theme=dark] .addb{border-color:#8FB0F0;color:#8FB0F0}[data-theme=dark] .addb.on{background:#8FB0F0;color:#111214}
+#slip{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card,#fff);border-top:2px solid #1A44A8;box-shadow:0 -4px 16px rgba(0,0,0,.12);padding-bottom:env(safe-area-inset-bottom);max-height:75vh;display:flex;flex-direction:column}
+#slip .sbar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-size:14px;cursor:pointer;background:#1A44A8;color:#fff}
+#slip .sbar b{color:#F5C518}#slip .sarr{font-size:13px}
+#slip .spanel{overflow:auto;padding:8px 14px 12px}
+.sleg{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.sod{color:#B8860B;font-size:14px}.sx{border:0;background:transparent;color:var(--mute);font-size:15px;cursor:pointer;padding:2px 4px}
+.stag{font-size:10px;border-radius:4px;padding:0 4px;background:var(--soft);color:var(--sub)}.stag.r{background:#F5C518;color:#111214}
+.ssum{display:flex;justify-content:space-between;padding:8px 0 4px;font-size:14px}.swarn{color:#B91C1C}
+.sbtns{display:flex;gap:8px;margin-top:8px}.sbtns button{flex:1;border:0;border-radius:10px;padding:11px;font-size:14px;font-weight:800;cursor:pointer}
+.sb1{background:#1A44A8;color:#fff}.sb2{background:var(--soft);color:var(--sub)}
+body.hasslip > .wrap{padding-bottom:64px}
+nav.seg a{font-size:13px}
 .cbox{padding:8px 10px;margin:6px 0}.dayh{margin:18px 2px 0;padding:8px 10px;border-radius:10px;background:#F5C518;color:#111214;font-weight:800;font-size:14px}.dayh .cnt{font-weight:600;font-size:12px;margin-left:4px}.cbl.sub{background:#fff7e0;border-radius:6px;padding:6px 4px}[data-theme=dark] .cbl.sub{background:#3a2f0b}.subb{display:inline-block;font-size:10px;font-weight:800;color:#111214;background:#F5C518;border-radius:4px;padding:0 5px;margin-right:4px}.cbh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 6px;font-size:12px;margin-bottom:4px}.cbh span{color:var(--sub)}
 .cbl{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"ct cm cl" "cp cp co";gap:2px 8px;align-items:center;font-size:12.5px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}.cbl .ct{grid-area:ct}.cbl .cm{grid-area:cm}.cbl .cl{grid-area:cl}.cbl .cp{grid-area:cp;font-weight:600}.cbl .co{grid-area:co}
 .cbl .ct{color:var(--mute)}.cbl .cm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cbl .cp{white-space:nowrap}.cbl .co{text-align:right;font-weight:800;font-size:13px;color:var(--gold2,#B8860B)}
@@ -195,7 +210,7 @@ tr.sel td{background:var(--hl);font-weight:700}
 <body>
 <header><div class="wrap hd2">
   <div class="hrow"><a class="brand" href="#/"><svg width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="MS"><defs><clipPath id="hc"><circle cx="32" cy="32" r="29"/></clipPath></defs><g clip-path="url(#hc)"><rect width="64" height="64" fill="#111214"/><rect x="11" width="10" height="64" fill="#23262E"/><rect x="31" width="10" height="64" fill="#23262E"/><rect x="51" width="10" height="64" fill="#23262E"/></g><circle cx="32" cy="32" r="29.5" fill="none" stroke="#F5C518" stroke-width="3"/><text x="32" y="41" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="24" fill="#FFFFFF">MS</text></svg><span class="wm"><b>MS</b><span>축구 경기 분석</span></span></a><span class="sp"></span><span class="live" id="live"></span><button class="tb" id="theme" aria-label="다크 모드 전환"></button></div>
-  <nav class="seg"><a href="#/" id="nv-g">경기</a><a href="#/rec" id="nv-c">추천</a><a href="#/picks" id="nv-p">그림별 픽</a><a href="#/report" id="nv-r">모델 성적</a></nav>
+  <nav class="seg"><a href="#/" id="nv-g">경기</a><a href="#/rec" id="nv-c">추천</a><a href="#/picks" id="nv-p">그림별 픽</a><a href="#/report" id="nv-r">모델 성적</a><a href="#/my" id="nv-m">나의 배팅</a></nav>
 </div></header>
 <div class="wrap"><main id="app"><div class="empty">불러오는 중…</div></main></div>
 <script>
@@ -349,11 +364,11 @@ async function setDay(d){cur=d;location.hash="#/d/"+d}
 async function loadDay(d){if(!DAY[d]||Date.now()-DAY[d]._t>60e3){DAY[d]=await J("data/"+d+".json");DAY[d]._t=Date.now()}return DAY[d]}
 let BT=null;
 function gameCard(g,my){
-  const on=!!FOL[g.eid];
+  const on=!!FOL[g.eid]; GOBJ[String(g.eid)]=g;
   return `<div class="gc${my?" mygc":""}" role="button" tabindex="0" onclick="location.hash='#/g/${g.eid}'"><button class="cbell${on?" on":""}" data-bell="${g.eid}" aria-label="골 알림·My게임" onclick="toggleGoal('${g.eid}',event)">${BELL}</button><div class="row">${statusCell(g)}
         <div class="tm l"><div class="tmn"><b>${esc(sn(g.h.ko))}</b></div>${img(g.h)}</div>${scoreCell(g)}
         <div class="tm">${img(g.a)}<div class="tmn"><b>${esc(sn(g.a.ko))}</b></div></div></div>
-        ${g.pick?`<div class="pkrow">${pickChip(g.pick,false,g)}</div>${nowRow(g.pick,g)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
+        ${g.pick?`<div class="pkrow">${pickChip(g.pick,false,g)}</div>${nowRow(g.pick,g)}${addRow(g)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
 }
 async function renderList(){
   if(!BT){try{BT=(await J("data/record.json")).backtest||{}}catch(e){BT={}}}
@@ -429,7 +444,7 @@ async function pollLive(){
   try{
   const r0=route();
   if(r0.v==="game"&&G){const k=Date.parse(G.kick);if(Date.now()>k-20*60e3&&Date.now()<k+4*3600e3) await pollGame(); return;}
-  const D=DAY[cur]; const now=Date.now();
+  const D=r0.v==="my"?{games:MYG}:DAY[cur]; const now=Date.now();
   // 진행 중이거나 곧 시작하는 경기
   const hotG=D?D.games.filter(g=>{const k=Date.parse(g.kick);const L=LIVE[g.eid];return (L?L.state==="in":false)||(now>k-20*60e3&&(now<k+3*3600e3||(g.state==="in"&&now<k+12*3600e3))&&!(L&&L.state==="post"))}):[];
   let any=false, ok=0;
@@ -451,11 +466,83 @@ async function pollLive(){
   }
   if(ok)lastOk=Date.now();
   liveBadge(any);
-  const r=route(); if(r.v==="list") renderListQuick(); else if(r.v==="game") updateGameScore(); else if(r.v==="picks") renderPicks();
+  const r=route(); if(r.v==="list") renderListQuick(); else if(r.v==="game") updateGameScore(); else if(r.v==="picks") renderPicks(); else if(r.v==="my") renderMy();
   }finally{polling=false}
 }
 function renderListQuick(){document.querySelectorAll(".gc").forEach(()=>{});renderList()}
 function startLive(){if(liveTimer)return;pollLive();liveTimer=setInterval(()=>{if(document.visibilityState==="visible")pollLive()},15e3);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pollLive()})}
+// ── 나의 배팅: 경기 카드에서 픽 담기 → 아래 바에서 조합 → 이 기기에 저장 (다른 기기와는 공유 안 됨)
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const GOBJ={}; let SLIP=LS.get("msf_slip",[]), BETS=LS.get("msf_bets",[]), slipOpen=false;
+const kday=s=>{const d=kst(s);return d.toISOString().slice(0,10)};
+const bday=s=>new Date(Date.parse(s)+9*3600e3-10*3600e3).toISOString().slice(0,10); // 회차(한국 시간 오전 10시 기준)
+const canAdd=g=>g.pick&&g.state==="pre"&&Date.parse(g.kick)>Date.now()&&!(LIVE[g.eid]&&LIVE[g.eid].state!=="pre");
+const legOf=(g,w)=>{const p=g.pick,f=w==="n"?p:(p.first||p);return {eid:String(g.eid),w,comp:g.comp,compKo:g.compKo,kick:g.kick,h:g.h.ko,a:g.a.ko,mkt:f.mkt,sel:f.sel,label:f.label,line:f.line,od:f.od||null,fin:f.fin!=null?f.fin:f.p,rec:!!p.rec}};
+function addRow(g){
+  if(!canAdd(g)) return "";
+  const p=g.pick, two=p.first&&pkey(p.first)!==pkey(p);
+  const b=(w,t)=>`<button class="addb" data-add="${g.eid}" data-w="${w}" onclick="toggleLeg('${g.eid}','${w}',event)">${t}</button>`;
+  return `<div class="addrow" onclick="event.stopPropagation()">${b("f",two?"＋ 고정 픽 담기":"＋ 담기")}${two?b("n","＋ 지금 판단 담기"):""}</div>`;
+}
+function paintAdds(){document.querySelectorAll("[data-add]").forEach(b=>{const x=SLIP.find(L=>L.eid===b.dataset.add);const on=!!x&&x.w===b.dataset.w;b.classList.toggle("on",on);b.textContent=on?"✓ 담음":(b.dataset.w==="n"?"＋ 지금 판단 담기":(b.parentElement.children.length>1?"＋ 고정 픽 담기":"＋ 담기"))})}
+function toggleLeg(eid,w,ev){
+  if(ev){ev.stopPropagation();ev.preventDefault()}
+  const g=GOBJ[eid]; if(!g) return;
+  const i=SLIP.findIndex(L=>L.eid===eid);
+  if(i>=0&&SLIP[i].w===w){SLIP.splice(i,1)}
+  else{const L=legOf(g,w); if(i>=0) SLIP[i]=L; else SLIP.push(L); slipOpen=true}
+  LS.set("msf_slip",SLIP); paintSlip(); paintAdds();
+}
+function rmLeg(eid,ev){ev&&ev.stopPropagation();SLIP=SLIP.filter(L=>L.eid!==eid);LS.set("msf_slip",SLIP);paintSlip();paintAdds()}
+function clearSlip(ev){ev&&ev.stopPropagation();SLIP=[];LS.set("msf_slip",SLIP);paintSlip();paintAdds()}
+const slipOd=legs=>legs.every(L=>L.od)?legs.reduce((a,L)=>a*L.od,1):null, slipPr=legs=>legs.reduce((a,L)=>a*(L.fin||0),1);
+function paintSlip(){
+  let e=document.getElementById("slip"); if(!e){e=document.createElement("div");e.id="slip";document.body.appendChild(e)}
+  const n=SLIP.length, od=slipOd(SLIP);
+  let h=`<div class="sbar" onclick="slipOpen=!slipOpen;paintSlip()"><span>선택 경기 <b>${n}</b>개${n?` · 합계 배당 <b>${od?od.toFixed(2):"–"}</b>`:""}</span><span class="sarr">${slipOpen?"▼":"▲"}</span></div>`;
+  if(slipOpen){
+    if(!n) h+=`<div class="spanel"><div class="small" style="padding:6px 2px">경기 카드의 <b>＋ 담기</b>를 눌러 픽을 담아 보세요. 시작 전 경기만 담을 수 있어요.</div></div>`;
+    else{
+      const days=new Set(SLIP.map(L=>bday(L.kick)));
+      h+=`<div class="spanel">${SLIP.slice().sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick)).map(L=>{const d=kst(L.kick);return `<div class="sleg"><div><div class="small">${d.getUTCMonth()+1}/${d.getUTCDate()} ${hm(L.kick)} · ${esc(L.compKo)} · ${esc(sn(L.h))} - ${esc(sn(L.a))}</div><div><b>${esc(L.mkt)} ${esc(sLab(L.label))}</b> <small style="color:var(--mute)">${pct(L.fin)}</small>${L.w==="n"?` <span class="stag">지금 판단</span>`:""}${L.rec?` <span class="stag r">추천</span>`:""}</div></div><b class="sod">${L.od?L.od.toFixed(2):"–"}</b><button class="sx" onclick="rmLeg('${L.eid}',event)" aria-label="빼기">✕</button></div>`}).join("")}
+        <div class="ssum"><span>합계 배당 <b>${od?od.toFixed(2):"–"}</b></span><span>모두 맞을 확률 약 <b>${Math.round(slipPr(SLIP)*100)}%</b></span></div>
+        ${days.size>1?`<div class="small swarn">다른 회차 경기가 섞여 있어요.</div>`:""}${SLIP.some(L=>!L.od)?`<div class="small swarn">배당이 없는 픽이 있어서 합계 배당을 못 냈어요.</div>`:""}
+        <div class="sbtns"><button class="sb2" onclick="clearSlip(event)">비우기</button><button class="sb1" onclick="makeBet(event)">조합 만들기</button></div></div>`;
+    }
+  }
+  e.innerHTML=h; e.className=slipOpen?"open":"";
+  document.body.classList.toggle("hasslip",true);
+}
+function makeBet(ev){
+  ev&&ev.stopPropagation(); if(!SLIP.length) return;
+  const legs=SLIP.slice().sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
+  const t=kst(new Date().toISOString());
+  BETS.unshift({id:Date.now(),at:`${t.getUTCMonth()+1}/${t.getUTCDate()} ${String(t.getUTCHours()).padStart(2,"0")}:${String(t.getUTCMinutes()).padStart(2,"0")}`,legs,od:slipOd(legs),pr:slipPr(legs)});
+  LS.set("msf_bets",BETS); SLIP=[]; LS.set("msf_slip",SLIP); slipOpen=false; paintSlip(); paintAdds();
+  toast("나의 배팅에 저장했어요"); if(route().v==="my") renderMy();
+}
+function delBet(id){if(!confirm("이 조합을 지울까요?"))return;BETS=BETS.filter(b=>b.id!==id);LS.set("msf_bets",BETS);renderMy()}
+let MYG=[];
+async function renderMy(){
+  const now=Date.now(); MYG=[];
+  const need=[...new Set(BETS.flatMap(b=>b.legs.map(L=>kday(L.kick))))];
+  await Promise.all(need.map(async d=>{try{await loadDay(d)}catch(e){}}));
+  const gOf=L=>{const D=DAY[kday(L.kick)];return D&&(D.games||[]).find(g=>String(g.eid)===L.eid)};
+  let changed=false;
+  const lres=L=>{if(L.res!=null)return L.res;const g=gOf(L);const r=g?liveRes(g,L):null;if(r!=null&&g&&(g.state==="post"||(LIVE[g.eid]&&LIVE[g.eid].state==="post"))){L.res=r;changed=true}return r};
+  let h=`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">나의 배팅</div><div class="small" style="line-height:1.55">경기 탭이나 추천 탭의 카드에서 <b>＋ 담기</b>로 픽을 담고, 아래 바에서 <b>조합 만들기</b>를 누르면 여기에 저장돼요. 이 기기에만 저장돼요.</div></div>`;
+  if(!BETS.length) h+=`<div class="card empty">아직 만든 조합이 없어요.</div>`;
+  const stat=b=>{const rs=b.legs.map(lres);if(rs.some(r=>r!=null&&r<0))return["m","미적중"];if(rs.every(r=>r!=null))return["h","적중"];if(b.legs.some(L=>Date.parse(L.kick)<=now))return["p","진행 중"];return["w","대기"]};
+  const live=[],done=[];BETS.forEach(b=>{const s=stat(b);(s[0]==="h"||s[0]==="m"?done:live).push([b,s])});
+  const card=([b,s])=>`<div class="card cbox"><div class="cbh"><b>${b.legs.length}경기 조합 <span class="res ${s[0]==="w"?"p":s[0]}">${s[1]}</span></b><span>합계 배당 <b>${b.od?b.od.toFixed(2):"–"}</b> · 모두 맞을 확률 약 <b>${Math.round((b.pr||0)*100)}%</b></span></div>
+    ${b.legs.map(L=>{const g=gOf(L);if(g){MYG.push(g);GINFO[String(g.eid)]=ginfo(g)}const d=kst(L.kick),r=lres(L),lv=LIVE[L.eid];const sc=lv&&lv.state!=="pre"&&lv.score?`${lv.score.h} : ${lv.score.a}`:(g&&g.score&&g.score.h!=null?`${g.score.h} : ${g.score.a}`:"");
+      return `<div class="cbl" onclick="location.hash='#/g/${L.eid}'"><span class="ct">${d.getUTCMonth()+1}/${d.getUTCDate()} ${hm(L.kick)}</span><span class="cm">${esc(sn(L.h))} ${sc?`<b>${sc}</b>`:"-"} ${esc(sn(L.a))}</span><span class="cl">${esc(L.compKo)}</span><span class="cp">${esc(L.mkt)} ${esc(sLab(L.label))} <small style="color:var(--mute)">${pct(L.fin)}</small> ${r!=null?resTag(r):(lv&&lv.state==="in"?`<span class="res p">진행 중</span>`:"")}</span><span class="co">${L.od?(+L.od).toFixed(2):"–"}</span></div>`}).join("")}
+    <div class="small" style="display:flex;justify-content:space-between;margin-top:4px;color:var(--mute)"><span>${esc(b.at)} 만듦</span><button class="sx" style="font-size:12px" onclick="delBet(${b.id})">지우기</button></div></div>`;
+  if(live.length) h+=`<div class="rsec"><b>진행 중·대기</b><span>${live.length}개</span></div>`+live.map(card).join("");
+  if(done.length) h+=`<div class="rsec"><b>끝난 조합</b><span>${done.length}개</span></div><div class="small rsub">적중 <b>${done.filter(x=>x[1][0]==="h").length}</b> · 미적중 <b>${done.filter(x=>x[1][0]==="m").length}</b></div>`+done.map(card).join("");
+  if(changed) LS.set("msf_bets",BETS);
+  app.innerHTML=h;
+}
 // ── 추천: 첫 픽 중 상성·흐름이 둘 다 그 픽을 받쳐주는 경기만 모아 보기
 async function renderRec(){
   if(!BT){try{BT=(await J("data/record.json")).backtest||{}}catch(e){BT={}}}
@@ -734,21 +821,23 @@ async function renderReport(){
     h+=`<h2 style="margin-top:18px">시즌 검증 (백테스트)</h2><div class="small">${esc(B.from)} ~ ${esc(B.to)} 끝난 경기를, 그 경기 직전까지의 데이터만으로 다시 분석해 마감 배당으로 채점. 수익률은 배당 그대로 1씩 걸었을 때.</div>`+bt("전체",{"전체":B.all})+bt("시장별",B.mkt)+bt("최종 확률 구간",B.fin)+(B.aligned?bt("같은 방향 갈래 수",B.aligned):"")+bt("대회별",B.comp)+`<div class="small">승무패 로그손실(낮을수록 정확): 모델 ${B.logloss.model} · 배당 ${B.logloss.market}</div>`}
   app.innerHTML=h+`<div class="note" style="margin-top:6px">갱신 ${esc(R.updated)}</div></div>`;
 }
-function route(){const h=location.hash||"#/";let m;if(h.startsWith("#/rec"))return{v:"rec"};if(h.startsWith("#/picks"))return{v:"picks"};if(m=h.match(/^#\/g\/(\d+)/))return{v:"game",id:m[1]};if(h.startsWith("#/report"))return{v:"report"};if(m=h.match(/^#\/d\/(\d{4}-\d\d-\d\d)/))return{v:"list",d:m[1]};return{v:"list"}}
+function route(){const h=location.hash||"#/";let m;if(h.startsWith("#/rec"))return{v:"rec"};if(h.startsWith("#/my"))return{v:"my"};if(h.startsWith("#/picks"))return{v:"picks"};if(m=h.match(/^#\/g\/(\d+)/))return{v:"game",id:m[1]};if(h.startsWith("#/report"))return{v:"report"};if(m=h.match(/^#\/d\/(\d{4}-\d\d-\d\d)/))return{v:"list",d:m[1]};return{v:"list"}}
 async function render(){
   const r=route();
-  document.getElementById("nv-g").className=(r.v==="list"||r.v==="game")?"on":"";document.getElementById("nv-p").className=r.v==="picks"?"on":"";document.getElementById("nv-c").className=r.v==="rec"?"on":"";document.getElementById("nv-r").className=r.v==="report"?"on":"";
+  document.getElementById("nv-g").className=(r.v==="list"||r.v==="game")?"on":"";document.getElementById("nv-p").className=r.v==="picks"?"on":"";document.getElementById("nv-c").className=r.v==="rec"?"on":"";document.getElementById("nv-r").className=r.v==="report"?"on":"";document.getElementById("nv-m").className=r.v==="my"?"on":"";
   try{
     if(!IDX) IDX=await J("data/index.json");
     if(r.v==="list"){cur=r.d||cur||IDX.today; if(!IDX.dates.includes(cur)) cur=IDX.today; await renderList()}
     else if(r.v==="game") await renderGame(r.id);
     else if(r.v==="picks") await renderPicks();
     else if(r.v==="rec") await renderRec();
+    else if(r.v==="my") await renderMy();
     else await renderReport();
     window.scrollTo(0,0);
   }catch(e){app.innerHTML=`<div class="card empty">데이터를 불러오지 못했어요. (${esc(e.message)})</div>`}
 }
 window.addEventListener("hashchange",()=>{tab=tab;render()});
+paintSlip(); new MutationObserver(()=>paintAdds()).observe(document.getElementById("app"),{childList:true});
 // 넓은 표는 상자 안에서만 옆으로 밀리게 (화면 전체가 흔들리지 않게)
 new MutationObserver(()=>{document.querySelectorAll("#app table").forEach(t=>{if(!t.parentElement.classList.contains("tw")){const w=document.createElement("div");w.className="tw";t.parentNode.insertBefore(w,t);w.appendChild(t)}})}).observe(document.getElementById("app"),{childList:true,subtree:true});
 render();
