@@ -304,7 +304,7 @@ function nowRow(p,g){
   else{const r=RISK[p.risk]; if(r&&p.risk!=="확정") h+=`<span class="rk ${r[0]}">${r[1]}</span>`;}
   if(p.first&&pkey(p.first)!==pkey(p)){
     const why=[lineChanged(p.first,p)?"라인 변경":"",p.lineup?"라인업 반영":""].filter(Boolean).join(" · ");
-    h+=`<span>지금 다시 보면</span><span class="pk2">${esc(p.mkt)} ${esc(sLab(p.label))} <b>${pct(p.fin!=null?p.fin:p.p)}</b></span>${why?`<span class="why">${why}</span>`:""}${resTag(p.res!=null?p.res:liveRes(g,p))}`;
+    h+=`<span>지금 다시 보면</span>${isPass(p)?PASSB:""}<span class="pk2">${esc(p.mkt)} ${esc(sLab(p.label))} <b>${pct(p.fin!=null?p.fin:p.p)}</b></span>${why?`<span class="why">${why}</span>`:""}${resTag(p.res!=null?p.res:liveRes(g,p))}`;
   }
   else if(p.first&&p.lineup){
     // 같은 픽이어도 라인업 반영 뒤 확률·그림이 달라졌으면 보여줌 (픽은 그대로 고정)
@@ -507,10 +507,10 @@ async function renderGame(eid){
   if(!same){
     const lc=an.line_chg||{}; const lcs=[lc.ah?`핸디 라인 ${esc(G.h.ko)} ${sgn(lc.ah[0])} → ${sgn(lc.ah[1])}`:"",lc.ou?`언오버 기준 ${lc.ou[0]} → ${lc.ou[1]}`:""].filter(Boolean);
     h+=`<div class="nowbox"><div class="small"><b style="color:var(--sky)">지금 다시 보면</b> · ${esc(stt.at||"")} ${stt.lineup?"· 확정 라인업 반영":"· 예상 라인업 기준"}</div>
-     <div class="lab2">${esc(p.mkt)} · ${esc(p.label)} <span class="n" style="color:var(--blue)">${pct(p.fin)}</span></div>
+     <div class="lab2">${isPass(PS)?PASSB:""}${esc(p.mkt)} · ${esc(p.label)} <span class="n" style="color:var(--blue)">${pct(p.fin)}</span></div>
      ${lcs.length?`<div class="small">달라진 이유: ${lcs.join(" · ")}${stt.lineup?" · 라인업 발표":""}</div>`:(stt.lineup?`<div class="small">달라진 이유: 라인업 발표</div>`:"")}
      <div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"rk fix":"rk"}" style="${an.story.groups.includes(g)?"":"color:var(--mute);border:1px solid var(--line)"}">${g}</span>`).join("")}<span class="alb ${alCls(an.story.aligned).split(" ")[1]}">그림 ${an.story.aligned}/5</span></div>
-     ${isPass(PS)?`<div class="note"><span class="passb">패스</span>라인업 발표 뒤 픽 종류가 바뀐 경기예요(승무패·핸디 ↔ 언오버). 시즌 검증에서 이런 경기는 첫 픽 51.4%, 바뀐 픽 51.9%로 둘 다 반반이었어요.</div>`:""}<div class="note">첫 픽은 그대로 고정이고, 이건 참고용 지금 판단이에요. 둘 다 따로 채점해요.</div></div>`;
+     ${isPass(PS)?`<div class="note"><span class="passb">패스</span>라인업 발표 뒤 픽 종류가 바뀌었어요(승무패·핸디 ↔ 언오버). 첫 픽도, 바뀐 픽도 둘 다 패스예요. 시즌 검증에서 첫 픽 51.4%, 바뀐 픽 51.9%로 반반이었고, 확률·그림이 높아도 나아지지 않았어요.</div>`:""}<div class="note">첫 픽은 그대로 고정이고, 이건 참고용 지금 판단이에요. 둘 다 따로 채점해요.</div></div>`;
   }
   if(RK.lv){
     const r=RISK[RK.lv]||["",RK.lv]; const al=RK.alt;
