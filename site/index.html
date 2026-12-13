@@ -82,6 +82,9 @@ main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 .sbtns{display:flex;gap:8px;margin-top:8px}.sbtns button{flex:1;border:0;border-radius:10px;padding:11px;font-size:14px;font-weight:800;cursor:pointer}
 .sb1{background:#1A44A8;color:#fff}.sb2{background:var(--soft);color:var(--sub)}
 body.hasslip > .wrap{padding-bottom:64px}
+.sync .scode{display:flex;align-items:center;gap:8px;font-size:13px}.sync .scode b{font-size:18px;letter-spacing:1px;color:var(--blue)}
+.sjoin{display:flex;gap:6px;margin-top:8px}.sjoin input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px;background:var(--card);color:var(--ink);text-transform:uppercase}
+.sm{border:0;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:800;cursor:pointer}
 nav.seg a{font-size:13px}
 .cbox{padding:8px 10px;margin:6px 0}.dayh{margin:18px 2px 0;padding:8px 10px;border-radius:10px;background:#F5C518;color:#111214;font-weight:800;font-size:14px}.dayh .cnt{font-weight:600;font-size:12px;margin-left:4px}.cbl.sub{background:#fff7e0;border-radius:6px;padding:6px 4px}[data-theme=dark] .cbl.sub{background:#3a2f0b}.subb{display:inline-block;font-size:10px;font-weight:800;color:#111214;background:#F5C518;border-radius:4px;padding:0 5px;margin-right:4px}.cbh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 6px;font-size:12px;margin-bottom:4px}.cbh span{color:var(--sub)}
 .cbl{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"ct cm cl" "cp cp co";gap:2px 8px;align-items:center;font-size:12.5px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}.cbl .ct{grid-area:ct}.cbl .cm{grid-area:cm}.cbl .cl{grid-area:cl}.cbl .cp{grid-area:cp;font-weight:600}.cbl .co{grid-area:co}
@@ -519,19 +522,38 @@ function makeBet(ev){
   const legs=SLIP.slice().sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
   const t=kst(new Date().toISOString());
   BETS.unshift({id:Date.now(),at:`${t.getUTCMonth()+1}/${t.getUTCDate()} ${String(t.getUTCHours()).padStart(2,"0")}:${String(t.getUTCMinutes()).padStart(2,"0")}`,legs,od:slipOd(legs),pr:slipPr(legs)});
-  LS.set("msf_bets",BETS); SLIP=[]; LS.set("msf_slip",SLIP); slipOpen=false; paintSlip(); paintAdds();
+  BETS[0].u=Date.now(); LS.set("msf_bets",BETS); SLIP=[]; LS.set("msf_slip",SLIP); slipOpen=false; paintSlip(); paintAdds(); syncPush();
   toast("나의 배팅에 저장했어요"); if(route().v==="my") renderMy();
 }
-function delBet(id){if(!confirm("이 조합을 지울까요?"))return;BETS=BETS.filter(b=>b.id!==id);LS.set("msf_bets",BETS);renderMy()}
+function delBet(id){if(!confirm("이 조합을 지울까요?"))return;BETS=BETS.filter(b=>b.id!==id);DELS.push(id);LS.set("msf_bets",BETS);LS.set("msf_del",DELS);syncPush().then(()=>renderMy());renderMy()}
+// ── 기기 연결(동기화): 같은 연결 코드를 쓰는 폰·PC가 나의 배팅을 공유 (알림 서버에 저장)
+let SYNC=LS.get("msf_sync",null), DELS=LS.get("msf_del",[]), lastPull=0;
+const newCode=()=>{const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",r=crypto.getRandomValues(new Uint8Array(8));let c="";r.forEach(x=>c+=A[x%A.length]);return c};
+const mergeBets=(a,b,del)=>{const m={};[...a,...b].forEach(x=>{const o=m[x.id];if(!o||(x.u||0)>(o.u||0))m[x.id]=x});const d=new Set(del);return Object.values(m).filter(x=>!d.has(x.id)).sort((x,y)=>y.id-x.id)};
+async function syncUrl(){if(!PUSH)try{PUSH=await J("push.json")}catch(e){PUSH={}}return PUSH&&PUSH.url}
+async function syncPush(){const U=await syncUrl();if(!U)return;if(!SYNC){SYNC=newCode();LS.set("msf_sync",SYNC)}
+  try{const j=await (await fetch(U+"/bets",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({c:SYNC,bets:BETS,del:DELS})})).json();
+    if(j.ok){BETS=mergeBets([],j.bets||[],j.del||[]);DELS=j.del||[];LS.set("msf_bets",BETS);LS.set("msf_del",DELS)}}catch(e){}}
+async function syncPull(force){if(!SYNC||(!force&&Date.now()-lastPull<30e3))return false;lastPull=Date.now();const U=await syncUrl();if(!U)return false;
+  try{const j=await (await fetch(U+"/bets?c="+SYNC+"&t="+Date.now())).json();if(!j.ok)return false;
+    const d=[...new Set([...DELS,...(j.del||[])])], m=mergeBets(BETS,j.bets||[],d);
+    const key=x=>x.map(b=>b.id+":"+(b.u||0)).join(",");
+    const needPush=key(m)!==key(mergeBets([],j.bets||[],d))||d.length!==(j.del||[]).length;
+    BETS=m;DELS=d;LS.set("msf_bets",BETS);LS.set("msf_del",DELS);if(needPush)await syncPush();return true}catch(e){return false}}
+async function joinCode(){const v=(document.getElementById("syncin").value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(!/^[A-Z2-9]{8}$/.test(v)){toast("코드 8자리를 확인해 주세요");return}
+  SYNC=v;LS.set("msf_sync",SYNC);await syncPull(true);await syncPush();toast("연결했어요");renderMy()}
+function copyCode(){try{navigator.clipboard.writeText(SYNC);toast("코드를 복사했어요")}catch(e){}}
 let MYG=[];
 async function renderMy(){
+  if(!SYNC&&BETS.length) await syncPush(); else await syncPull(false);
   const now=Date.now(); MYG=[];
   const need=[...new Set(BETS.flatMap(b=>b.legs.map(L=>kday(L.kick))))];
   await Promise.all(need.map(async d=>{try{await loadDay(d)}catch(e){}}));
   const gOf=L=>{const D=DAY[kday(L.kick)];return D&&(D.games||[]).find(g=>String(g.eid)===L.eid)};
   let changed=false;
-  const lres=L=>{if(L.res!=null)return L.res;const g=gOf(L);const r=g?liveRes(g,L):null;if(r!=null&&g&&(g.state==="post"||(LIVE[g.eid]&&LIVE[g.eid].state==="post"))){L.res=r;changed=true}return r};
-  let h=`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">나의 배팅</div><div class="small" style="line-height:1.55">경기 탭이나 추천 탭의 카드에서 <b>＋ 담기</b>로 픽을 담고, 아래 바에서 <b>조합 만들기</b>를 누르면 여기에 저장돼요. 이 기기에만 저장돼요.</div></div>`;
+  const lres=L=>{if(L.res!=null)return L.res;const g=gOf(L);const r=g?liveRes(g,L):null;if(r!=null&&g&&(g.state==="post"||(LIVE[g.eid]&&LIVE[g.eid].state==="post"))){L.res=r;changed=true;BETS.forEach(b=>{if(b.legs.includes(L))b.u=Date.now()})}return r};
+  let h=`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">나의 배팅</div><div class="small" style="line-height:1.55">경기 탭이나 추천 탭의 카드에서 <b>＋ 담기</b>로 픽을 담고, 아래 바에서 <b>조합 만들기</b>를 누르면 여기에 저장돼요. 아래 코드로 폰·PC를 연결하면 같이 보여요.</div></div><!--sync-->`;
   if(!BETS.length) h+=`<div class="card empty">아직 만든 조합이 없어요.</div>`;
   const stat=b=>{const rs=b.legs.map(lres);if(rs.some(r=>r!=null&&r<0))return["m","미적중"];if(rs.every(r=>r!=null))return["h","적중"];if(b.legs.some(L=>Date.parse(L.kick)<=now))return["p","진행 중"];return["w","대기"]};
   const live=[],done=[];BETS.forEach(b=>{const s=stat(b);(s[0]==="h"||s[0]==="m"?done:live).push([b,s])});
@@ -541,7 +563,9 @@ async function renderMy(){
     <div class="small" style="display:flex;justify-content:space-between;margin-top:4px;color:var(--mute)"><span>${esc(b.at)} 만듦</span><button class="sx" style="font-size:12px" onclick="delBet(${b.id})">지우기</button></div></div>`;
   if(live.length) h+=`<div class="rsec"><b>진행 중·대기</b><span>${live.length}개</span></div>`+live.map(card).join("");
   if(done.length) h+=`<div class="rsec"><b>끝난 조합</b><span>${done.length}개</span></div><div class="small rsub">적중 <b>${done.filter(x=>x[1][0]==="h").length}</b> · 미적중 <b>${done.filter(x=>x[1][0]==="m").length}</b></div>`+done.map(card).join("");
-  if(changed) LS.set("msf_bets",BETS);
+  if(changed){LS.set("msf_bets",BETS);syncPush()}
+  const SBOX=`<div class="card pad sync"><b>기기 연결</b><div class="small" style="margin:4px 0 8px;line-height:1.5">폰과 PC에서 같은 코드를 쓰면 나의 배팅이 같이 보여요.</div>${SYNC?`<div class="scode"><span>이 기기 코드</span><b>${SYNC.slice(0,4)}-${SYNC.slice(4)}</b><button class="sb2 sm" onclick="copyCode()">복사</button></div>`:`<div class="small">조합을 하나 만들면 코드가 생겨요. 다른 기기 코드가 있으면 아래에 넣어 주세요.</div>`}<div class="sjoin"><input id="syncin" placeholder="다른 기기 코드 8자리" maxlength="9" autocapitalize="characters"><button class="sb1 sm" onclick="joinCode()">연결</button></div></div>`;
+  h=h.replace("<!--sync-->",SBOX);
   app.innerHTML=h;
 }
 // ── 추천: 첫 픽 중 상성·흐름이 둘 다 그 픽을 받쳐주는 경기만 모아 보기

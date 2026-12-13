@@ -91,6 +91,35 @@ export default {
       return new Response(JSON.stringify(out.filter(Boolean)), { headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
     }
     // 점검용: 알림 켠 경기와 마지막으로 본 상태 (구독 정보는 빼고)
+    // 나의 배팅 동기화: 같은 연결 코드를 쓰는 기기(폰·PC)끼리 조합 목록을 공유
+    if (u.pathname === "/bets") {
+      const code = (req.method === "POST" ? null : u.searchParams.get("c")) ;
+      if (req.method === "GET") {
+        if (!/^[A-Z2-9]{8}$/.test(code || "")) return json({ ok: false, err: "코드 오류" }, 400);
+        const v = (await env.KV.get("bets:" + code, "json")) || { bets: [], del: [] };
+        return json({ ok: true, ...v });
+      }
+      if (req.method === "POST") {
+        const body = await req.text();
+        if (body.length > 300000) return json({ ok: false, err: "너무 큼" }, 413);
+        let b; try { b = JSON.parse(body); } catch (e) { return json({ ok: false, err: "형식 오류" }, 400); }
+        if (!/^[A-Z2-9]{8}$/.test(b.c || "")) return json({ ok: false, err: "코드 오류" }, 400);
+        const key = "bets:" + b.c;
+        const cur = (await env.KV.get(key, "json")) || { bets: [], del: [] };
+        const del = [...new Set([...(cur.del || []), ...((Array.isArray(b.del) ? b.del : []).filter(x => typeof x === "number"))])].slice(-500);
+        const m = {};
+        for (const x of [...(cur.bets || []), ...(Array.isArray(b.bets) ? b.bets : [])]) {
+          if (!x || typeof x.id !== "number" || !Array.isArray(x.legs)) continue;
+          const o = m[x.id]; if (!o || (x.u || 0) > (o.u || 0)) m[x.id] = x;
+        }
+        const ds = new Set(del);
+        const bets = Object.values(m).filter(x => !ds.has(x.id)).sort((a, z) => z.id - a.id).slice(0, 300);
+        const out = { bets, del, at: Date.now() };
+        await env.KV.put(key, JSON.stringify(out));
+        return json({ ok: true, ...out });
+      }
+    }
+
     if (u.pathname === "/status") {
       const subs = await getSubs(env); const st = (await env.KV.get("st", "json")) || {};
       const games = {};
