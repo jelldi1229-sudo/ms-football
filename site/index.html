@@ -269,15 +269,19 @@ async function toggleGoal(eid,ev){
   if(on)FOL[eid]=Date.parse(info.kick)||1; else delete FOL[eid]; saveFol();
   paintBells(eid); if(route().v==="list") renderList();
   const say=t=>{const m=document.getElementById("gbmsg");if(m)m.textContent=t;toast(t)};
-  if(!canPush) return say(on?"My게임에 추가했어요. 골 알림은 홈 화면 MS 축구 앱에서만 돼요.":"My게임에서 뺐어요.");
+  const viaCode=async()=>{ // 이 기기는 알림을 못 받아도, 연결 코드로 묶인 폰 앱으로 알림
+    try{const U=await syncUrl();const r=await fetch(U+"/follow",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({c:SYNC,eid,on,...info})});const j=await r.json();
+      if(!j.ok)throw new Error(j.err);return say(on?(j.phones?`My게임 추가 · 연결된 폰 앱 ${j.phones}대로 골 알림이 가요`:"My게임에 추가했어요. 폰 앱에서 같은 연결 코드를 넣으면 알림이 가요"):"My게임에서 뺐어요. 연결된 폰 알림도 껐어요.")}
+    catch(e){return say("My게임 저장 실패: "+e.message)}};
+  if(!canPush) return SYNC?viaCode():say(on?"My게임에 추가했어요. 골 알림은 홈 화면 MS 축구 앱에서만 돼요.":"My게임에서 뺐어요.");
   try{
-    if(permP){const perm=await permP; if(perm!=="granted") return say("My게임에 추가했어요. 알림은 아이폰 설정 > 알림 > MS 축구에서 허용해 주세요.");}
+    if(permP){const perm=await permP; if(perm!=="granted") return SYNC?viaCode():say("My게임에 추가했어요. 알림은 아이폰 설정 > 알림 > MS 축구에서 허용해 주세요.");}
     await pushPrep();
     if(!PUSH||!PUSH.url||!PKEY) return say(on?"My게임에 추가했어요. (알림 서버 준비 중)":"My게임에서 뺐어요.");
     const reg=await navigator.serviceWorker.ready;
     let sub=await reg.pushManager.getSubscription();
-    if(!sub){ if(!on) return say("My게임에서 뺐어요."); sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(PKEY)}); }
-    const r=await fetch(PUSH.url+"/follow",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:sub.toJSON(),eid,on,...info})});
+    if(!sub){ if(!on) return SYNC?viaCode():say("My게임에서 뺐어요."); sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(PKEY)}); }
+    const r=await fetch(PUSH.url+"/follow",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:sub.toJSON(),eid,on,...info,...(SYNC?{c:SYNC}:{})})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok) throw new Error(j.err||r.status);
     say(on?`My게임 추가 · ${sn(info.h)} vs ${sn(info.a)} 골 알림 켜짐`:"My게임에서 빼고 알림도 껐어요.");
@@ -531,7 +535,7 @@ let SYNC=LS.get("msf_sync",null), DELS=LS.get("msf_del",[]), lastPull=0;
 const newCode=()=>{const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",r=crypto.getRandomValues(new Uint8Array(8));let c="";r.forEach(x=>c+=A[x%A.length]);return c};
 const mergeBets=(a,b,del)=>{const m={};[...a,...b].forEach(x=>{const o=m[x.id];if(!o||(x.u||0)>(o.u||0))m[x.id]=x});const d=new Set(del);return Object.values(m).filter(x=>!d.has(x.id)).sort((x,y)=>y.id-x.id)};
 async function syncUrl(){if(!PUSH)try{PUSH=await J("push.json")}catch(e){PUSH={}}return PUSH&&PUSH.url}
-async function syncPush(){const U=await syncUrl();if(!U)return;if(!SYNC){SYNC=newCode();LS.set("msf_sync",SYNC)}
+async function syncPush(){const U=await syncUrl();if(!U)return;if(!SYNC){SYNC=newCode();LS.set("msf_sync",SYNC);linkPhone()}
   try{const j=await (await fetch(U+"/bets",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({c:SYNC,bets:BETS,del:DELS})})).json();
     if(j.ok){BETS=mergeBets([],j.bets||[],j.del||[]);DELS=j.del||[];LS.set("msf_bets",BETS);LS.set("msf_del",DELS)}}catch(e){}}
 async function syncPull(force){if(!SYNC||(!force&&Date.now()-lastPull<30e3))return false;lastPull=Date.now();const U=await syncUrl();if(!U)return false;
@@ -540,9 +544,17 @@ async function syncPull(force){if(!SYNC||(!force&&Date.now()-lastPull<30e3))retu
     const key=x=>x.map(b=>b.id+":"+(b.u||0)).join(",");
     const needPush=key(m)!==key(mergeBets([],j.bets||[],d))||d.length!==(j.del||[]).length;
     BETS=m;DELS=d;LS.set("msf_bets",BETS);LS.set("msf_del",DELS);if(needPush)await syncPush();return true}catch(e){return false}}
+async function linkPhone(){try{if(!SYNC||!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)||Notification.permission!=="granted")return;
+  const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(!sub)return;const U=await syncUrl();
+  await fetch(U+"/link",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:sub.toJSON(),c:SYNC})})}catch(e){}}
+let lastFol=0;
+async function pullFol(force){if(!SYNC||(!force&&Date.now()-lastFol<30e3))return;lastFol=Date.now();
+  try{const U=await syncUrl();const j=await (await fetch(U+"/fol?c="+SYNC+"&t="+Date.now())).json();if(!j.ok)return;
+    for(const k in FOL)if(!(k in j.games))delete FOL[k];for(const [k,v] of Object.entries(j.games))FOL[k]=Date.parse(v)||1;saveFol();paintAllBells()}catch(e){}}
+async function makeCode(){await syncPush();await pullFol(true);renderMy()}
 async function joinCode(){const v=(document.getElementById("syncin").value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
   if(!/^[A-Z2-9]{8}$/.test(v)){toast("코드 8자리를 확인해 주세요");return}
-  SYNC=v;LS.set("msf_sync",SYNC);await syncPull(true);await syncPush();toast("연결했어요");renderMy()}
+  SYNC=v;LS.set("msf_sync",SYNC);await syncPull(true);await syncPush();await linkPhone();await pullFol(true);toast("연결했어요");renderMy()}
 function copyCode(){try{navigator.clipboard.writeText(SYNC);toast("코드를 복사했어요")}catch(e){}}
 let MYG=[];
 async function renderMy(){
@@ -564,7 +576,7 @@ async function renderMy(){
   if(live.length) h+=`<div class="rsec"><b>진행 중·대기</b><span>${live.length}개</span></div>`+live.map(card).join("");
   if(done.length) h+=`<div class="rsec"><b>끝난 조합</b><span>${done.length}개</span></div><div class="small rsub">적중 <b>${done.filter(x=>x[1][0]==="h").length}</b> · 미적중 <b>${done.filter(x=>x[1][0]==="m").length}</b></div>`+done.map(card).join("");
   if(changed){LS.set("msf_bets",BETS);syncPush()}
-  const SBOX=`<div class="card pad sync"><b>기기 연결</b><div class="small" style="margin:4px 0 8px;line-height:1.5">폰과 PC에서 같은 코드를 쓰면 나의 배팅이 같이 보여요.</div>${SYNC?`<div class="scode"><span>이 기기 코드</span><b>${SYNC.slice(0,4)}-${SYNC.slice(4)}</b><button class="sb2 sm" onclick="copyCode()">복사</button></div>`:`<div class="small">조합을 하나 만들면 코드가 생겨요. 다른 기기 코드가 있으면 아래에 넣어 주세요.</div>`}<div class="sjoin"><input id="syncin" placeholder="다른 기기 코드 8자리" maxlength="9" autocapitalize="characters"><button class="sb1 sm" onclick="joinCode()">연결</button></div></div>`;
+  const SBOX=`<div class="card pad sync"><b>기기 연결</b><div class="small" style="margin:4px 0 8px;line-height:1.5">폰과 PC에서 같은 코드를 쓰면 나의 배팅과 즐겨찾기(종)가 같이 보여요. PC에서 종을 눌러도 연결된 폰 앱으로 골 알림이 가요.</div>${SYNC?`<div class="scode"><span>이 기기 코드</span><b>${SYNC.slice(0,4)}-${SYNC.slice(4)}</b><button class="sb2 sm" onclick="copyCode()">복사</button></div>`:`<div class="small" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">아직 코드가 없어요. 처음 쓰는 기기면 만들고, 다른 기기 코드가 있으면 아래에 넣어 주세요. <button class="sb2 sm" onclick="makeCode()">이 기기 코드 만들기</button></div>`}<div class="sjoin"><input id="syncin" placeholder="다른 기기 코드 8자리" maxlength="9" autocapitalize="characters"><button class="sb1 sm" onclick="joinCode()">연결</button></div></div>`;
   h=h.replace("<!--sync-->",SBOX);
   app.innerHTML=h;
 }
@@ -862,6 +874,8 @@ async function render(){
 }
 window.addEventListener("hashchange",()=>{tab=tab;render()});
 paintSlip(); new MutationObserver(()=>paintAdds()).observe(document.getElementById("app"),{childList:true});
+if(SYNC){linkPhone();pullFol(true)}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pullFol(false)});
 // 넓은 표는 상자 안에서만 옆으로 밀리게 (화면 전체가 흔들리지 않게)
 new MutationObserver(()=>{document.querySelectorAll("#app table").forEach(t=>{if(!t.parentElement.classList.contains("tw")){const w=document.createElement("div");w.className="tw";t.parentNode.insertBefore(w,t);w.appendChild(t)}})}).observe(document.getElementById("app"),{childList:true,subtree:true});
 render();

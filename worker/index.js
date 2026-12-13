@@ -21,6 +21,13 @@ async function hashKey(s) {
   return [...new Uint8Array(b)].slice(0, 12).map(x => x.toString(16).padStart(2, "0")).join("");
 }
 const getSubs = async env => (await env.KV.get("subs", { type: "json" })) || {};
+// 연결 코드별 즐겨찾기 (지난 경기는 킥오프 하루 뒤 정리)
+async function getFol(env, code) {
+  const f = (await env.KV.get("fol:" + code, "json")) || { games: {} };
+  const now = Date.now();
+  for (const [e, g] of Object.entries(f.games)) { const k = Date.parse(g.kick); if (k && now > k + 86400e3) delete f.games[e]; }
+  return f;
+}
 
 export default {
   async fetch(req, env) {
@@ -30,20 +37,53 @@ export default {
 
     if (u.pathname === "/follow" && req.method === "POST") {
       let b; try { b = await req.json(); } catch (e) { return json({ ok: false, err: "형식 오류" }, 400); }
-      const sub = b.sub, eid = String(b.eid || "");
-      if (!sub || !sub.endpoint || !sub.keys || !/^\d+$/.test(eid) || !/^[a-z0-9.]+$/.test(b.comp || "")) return json({ ok: false, err: "형식 오류" }, 400);
-      if (!PUSH_HOSTS.test(new URL(sub.endpoint).hostname)) return json({ ok: false, err: "알림 주소 오류" }, 400);
+      const sub = b.sub, eid = String(b.eid || ""), code = /^[A-Z2-9]{8}$/.test(b.c || "") ? b.c : null;
+      if ((!sub && !code) || !/^\d+$/.test(eid) || !/^[a-z0-9.]+$/.test(b.comp || "")) return json({ ok: false, err: "형식 오류" }, 400);
+      if (sub && (!sub.endpoint || !sub.keys || !PUSH_HOSTS.test(new URL(sub.endpoint).hostname))) return json({ ok: false, err: "알림 주소 오류" }, 400);
+      const cut = t => String(t || "").slice(0, 40);
+      const g = { comp: b.comp, h: cut(b.h), a: cut(b.a), kick: cut(b.kick), pick: cut(b.pick) };
       const subs = await getSubs(env);
-      const k = await hashKey(sub.endpoint);
-      const s = subs[k] || { sub, games: {} };
-      s.sub = sub;
-      if (b.on) {
-        const cut = t => String(t || "").slice(0, 40);
-        s.games[eid] = { comp: b.comp, h: cut(b.h), a: cut(b.a), kick: cut(b.kick), pick: cut(b.pick) };
-      } else delete s.games[eid];
-      subs[k] = s;
+      let mine = null;
+      if (sub) {
+        const k = await hashKey(sub.endpoint);
+        const s = subs[k] || { sub, games: {} };
+        s.sub = sub; if (code) s.code = code;
+        if (b.on) s.games[eid] = g; else delete s.games[eid];
+        subs[k] = s; mine = s;
+      }
+      // 연결 코드: 같은 코드로 연결된 모든 폰에 같이 적용 (PC에서 눌러도 폰 앱으로 알림)
+      let fol = null;
+      if (code) {
+        fol = await getFol(env, code);
+        if (b.on) fol.games[eid] = g; else delete fol.games[eid];
+        await env.KV.put("fol:" + code, JSON.stringify(fol));
+        for (const s of Object.values(subs)) if (s.code === code) { if (b.on) s.games[eid] = g; else delete s.games[eid]; }
+      }
       await env.KV.put("subs", JSON.stringify(subs));
-      return json({ ok: true, games: Object.keys(s.games) });
+      const phones = code ? Object.values(subs).filter(s => s.code === code).length : (mine ? 1 : 0);
+      return json({ ok: true, games: Object.keys((fol || mine).games), phones });
+    }
+
+    // 폰 앱의 알림 주소를 연결 코드에 묶음 (그 코드의 즐겨찾기를 이 폰도 받음)
+    if (u.pathname === "/link" && req.method === "POST") {
+      let b; try { b = await req.json(); } catch (e) { return json({ ok: false, err: "형식 오류" }, 400); }
+      const sub = b.sub, code = b.c;
+      if (!/^[A-Z2-9]{8}$/.test(code || "") || !sub || !sub.endpoint || !sub.keys || !PUSH_HOSTS.test(new URL(sub.endpoint).hostname)) return json({ ok: false, err: "형식 오류" }, 400);
+      const subs = await getSubs(env); const k = await hashKey(sub.endpoint);
+      const s = subs[k] || { sub, games: {} }; s.sub = sub; s.code = code;
+      const fol = await getFol(env, code);
+      Object.assign(fol.games, s.games); s.games = { ...fol.games };   // 서로 합침
+      subs[k] = s;
+      await env.KV.put("fol:" + code, JSON.stringify(fol)); await env.KV.put("subs", JSON.stringify(subs));
+      return json({ ok: true, games: Object.keys(fol.games) });
+    }
+
+    // 연결 코드의 즐겨찾기 목록
+    if (u.pathname === "/fol") {
+      const code = u.searchParams.get("c") || "";
+      if (!/^[A-Z2-9]{8}$/.test(code)) return json({ ok: false, err: "코드 오류" }, 400);
+      const fol = await getFol(env, code); const subs = await getSubs(env);
+      return json({ ok: true, games: Object.fromEntries(Object.entries(fol.games).map(([e, g]) => [e, g.kick])), phones: Object.values(subs).filter(s => s.code === code).length });
     }
 
     if (u.pathname === "/mine" && req.method === "POST") {
