@@ -114,7 +114,7 @@ def fetch_eh(ms):
             print("   3way 핸디: 배당 번호를 못 찾음", errs); save(EH, st); return
         # 1) 날짜별 경기 목록 (12시간마다, 하루 1번 요청) → ESPN 경기와 맞추기
         fx = st.get("fx") or {}
-        if not st.get("tf") or now - st["tf"] > FIX_EVERY:
+        if not fx or not st.get("tf") or now - st["tf"] > FIX_EVERY:
             fx = {}
             ids = set(LEAGUES.values())
             for d in sorted({(parse_utc(m["date"])).strftime("%Y-%m-%d") for m in up}):
