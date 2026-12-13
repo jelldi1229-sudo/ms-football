@@ -122,6 +122,9 @@ main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 .stp{font-size:11px;font-weight:700;color:var(--sky);border:1px dashed var(--sky);border-radius:999px;padding:0 7px}
 .res{font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px}
 .res.lk{background:#ede9fe;color:#5b21b6;margin-left:4px}[data-theme=dark] .res.lk{background:#4c1d95;color:#ddd6fe}
+.lkcard{margin-top:10px}.lkh{display:flex;align-items:center;gap:6px;font-size:15px;margin-bottom:4px}.lkh .res{font-size:12px}
+.lkq{margin-top:8px;font-weight:800;font-size:13px;color:#5b21b6}[data-theme=dark] .lkq{color:#c4b5fd}.lkul{margin:4px 0 6px 18px;padding:0;font-size:13px;line-height:1.6}
+.lkt{width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:13px}.lkt td,.lkt th{padding:5px 4px;text-align:center;border-top:1px solid var(--line)}.lkt th{font-weight:600;color:var(--sub);font-size:12px}.lkt td.tn{font-weight:800;border-top:none}.lkt tr:first-child th,.lkt tr:first-child td{border-top:none}.lkt td.bw{font-weight:800;color:var(--blue)}
 .lkwhy{margin-top:6px;font-size:12px;color:#5b21b6;background:#f5f3ff;border-radius:8px;padding:6px 8px}[data-theme=dark] .lkwhy{background:#2e1065;color:#ddd6fe}
 .res.h{background:#dcfce7;color:#166534}.res.m{background:#fee2e2;color:#991b1b}.res.p{background:var(--soft);color:var(--sub)}
 [data-theme=dark] .res.h{background:#14532d;color:#bbf7d0}[data-theme=dark] .res.m{background:#7f1d1d;color:#fecaca}
@@ -550,11 +553,23 @@ async function renderGame(eid){
   const F=an.first||p, hasF=!!an.first, same=!hasF||pkey(F)===pkey(p), RK=an.risk||{};
   h+=`<div class="pick"><div class="stt">${hasF||stt.locked?`<span class="lkb">고정</span><span>처음 나온 픽 · ${esc(F.at||stt.at||"")} — 이후 바뀌지 않음</span>${stt.lineup?`<span class="lub">${CHK}라인업 확정</span>`:""}${isPass(PS)?`<span class="passb" style="margin-left:6px">패스</span>`:""}`:`<span class="prb">예상</span><span>배당이 나오면 그때 픽으로 고정돼요</span>`}</div>
    <div class="lab">${esc(F.mkt)} · ${esc(F.label)}</div>
-   ${F.luck&&(F.luck.y||F.luck.st)&&F.res!=null&&F.res<0?`<div class="lkwhy">${F.luck.y?`<b>억까</b> — ${F.luck.why.map(esc).join(" / ")}`:"경기 내용으로도 미적중 쪽이었어요"}${F.luck.st?`<br>${esc(F.luck.st)}`:""}</div>`:""}
+   ${F.luck&&F.luck.y&&F.res!=null&&F.res<0?`<div class="lkwhy"><b>억까</b> — 아래 '결과 복기'에 이유가 있어요</div>`:""}
    <div class="meta"><span>최종 확률 <b>${pct(F.fin!=null?F.fin:F.p)}</b></span><span>모델 ${pct(F.p)}</span>${F.imp!=null?`<span>배당 ${pct(F.imp)}</span><span>모델−배당 ${sgn(Math.round(F.edge*1000)/10)}%p</span>`:`<span>배당 없음(모델만)</span>`}${F.gap!=null?`<span>모델 기대값의 라인 대비 ${sgn(F.gap)}골</span>`:""}</div>
    ${same?`<div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"gon":"goff"}">${g}</span>`).join("")}<span class="gcnt">그림 ${F.aligned!=null?F.aligned:an.story.aligned}/5</span>${hasF?chgTag(F.aligned,an.story.aligned,stt.at,true):""}</div>`:`<div class="grps"><span class="gcnt">그림 ${F.aligned}/5</span></div>`}
    ${same&&hasF?`<div style="font-size:11px;color:#DCE5FA">${stt.lineup?"라인업 반영 후에도":"지금 데이터로 다시 봐도"} 같은 픽 · 지금 최종 확률 ${pct(p.fin)}</div>`:""}
    <div style="font-size:11px;opacity:.8">최종 확률 = 모델 분석 50% + 배당 50%. 이번 시즌 검증에서 같은 방향 갈래 3개 이상인 픽 적중률 65%대, 2개 이하는 51%대.</div></div>`;
+  // ── 결과 복기: 미적중이면 운 탓(억까)이었는지, 경기 기록과 함께
+  if(F.luck&&F.res!=null&&F.res<0){
+    const L=F.luck, H=esc(G.h.ko), A=esc(G.a.ko);
+    const row=(lab,v,fx)=>v?`<tr><td class="${v[0]>v[1]?"bw":""}">${fx(v[0])}</td><th>${lab}</th><td class="${v[1]>v[0]?"bw":""}">${fx(v[1])}</td></tr>`:"";
+    const i0=x=>Math.round(x), f2=x=>(+x).toFixed(2);
+    h+=`<div class="card pad lkcard"><div class="lkh"><b>결과 복기</b>${L.y?`<span class="res lk">억까</span>`:`<span class="res m">미적중</span>`}</div>
+     <div class="small">최종 ${L.sc?`${H} <b>${L.sc[0]} : ${L.sc[1]}</b> ${A}`:""} · ${esc(F.mkt)} ${esc(F.label)} 미적중</div>
+     ${L.y?`<div class="lkq">왜 억까인가요?</div><ul class="lkul">${L.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul><div class="small" style="color:var(--mute)">경기 내용은 픽 쪽이었는데 결과만 안 따라준 경기예요. 운이 나빴던 거라 모델은 고치지 않아요.</div>`
+       :`<div class="small" style="margin-top:6px">경기 내용으로 봐도 미적중 쪽이었어요. 운이 아니라 실제로 틀린 픽이에요.</div>`}
+     ${L.sh||L.so||L.xg?`<table class="lkt"><tr><td class="tn">${H}</td><th></th><td class="tn">${A}</td></tr>${row("슈팅",L.sh,i0)}${row("유효슈팅",L.so,i0)}${row("기대득점(xG)",L.xg,f2)}</table>${F.mkt==="언오버"&&(L.xg||L.so)?`<div class="small" style="margin-top:2px">합계 ${L.xg?`기대득점 <b>${(L.xg[0]+L.xg[1]).toFixed(2)}골</b>`:`유효슈팅 기준 <b>${((L.so[0]+L.so[1])*0.35).toFixed(1)}골</b>`} (기준 ${F.line}골)</div>`:""}
+     <div class="small" style="color:var(--mute)">기대득점(xG): 찬스의 질로 계산한 '이 정도면 넣었을 골 수'예요. xG가 없으면 유효슈팅 1개를 0.35골로 쳐서 봐요.</div>`:""}</div>`;
+  }
   if(!same){
     const lc=an.line_chg||{}; const lcs=[lc.ah?`핸디 라인 ${esc(G.h.ko)} ${sgn(lc.ah[0])} → ${sgn(lc.ah[1])}`:"",lc.ou?`언오버 기준 ${lc.ou[0]} → ${lc.ou[1]}`:""].filter(Boolean);
     h+=`<div class="nowbox"><div class="small"><b style="color:var(--sky)">지금 다시 보면</b> · ${esc(stt.at||"")} ${stt.lineup?"· 확정 라인업 반영":"· 예상 라인업 기준"}</div>

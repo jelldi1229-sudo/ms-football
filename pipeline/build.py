@@ -128,16 +128,20 @@ def luck(pk, m, XG):
     why, st = [], []
     stats = s.get("stats") or {}
     sot = None
+    out = {"sc": [m["hs"], m["as"]]}
     if h in stats and a in stats:
         th, ta = stats[h].get("totalShots"), stats[a].get("totalShots")
         oh, oa = stats[h].get("shotsOnTarget"), stats[a].get("shotsOnTarget")
         if th is not None and ta is not None:
+            out["sh"] = [th, ta]
             st.append(f"슈팅 {th:.0f}:{ta:.0f}" + (f" (유효 {oh:.0f}:{oa:.0f})" if oh is not None and oa is not None else ""))
         if oh is not None and oa is not None:
             sot = [oh * SOT_GOAL, oa * SOT_GOAL]
+            out["so"] = [oh, oa]
     x = XG.get(m["id"])
     if x:
         st.append(f"xG {x[0]:.2f}:{x[1]:.2f}")
+        out["xg"] = x
     # 1) 85분 이후 골로 뒤집힘
     ev = sorted([e for e in s.get("ev") or [] if e[0] in GOALS and e[1] is not None], key=lambda e: e[1])
     hs = sum(1 for e in ev if e[2] == h); as_ = sum(1 for e in ev if e[2] == a)
@@ -146,6 +150,7 @@ def luck(pk, m, XG):
         r85 = settle(pk, h85, a85)
         if r85 is not None and r85 > res:
             late = [f"{e[1]}분" for e in ev if e[1] >= 85]
+            out["late"] = [[e[1], "h" if e[2] == h else "a"] for e in ev if e[1] >= 85]
             why.append(f"85분까지 {h85}:{a85}{'면 적중' if r85 > 0 else '면 적특' if r85 == 0 else '면 반미적중'}이었는데 {', '.join(late)} 골로 뒤집힘")
     # 2) 경기 내용(기대득점)으로는 적중 쪽
     if x:
@@ -163,7 +168,8 @@ def luck(pk, m, XG):
             if e[0] in ("red-card", "var---red-card-given") and e[2] == me and e[1] is not None and e[1] < 75:
                 why.append(f"{MD.tko(m[pk['sel']])} {e[1]}분 퇴장")
                 break
-    return {"y": bool(why), "why": why, "st": " · ".join(st)}
+    out.update({"y": bool(why), "why": why, "st": " · ".join(st)})
+    return out
 
 
 def pick_dec(pk, mk):
