@@ -68,7 +68,7 @@ main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 [data-theme=dark] .cbell{background:#1C2A52;color:#8FB0F0}[data-theme=dark] .cbell.on{background:#F5C518;color:#111214}
 .gc .row{padding-right:22px}
 .mygc{border-color:#F5C518}
-.cbox{padding:8px 10px;margin:6px 0}.cbl.sub{background:#fff7e0;border-radius:6px;padding:6px 4px}[data-theme=dark] .cbl.sub{background:#3a2f0b}.subb{display:inline-block;font-size:10px;font-weight:800;color:#111214;background:#F5C518;border-radius:4px;padding:0 5px;margin-right:4px}.cbh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 6px;font-size:12px;margin-bottom:4px}.cbh span{color:var(--sub)}
+.cbox{padding:8px 10px;margin:6px 0}.dayh{margin:18px 2px 0;padding:8px 10px;border-radius:10px;background:#F5C518;color:#111214;font-weight:800;font-size:14px}.dayh .cnt{font-weight:600;font-size:12px;margin-left:4px}.cbl.sub{background:#fff7e0;border-radius:6px;padding:6px 4px}[data-theme=dark] .cbl.sub{background:#3a2f0b}.subb{display:inline-block;font-size:10px;font-weight:800;color:#111214;background:#F5C518;border-radius:4px;padding:0 5px;margin-right:4px}.cbh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 6px;font-size:12px;margin-bottom:4px}.cbh span{color:var(--sub)}
 .cbl{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"ct cm cl" "cp cp co";gap:2px 8px;align-items:center;font-size:12.5px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}.cbl .ct{grid-area:ct}.cbl .cm{grid-area:cm}.cbl .cl{grid-area:cl}.cbl .cp{grid-area:cp;font-weight:600}.cbl .co{grid-area:co}
 .cbl .ct{color:var(--mute)}.cbl .cm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cbl .cp{white-space:nowrap}.cbl .co{text-align:right;font-weight:800;font-size:13px;color:var(--gold2,#B8860B)}
 .cbl .cl{font-size:10px;text-align:center;border-radius:4px;padding:1px 5px;white-space:nowrap;background:var(--soft);color:var(--sub)}.cbl .cl.y{background:#1A44A8;color:#fff}
@@ -493,19 +493,25 @@ async function renderRec(){
     return c.sub?`<div class="cbh"><b>${t} ${st}</b><span>합계 배당 <b>${c.od.toFixed(2)}</b> (서브 빼면 ${c.od0.toFixed(2)}) · 모두 맞을 확률 약 <b>${Math.round(c.pr*100)}%</b> (서브 빼면 ${Math.round(c.pr0*100)}%)</span></div>`:`<div class="cbh"><b>${t} ${st}</b><span>합계 배당 <b>${c.od.toFixed(2)}</b> · 모두 맞을 확률 약 <b>${Math.round(c.pr*100)}%</b></span></div>`};
   const ccard=(t,c,locked)=>`<div class="card cbox">${chead(t,c,locked)}${c.legs.map(L=>cline(L,false)).join("")}${c.sub?cline(c.sub,true):""}${locked&&c.locked_at?`<div class="small" style="color:var(--mute);margin-top:4px">${esc(c.locked_at)} 첫 경기 시작으로 고정</div>`:""}</div>`;
   const PASSBOX=`<div class="card empty" style="padding:14px"><span class="passb">패스</span> 조건에 맞는 조합이 없어요. 억지로 만들지 않고 쉬어요.</div>`;
-  const U=CB.upcoming||[], c2=U.filter(c=>!c.league&&c.kind==="two"), c3=U.filter(c=>!c.league&&c.kind==="three");
-  h+=`<div class="rsec"><b>두 경기 조합</b><span>${c2.length}개</span></div><div class="small rsub">합계 배당 ${MIN2} 이상. 두 경기로 모자라면 남은 추천 픽 중 가장 믿을 만한 하나를 <b>서브 픽</b>으로 더했어요. 한 경기는 조합 2개까지만.</div>`+(c2.length?c2.map((c,i)=>ccard(`두 경기 조합 ${i+1}${c.sub?" + 서브":""}`,c,false)).join(""):PASSBOX);
-  h+=`<div class="rsec"><b>세 경기 조합</b><span>${c3.length}개</span></div><div class="small rsub">합계 배당 ${MIN3.toFixed(1)} 이상, 모두 맞을 확률이 높은 순서예요. 한 경기는 조합 2개까지만.</div>`+(c3.length?c3.map((c,i)=>ccard(`세 경기 조합 ${i+1}`,c,false)).join(""):PASSBOX);
-  const LG=CB.leagues||[];
-  if(LG.length){
-    h+=`<div class="rsec"><b>리그별 조합</b><span>${LG.length}개 리그</span></div><div class="small rsub">같은 리그 추천 픽끼리만 묶었어요. 기준은 위와 같아요(두 경기 ${MIN2} 이상·서브 픽, 세 경기 ${MIN3.toFixed(1)} 이상). 리그마다 2개까지.</div>`;
-    LG.forEach(([c,ko,n])=>{
-      const l2=U.filter(x=>x.league===c&&x.kind==="two"), l3=U.filter(x=>x.league===c&&x.kind==="three");
-      h+=`<div class="lgh">${esc(ko)} <span class="cnt">추천 ${n}경기</span></div>`;
-      if(!l2.length&&!l3.length){h+=`<div class="card empty" style="padding:12px"><span class="passb">패스</span> 이 리그는 조건에 맞는 조합이 없어요.</div>`;return}
-      h+=l2.map((x,i)=>ccard(`${esc(ko)} 두 경기 ${i+1}${x.sub?" + 서브":""}`,x,false)).join("")+l3.map((x,i)=>ccard(`${esc(ko)} 세 경기 ${i+1}`,x,false)).join("");
-    });
-  }
+  const U=CB.upcoming||[], DAYS=CB.days||[];
+  const dlab=d=>{const [y,m,dd]=d.split("-").map(Number);const t=new Date(Date.UTC(y,m-1,dd));return `${m}월 ${dd}일 회차`+` <small style="font-weight:600;color:var(--sub)">(${m}/${dd} 낮 ~ ${new Date(t.getTime()+864e5).getUTCMonth()+1}/${new Date(t.getTime()+864e5).getUTCDate()} 새벽, ${DOW[t.getUTCDay()]})</small>`};
+  h+=`<div class="small" style="margin:10px 2px 0;color:var(--mute)">조합은 같은 회차 경기끼리만 묶어요. 회차는 한국 시간 오전 10시 기준이에요(13일 낮·저녁 ~ 14일 새벽 = 13일 회차).</div>`;
+  if(!DAYS.length) h+=`<div class="rsec"><b>조합</b><span>0개</span></div>`+PASSBOX;
+  DAYS.forEach(([d,n,lgs])=>{
+    const UD=U.filter(c=>c.day===d), c2=UD.filter(c=>!c.league&&c.kind==="two"), c3=UD.filter(c=>!c.league&&c.kind==="three");
+    h+=`<div class="dayh">${dlab(d)} <span class="cnt">추천 ${n}경기</span></div>`;
+    h+=`<div class="rsec"><b>두 경기 조합</b><span>${c2.length}개</span></div><div class="small rsub">합계 배당 ${MIN2} 이상. 두 경기로 모자라면 남은 추천 픽 중 가장 믿을 만한 하나를 <b>서브 픽</b>으로 더했어요. 한 경기는 조합 2개까지만.</div>`+(c2.length?c2.map((c,i)=>ccard(`두 경기 조합 ${i+1}${c.sub?" + 서브":""}`,c,false)).join(""):PASSBOX);
+    h+=`<div class="rsec"><b>세 경기 조합</b><span>${c3.length}개</span></div><div class="small rsub">합계 배당 ${MIN3.toFixed(1)} 이상, 모두 맞을 확률이 높은 순서예요. 한 경기는 조합 2개까지만.</div>`+(c3.length?c3.map((c,i)=>ccard(`세 경기 조합 ${i+1}`,c,false)).join(""):PASSBOX);
+    if(lgs.length){
+      h+=`<div class="rsec"><b>리그별 조합</b><span>${lgs.length}개 리그</span></div><div class="small rsub">같은 리그 추천 픽끼리만 묶었어요. 기준은 위와 같아요. 리그마다 2개까지.</div>`;
+      lgs.forEach(([c,ko,m])=>{
+        const l2=UD.filter(x=>x.league===c&&x.kind==="two"), l3=UD.filter(x=>x.league===c&&x.kind==="three");
+        h+=`<div class="lgh">${esc(ko)} <span class="cnt">추천 ${m}경기</span></div>`;
+        if(!l2.length&&!l3.length){h+=`<div class="card empty" style="padding:12px"><span class="passb">패스</span> 이 리그는 조건에 맞는 조합이 없어요.</div>`;return}
+        h+=l2.map((x,i)=>ccard(`${esc(ko)} 두 경기 ${i+1}${x.sub?" + 서브":""}`,x,false)).join("")+l3.map((x,i)=>ccard(`${esc(ko)} 세 경기 ${i+1}`,x,false)).join("");
+      });
+    }
+  });
   h+=`<div class="small" style="margin:4px 2px 0;color:var(--mute)">'모두 맞을 확률'은 각 픽 최종 확률을 곱한 값이에요. 확정 전 픽은 라인업이 나온 뒤 패스로 바뀌면 조합에서 빠져요.</div>`;
   const dkey=g=>{const d=kst(g.kick);return (d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+DOW[d.getUTCDay()]+")"};
   const sect=(title,sub,list)=>{
@@ -546,7 +552,7 @@ async function renderRec(){
   if(LK.length){
     const won=LK.filter(c=>c.legs.every(L=>{const r=lres(L);return r!=null&&r>=0})).length, lost=LK.filter(c=>c.legs.some(L=>{const r=lres(L);return r!=null&&r<0})).length;
     hEnd+=`<div class="rsec"><b>시작·끝난 조합</b><span>${LK.length}개</span></div><div class="small rsub">첫 경기가 시작될 때 보여주던 조합을 그대로 고정했어요. 마지막 경기 끝나고 하루 동안 남겨 둬요. 적중 <b>${won}</b> · 미적중 <b>${lost}</b>${LK.length-won-lost?` · 진행 중 ${LK.length-won-lost}`:""}</div>`;
-    hEnd+=LK.map(c=>{const kind=c.kind==="two"?`두 경기${c.sub?" + 서브":""}`:"세 경기";const lg=c.league?((LG.find(x=>x[0]===c.league)||[])[1]||(COMPS.find(x=>x[0]===c.league)||[])[1]||"")+" ":"";return ccard(lg+kind,c,true)}).join("");
+    hEnd+=LK.map(c=>{const kind=c.kind==="two"?`두 경기${c.sub?" + 서브":""}`:"세 경기";const lg=c.league?((COMPS.find(x=>x[0]===c.league)||[])[1]||"")+" ":"";return ccard(lg+kind,c,true)}).join("");
   }
   h+=hEnd;
   app.innerHTML=h; paintAllBells();

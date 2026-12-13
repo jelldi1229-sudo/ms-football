@@ -458,18 +458,29 @@ def combos(picks, byid, now):
                         out.append({"kind": "three", "league": lg, "legs": [P[i], P[j], P[k]], "od": round(od, 3),
                                     "pr": round(P[i]["fin"] * P[j]["fin"] * P[k]["fin"], 4)})
         return top(out, lim, seen)
+    # 회차: 한국 시간 오전 10시 기준 (13일 낮·저녁 ~ 14일 새벽 = 13일 회차). 같은 회차 경기끼리만 묶음
+    def bday(L):
+        return (parse_utc(L["kick"]).astimezone(KST) - dt.timedelta(hours=10)).strftime("%Y-%m-%d")
+    for L in pool:
+        L["day"] = bday(L)
     up = []
-    seen = set(lk_ids)
-    up += two(pool, 5, seen, None) + three(pool, 5, seen, None)
-    for comp in sorted({L["comp"] for L in pool}):
-        P = [L for L in pool if L["comp"] == comp]
-        s2 = set(lk_ids)
-        up += two(P, 2, s2, comp) + three(P, 2, s2, comp)
+    for day in sorted({L["day"] for L in pool}):
+        D = [L for L in pool if L["day"] == day]
+        got = two(D, 5, set(), None) + three(D, 5, set(), None)
+        for comp in sorted({L["comp"] for L in D}):
+            P = [L for L in D if L["comp"] == comp]
+            got += two(P, 2, set(), comp) + three(P, 2, set(), comp)
+        for c in got:
+            c["day"] = day
+        up += got
     for c in up:
-        c["id"] = (c["league"] or "all") + ":" + c["kind"] + ":" + ckey(c) + (":s" + c["sub"]["eid"] if c.get("sub") else "")
+        c["id"] = c.get("day", "") + ":" + (c["league"] or "all") + ":" + c["kind"] + ":" + ckey(c) + (":s" + c["sub"]["eid"] if c.get("sub") else "")
     leagues = sorted({L["comp"] for L in pool})
     out = {"at": now_kst().strftime("%Y-%m-%d %H:%M"), "upcoming": up, "locked": locked,
-           "leagues": [[c, COMP_KO.get(c, c), sum(1 for L in pool if L["comp"] == c)] for c in leagues]}
+           "leagues": [[c, COMP_KO.get(c, c), sum(1 for L in pool if L["comp"] == c)] for c in leagues],
+           "days": [[d, sum(1 for L in pool if L["day"] == d),
+                     [[c, COMP_KO.get(c, c), sum(1 for L in pool if L["day"] == d and L["comp"] == c)] for c in sorted({L["comp"] for L in pool if L["day"] == d})]]
+                    for d in sorted({L["day"] for L in pool})]}
     save(COMBOS, out)
     save(os.path.join(DATA, "combos.json"), out, compact=True)
     print("조합: 새로", len(up), "· 고정", len(locked))
