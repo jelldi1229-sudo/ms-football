@@ -11,7 +11,7 @@ FotMob 경기 기록에서 양 팀 감독 이름을 받아 cache/coach.json 에 
 import os, sys, time, datetime as dt
 from urllib.parse import quote
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import CACHE, load, save, parse_utc
+from common import CACHE, MODEL, load, save, parse_utc
 import injuries as IJ
 
 PATH = os.path.join(CACHE, "coach.json")
@@ -148,6 +148,7 @@ def run(ms):
             print("   감독: FotMob 연속 실패로 멈춤")
             break
     save(PATH, C, compact=True)
+    save(os.path.join(MODEL, "coach.json"), C["m"], compact=True)
     left = len(todo) - got
     print(f"   감독 기록: 새로 {got} / 시도 {tried} / 새 일정 {fxn} / 저장 {len(C['m'])} / 남은 {left} / {time.time()-t0:.0f}초")
     return C
