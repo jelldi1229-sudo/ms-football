@@ -466,7 +466,9 @@ async function renderRec(){
   const FP=g=>g.pick.first||g.pick, FIN=g=>{const f=FP(g);return f.fin!=null?f.fin:f.p};
   // 걸러내는 기준 (시즌 검증: 거르고 남은 329경기 68.4%, 앞 절반 68.9% / 뒤 절반 67.9%)
   const noSI=g=>!g.pro.includes("상성")&&!g.pro.includes("일정");
-  const why=g=>isPass(g.pick)?"패스":(noSI(g)&&FIN(g)<0.6)?"상성·일정 없음 60% 미만":(noSI(g)&&FP(g).mkt==="언오버")?"상성·일정 없는 언오버":(FIN(g)>=0.55&&FIN(g)<0.6)?"확률 55~60%":(FP(g).mkt==="언오버"&&!g.pro.includes("일정"))?"일정 없는 언오버":"";
+  // 라인업 뒤 픽이 바뀌었는데 바뀐 새 픽 확률이 55% 미만이면 반반 경기 (반대쪽 전환 6경기: 첫 픽·새 픽 모두 50%)
+  const lowNew=g=>{const p=g.pick;if(!(p.first&&p.lineup&&pkey(p.first)!==pkey(p)))return false;const v=p.fin!=null?p.fin:p.p;return v!=null&&v<0.55};
+  const why=g=>isPass(g.pick)?"패스":lowNew(g)?"바뀐 픽 55% 미만":(noSI(g)&&FIN(g)<0.6)?"상성·일정 없음 60% 미만":(noSI(g)&&FP(g).mkt==="언오버")?"상성·일정 없는 언오버":(FIN(g)>=0.55&&FIN(g)<0.6)?"확률 55~60%":(FP(g).mkt==="언오버"&&!g.pro.includes("일정"))?"일정 없는 언오버":"";
   const cand=all.filter(base).sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
   const rec=cand.filter(g=>!why(g));
   const cut={};cand.filter(g=>why(g)).forEach(g=>cut[why(g)]=(cut[why(g)]||0)+1);
@@ -475,8 +477,8 @@ async function renderRec(){
   const pre=rec.filter(g=>g.pick.lineup!==true&&g.pick.risk==="무관");
   const wait=rec.length-conf.length-pre.length;
   let h=`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">추천 픽</div>
-    <div class="small" style="line-height:1.55">고정된 첫 픽 중 <b>상성과 흐름이 둘 다 그 픽 쪽</b>인 경기에서, 아래 셋을 걸렀어요.</div>
-    <ul class="small" style="margin:6px 0 6px 18px;padding:0;line-height:1.6"><li>패스 (라인업 뒤 승무패·핸디 ↔ 언오버로 바뀐 픽)</li><li>최종 확률 55~60% 픽 (검증 50% 안팎)</li><li>일정이 받쳐주지 않는 언오버 픽 (검증 50% 안팎)</li></ul>
+    <div class="small" style="line-height:1.55">고정된 첫 픽 중 <b>상성과 흐름이 둘 다 그 픽 쪽</b>인 경기에서, 아래 기준으로 걸렀어요.</div>
+    <ul class="small" style="margin:6px 0 6px 18px;padding:0;line-height:1.6"><li>패스 (라인업 뒤 승무패·핸디 ↔ 언오버로 바뀐 픽)</li><li>최종 확률 55~60% 픽 (검증 50% 안팎)</li><li>일정이 받쳐주지 않는 언오버 픽 (검증 50% 안팎)</li><li>라인업 뒤 픽이 바뀌었고 바뀐 픽 확률이 55% 미만인 경기 (둘 다 반반)</li></ul>
     <div class="rstat"><div><span>거르고 남은 픽 (시즌 검증)</span><b>329경기 68.4%</b></div><div><span>앞 절반 / 뒤 절반</span><b>68.9% / 67.9%</b></div></div>
     <div class="small" style="color:var(--mute)">같은 지난 경기로 기준을 골라서 실제 성적은 이보다 조금 낮을 수 있어요.${Object.keys(cut).length?` 이번에 거른 픽: ${Object.entries(cut).map(([k,v])=>`${k} ${v}`).join(", ")}`:""}</div></div>`;
   // ── 조합 (확정 후 + 확정 전 픽을 섞어서, 서로 다른 경기끼리)
