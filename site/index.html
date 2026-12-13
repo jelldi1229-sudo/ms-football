@@ -695,7 +695,7 @@ async function renderRec(){
   const FP=g=>g.pick.first||g.pick, FIN=g=>{const f=FP(g);return f.fin!=null?f.fin:f.p};
   // 걸러내는 기준 (시즌 검증: 거르고 남은 329경기 68.4%, 앞 절반 68.9% / 뒤 절반 67.9%)
   const noSI=g=>!g.pro.includes("상성")&&!g.pro.includes("일정");
-  const why=g=>isPass(g.pick)?"패스":(noSI(g)&&FIN(g)<0.6)?"상성·일정 없음 60% 미만":(noSI(g)&&FP(g).mkt==="언오버")?"상성·일정 없는 언오버":(FIN(g)>=0.55&&FIN(g)<0.6)?"확률 55~60%":(FP(g).mkt==="언오버"&&!g.pro.includes("일정"))?"일정 없는 언오버":"";
+  const why=g=>isPass(g.pick)?"패스":(noSI(g)&&FIN(g)<0.6)?"상성·일정 없음 60% 미만":(noSI(g)&&FP(g).mkt==="언오버")?"상성·일정 없는 언오버":(FIN(g)>=0.55&&FIN(g)<0.6&&FP(g).mkt==="언오버")?"확률 55~60% 언오버":(FP(g).mkt==="언오버"&&!g.pro.includes("일정"))?"일정 없는 언오버":"";
   const cand=all.filter(base).sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
   const rec=cand.filter(g=>!why(g));
   const cut={};cand.filter(g=>why(g)).forEach(g=>cut[why(g)]=(cut[why(g)]||0)+1);
@@ -705,7 +705,7 @@ async function renderRec(){
   const wait=rec.length-conf.length-pre.length;
   let h=`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">추천 픽</div>
     <div class="small" style="line-height:1.55">고정된 첫 픽 중 <b>상성이 그 픽 쪽이고, 흐름이나 일정도 같은 쪽</b>인 경기에서, 아래 기준으로 걸렀어요.</div>
-    <ul class="small" style="margin:6px 0 6px 18px;padding:0;line-height:1.6"><li>패스 (라인업 뒤 승무패·핸디 ↔ 언오버로 바뀐 픽)</li><li>최종 확률 55~60% 픽 (검증 50% 안팎)</li><li>일정이 받쳐주지 않는 언오버 픽 (검증 50% 안팎)</li></ul>
+    <ul class="small" style="margin:6px 0 6px 18px;padding:0;line-height:1.6"><li>패스 (라인업 뒤 승무패·핸디 ↔ 언오버로 바뀐 픽)</li><li>최종 확률 55~60% 언오버 픽 (검증 52%) · 같은 구간 핸디·승무패는 넣음 (검증 57%, 전체 적중률은 2~3%p 낮아질 수 있어요)</li><li>일정이 받쳐주지 않는 언오버 픽 (검증 50% 안팎)</li></ul>
     <div class="rstat"><div><span>거르고 남은 픽 (시즌 검증)</span><b>408경기 67.2%</b></div><div><span>상성·흐름 / 상성·일정(흐름 없음)</span><b>68.4% / 62.0%</b></div></div>
     <div class="small" style="color:var(--mute)">같은 지난 경기로 기준을 골라서 실제 성적은 이보다 조금 낮을 수 있어요.${Object.keys(cut).length?` 이번에 거른 픽: ${Object.entries(cut).map(([k,v])=>`${k} ${v}`).join(", ")}`:""}</div></div>`;
   LT.all=all; h+=ltBox();

@@ -215,7 +215,7 @@ def rec_ok(p):
     fin = f.get("fin") if f.get("fin") is not None else f.get("p")
     if fin is None or is_pass(p):
         return False
-    if 0.55 <= fin < 0.6:
+    if 0.55 <= fin < 0.6 and f["mkt"] == "언오버":
         return False
     if f["mkt"] == "언오버" and "일정" not in pro:
         return False
