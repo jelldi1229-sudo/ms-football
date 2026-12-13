@@ -166,6 +166,27 @@ def luck(pk, m, XG):
     return {"y": bool(why), "why": why, "st": " · ".join(st)}
 
 
+def pick_dec(pk, mk):
+    """그 픽의 소수 배당 (라인이 지금 시장 라인과 같을 때만)."""
+    try:
+        if pk["mkt"] == "승무패":
+            o = mk["x12"].get("odds") or [None] * 3
+            am = o[{"h": 0, "d": 1, "a": 2}[pk["sel"]]]
+        elif pk["mkt"] == "핸디":
+            if pk.get("line") != mk["ah"].get("line"):
+                return None
+            o = mk["ah"].get("odds") or [None] * 2
+            am = o[0 if pk["sel"] == "h" else 1]
+        else:
+            if pk.get("line") != mk["ou"].get("line"):
+                return None
+            o = mk["ou"].get("odds") or [None] * 2
+            am = o[0 if pk["sel"] == "over" else 1]
+        return MD.am_to_dec(am) if am not in (None, 0) else None
+    except Exception:
+        return None
+
+
 def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
     now = dt.datetime.now(dt.timezone.utc)
     picks = load(PICKS, {}) or {}
@@ -215,6 +236,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                            "aligned": new_al, "at": now_kst().strftime("%m-%d %H:%M"),
                            "ah_line": an["markets"]["ah"]["line"], "ou_line": an["markets"]["ou"]["line"], "risk": risk["lv"],
                            "pro": pro}
+                    cur["od"] = pick_dec(cur, an["markets"])
                     # 첫 픽: 배당이 있고 킥오프 48시간 안에 처음 나온 픽을 그 라인 그대로 고정 (이후 절대 안 바뀜)
                     first = old.get("first")
                     if not first and p.get("has_odds") and (kick - now).total_seconds() <= 48 * 3600:
@@ -250,6 +272,12 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 pk["res"] = settle(pk, m["hs"], m["as"]); pk["score"] = f"{m['hs']}-{m['as']}"
             if pk and pk.get("first") and m["done"] and m.get("hs") is not None and "res" not in pk["first"]:
                 pk["first"]["res"] = settle(pk["first"], m["hs"], m["as"])
+            # 첫 픽 배당이 없으면 저장된 분석의 시장에서 채움 (조합 계산용)
+            if pk and pk.get("first") and pk["first"].get("od") is None and os.path.exists(gfile):
+                g0 = load(gfile, {}) or {}
+                mk0 = (g0.get("an") or {}).get("markets")
+                if mk0:
+                    pk["first"]["od"] = pick_dec(pk["first"], mk0)
             # 억까 표시: 끝난 지 4일 안 된 경기는 매번 다시 봄 (기대득점이 늦게 들어올 수 있음)
             if pk and m["done"] and m.get("hs") is not None and (now - kick).days <= 4:
                 for obj in (pk.get("first"), pk):
@@ -274,7 +302,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 "state": m["state"], "detail": m.get("detail"), "done": m["done"],
                 "score": {"h": m.get("hs"), "a": m.get("as")} if m.get("hs") is not None and m["state"] != "pre" else None,
                 "h": team_js(m["h"]), "a": team_js(m["a"]),
-                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck")} if pk else None,
+                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od")} if pk else None,
                 "pro": ((pk.get("first") or pk).get("pro") if pk else None),
                 "has": os.path.exists(gfile),
             })

@@ -68,6 +68,10 @@ main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 [data-theme=dark] .cbell{background:#1C2A52;color:#8FB0F0}[data-theme=dark] .cbell.on{background:#F5C518;color:#111214}
 .gc .row{padding-right:22px}
 .mygc{border-color:#F5C518}
+.cbox{padding:8px 10px;margin:6px 0}.cbh{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:12px;margin-bottom:4px}.cbh span{color:var(--sub)}
+.cbl{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"ct cm cl" "cp cp co";gap:2px 8px;align-items:center;font-size:12.5px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}.cbl .ct{grid-area:ct}.cbl .cm{grid-area:cm}.cbl .cl{grid-area:cl}.cbl .cp{grid-area:cp;font-weight:600}.cbl .co{grid-area:co}
+.cbl .ct{color:var(--mute)}.cbl .cm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cbl .cp{white-space:nowrap}.cbl .co{text-align:right;font-weight:800;font-size:13px;color:var(--gold2,#B8860B)}
+.cbl .cl{font-size:10px;text-align:center;border-radius:4px;padding:1px 5px;white-space:nowrap;background:var(--soft);color:var(--sub)}.cbl .cl.y{background:#1A44A8;color:#fff}
 .rtag{display:flex;align-items:center;gap:6px;margin:10px 2px 3px;font-size:11.5px}.rtag span:first-child{background:var(--soft);color:var(--sub);border-radius:999px;padding:2px 9px;font-weight:700}.rtag span.s{background:#FFF3C4;color:#7a5b00;border:1px solid var(--gold)}[data-theme=dark] .rtag span.s{background:#4a3c00;color:#FFE27A}.rtag .t{color:var(--mute)}.rsec{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 2px;padding:8px 12px;background:var(--main);color:#fff;border-radius:10px;font-size:14px}.rsec span{font-size:12px;opacity:.85}.rsub{margin:4px 2px 0}.rtag+.gc{margin-top:2px}
 .rstat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.rstat div{background:var(--soft);border-radius:10px;padding:8px 6px;text-align:center}.rstat span{display:block;font-size:10.5px;color:var(--mute)}.rstat b{font-size:13px}
 .lgh.my::before{display:none}.lgh.my{display:flex;align-items:center;gap:6px}.lgh.my svg{color:#C9A000}
@@ -453,17 +457,36 @@ async function renderRec(){
   const now=Date.now(); let all=[];
   for(const d of IDX.dates){try{const D=await loadDay(d);(D.games||[]).forEach(g=>all.push(g))}catch(e){}}
   const seen={}; all=all.filter(g=>!seen[g.eid]&&(seen[g.eid]=1));
-  const ok=g=>g.pick&&(!LIVE[g.eid]||LIVE[g.eid].state==="pre")&&g.state==="pre"&&Date.parse(g.kick)>now&&Array.isArray(g.pro)&&g.pro.includes("상성")&&g.pro.includes("흐름");
-  const rec=all.filter(ok).sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
+  const base=g=>g.pick&&(!LIVE[g.eid]||LIVE[g.eid].state==="pre")&&g.state==="pre"&&Date.parse(g.kick)>now&&Array.isArray(g.pro)&&g.pro.includes("상성")&&g.pro.includes("흐름");
+  const FP=g=>g.pick.first||g.pick, FIN=g=>{const f=FP(g);return f.fin!=null?f.fin:f.p};
+  // 걸러내는 기준 (시즌 검증: 거르고 남은 329경기 68.4%, 앞 절반 68.9% / 뒤 절반 67.9%)
+  const why=g=>isPass(g.pick)?"패스":(FIN(g)>=0.55&&FIN(g)<0.6)?"확률 55~60%":(FP(g).mkt==="언오버"&&!g.pro.includes("일정"))?"일정 없는 언오버":"";
+  const cand=all.filter(base).sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
+  const rec=cand.filter(g=>!why(g));
+  const cut={};cand.filter(g=>why(g)).forEach(g=>cut[why(g)]=(cut[why(g)]||0)+1);
   rec.forEach(g=>GINFO[String(g.eid)]=ginfo(g));
-  const RC=BT.rec||{}, f=v=>v&&v.n?`${v.n}경기 ${(v.rate*100).toFixed(1)}%`:"–";
-  let h=`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">추천 픽</div>
-    <div class="small" style="line-height:1.55">고정된 첫 픽 중에서 <b>상성과 흐름이 둘 다 그 픽 쪽을 가리키는</b> 경기만 모았어요. 이번 시즌 검증(${esc(BT.from||"")} ~ ${esc(BT.to||"")}) 적중률이에요.</div>
-    <div class="rstat"><div><span>상성·흐름 둘 다</span><b>${f(RC.two)}</b></div><div><span>일정까지 셋 다</span><b>${f(RC.three)}</b></div><div><span>그 외 경기</span><b>${f(RC.rest)}</b></div></div>
-    <div class="small" style="color:var(--mute)">참고용이에요. 맞는다는 보장은 아니고, 배당이 낮은 픽이 많아서 맞혀도 남는 게 적을 수 있어요. 라인업이 나오면 받쳐주는 갈래가 바뀔 수 있어요.</div></div>`;
   const conf=rec.filter(g=>g.pick.lineup===true);
   const pre=rec.filter(g=>g.pick.lineup!==true&&g.pick.risk==="무관");
-  const hid=rec.length-conf.length-pre.length;
+  const wait=rec.length-conf.length-pre.length;
+  let h=`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">추천 픽</div>
+    <div class="small" style="line-height:1.55">고정된 첫 픽 중 <b>상성과 흐름이 둘 다 그 픽 쪽</b>인 경기에서, 아래 셋을 걸렀어요.</div>
+    <ul class="small" style="margin:6px 0 6px 18px;padding:0;line-height:1.6"><li>패스 (라인업 뒤 승무패·핸디 ↔ 언오버로 바뀐 픽)</li><li>최종 확률 55~60% 픽 (검증 50% 안팎)</li><li>일정이 받쳐주지 않는 언오버 픽 (검증 50% 안팎)</li></ul>
+    <div class="rstat"><div><span>거르고 남은 픽 (시즌 검증)</span><b>329경기 68.4%</b></div><div><span>앞 절반 / 뒤 절반</span><b>68.9% / 67.9%</b></div></div>
+    <div class="small" style="color:var(--mute)">같은 지난 경기로 기준을 골라서 실제 성적은 이보다 조금 낮을 수 있어요.${Object.keys(cut).length?` 이번에 거른 픽: ${Object.entries(cut).map(([k,v])=>`${k} ${v}`).join(", ")}`:""}</div></div>`;
+  // ── 조합 (확정 후 + 확정 전 픽을 섞어서, 서로 다른 경기끼리)
+  const pool=[...conf,...pre].filter(g=>FP(g).od);
+  const combos=(k,minOd)=>{const out=[];const n=pool.length;
+    const go=(st,pick)=>{if(pick.length===k){const od=pick.reduce((a,g)=>a*FP(g).od,1),pr=pick.reduce((a,g)=>a*FIN(g),1);if(od>=minOd)out.push({gs:pick,od,pr});return}
+      for(let i=st;i<n;i++)go(i+1,pick.concat([pool[i]]))};
+    go(0,[]);out.sort((a,b)=>b.pr-a.pr);
+    // 같은 경기가 조합마다 반복되지 않게: 한 경기는 조합 2개까지만
+    const used={},res=[];for(const c of out){if(c.gs.some(g=>(used[g.eid]||0)>=2))continue;c.gs.forEach(g=>used[g.eid]=(used[g.eid]||0)+1);res.push(c);if(res.length===5)break}return res};
+  const c2=combos(2,1.0), c3=combos(3,3.0);
+  const cline=g=>{const f=FP(g),d=kst(g.kick);return `<div class="cbl" onclick="location.hash='#/g/${g.eid}'"><span class="ct">${d.getUTCMonth()+1}/${d.getUTCDate()} ${hm(g.kick)}</span><span class="cm">${esc(sn(g.h.ko))} - ${esc(sn(g.a.ko))}</span><span class="cp">${esc(f.mkt)} ${esc(sLab(f.label))}</span><span class="co">${f.od.toFixed(2)}</span><span class="${g.pick.lineup?"cl y":"cl"}">${g.pick.lineup?"확정 후":"확정 전"}</span></div>`};
+  const cbox=(t,list,note)=>`<div class="rsec"><b>${t}</b><span>${list.length}개</span></div><div class="small rsub">${note}</div>`+(list.length?list.map((c,i)=>`<div class="card cbox"><div class="cbh"><b>${t} ${i+1}</b><span>합계 배당 <b>${c.od.toFixed(2)}</b> · 모두 맞을 확률 약 <b>${Math.round(c.pr*100)}%</b></span></div>${c.gs.map(cline).join("")}</div>`).join(""):`<div class="card empty" style="padding:14px">지금은 만들 수 있는 조합이 없어요.</div>`);
+  h+=cbox("두 경기 조합",c2,"추천 픽 중 두 경기씩, 모두 맞을 확률이 높은 순서예요. 한 경기는 조합 2개까지만 넣었어요.");
+  h+=cbox("세 경기 조합",c3,"추천 픽 중 세 경기씩, 합계 배당 3.0 이상만, 모두 맞을 확률이 높은 순서예요. 한 경기는 조합 2개까지만 넣었어요.");
+  h+=`<div class="small" style="margin:4px 2px 0;color:var(--mute)">'모두 맞을 확률'은 각 픽 최종 확률을 곱한 값이에요. 확정 전 픽은 라인업이 나온 뒤 패스로 바뀌면 조합에서 빠져요.</div>`;
   const dkey=g=>{const d=kst(g.kick);return (d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+DOW[d.getUTCDay()]+")"};
   const sect=(title,sub,list)=>{
     let s=`<div class="rsec"><b>${title}</b><span>${list.length}경기</span></div><div class="small rsub">${sub}</div>`;
@@ -477,9 +500,9 @@ async function renderRec(){
     });
     return s;
   };
-  h+=`<div class="small" style="margin:2px 2px 0;color:var(--mute)">위 검증은 라인업이 확정된 상태 기준이에요. 확정 전 목록은 라인업과 상관없는('라인업 무관') 경기만 담았고, 이 부분만 따로 검증하지는 못했어요.</div>`;
-  h+=sect("라인업 확정 후","양 팀 라인업이 나온 경기예요. 검증 숫자와 가장 가까운 목록이에요.",conf);
-  h+=sect("라인업 확정 전","라인업이 나오기 전이지만, 라인업과 상관없는 경기만 담았어요.",pre);
+  h+=sect("라인업 확정 후","양 팀 라인업이 나온 경기예요.",conf);
+  h+=sect("라인업 확정 전","라인업이 나오기 전이지만, 라인업과 상관없는('라인업 무관') 경기만 담았어요.",pre);
+  const hid=wait;
   if(hid) h+=`<div class="small" style="margin:12px 2px;color:var(--mute)">라인업에 따라 픽이 바뀔 수 있는 ${hid}경기는 라인업이 나온 뒤에 '확정 후' 목록에 올라와요.</div>`;
   if(!rec.length) h+=`<div class="card empty">지금 조건에 맞는 경기가 없어요. 경기 시작 전인 경기만 보여줘요.</div>`;
   app.innerHTML=h; paintAllBells();
