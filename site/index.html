@@ -528,12 +528,13 @@ async function renderRec(){
   // 시작·끝난 것은 맨 아래로
   let hEnd="";
   // ── 시작했거나 끝난 추천 픽 (경기 시작 전에 추천됐던 것, 결과까지 남김)
-  const done=all.filter(g=>g.pick&&g.pick.rec===true&&(g.state!=="pre"||Date.parse(g.kick)<=now||(LIVE[g.eid]&&LIVE[g.eid].state!=="pre"))).sort((a,b)=>Date.parse(b.kick)-Date.parse(a.kick));
+  const KEEP=26*3600e3; // 경기 끝나고 하루(킥오프 + 26시간)까지만 보여줌
+  const done=all.filter(g=>g.pick&&g.pick.rec===true&&now-Date.parse(g.kick)<KEEP&&(g.state!=="pre"||Date.parse(g.kick)<=now||(LIVE[g.eid]&&LIVE[g.eid].state!=="pre"))).sort((a,b)=>Date.parse(b.kick)-Date.parse(a.kick));
   if(done.length){
     done.forEach(g=>GINFO[String(g.eid)]=ginfo(g));
     const rr=g=>{const f=FP(g);const r=f.res!=null?f.res:liveRes(g,f);return r};
     const hit=done.filter(g=>{const r=rr(g);return r!=null&&r>0}).length, miss=done.filter(g=>{const r=rr(g);return r!=null&&r<0}).length, pend=done.length-hit-miss-done.filter(g=>rr(g)===0).length;
-    hEnd+=`<div class="rsec"><b>시작·끝난 추천 픽</b><span>${done.length}경기</span></div><div class="small rsub">경기 시작 전에 추천했던 픽이에요. 결과가 나와도 남겨 둬요. 적중 <b>${hit}</b> · 미적중 <b>${miss}</b>${pend?` · 진행 중 ${pend}`:""}</div>`;
+    hEnd+=`<div class="rsec"><b>시작·끝난 추천 픽</b><span>${done.length}경기</span></div><div class="small rsub">경기 시작 전에 추천했던 픽이에요. 경기 끝나고 하루 동안 남겨 둬요. 적중 <b>${hit}</b> · 미적중 <b>${miss}</b>${pend?` · 진행 중 ${pend}`:""}</div>`;
     let last="";
     done.forEach(g=>{const d=kst(g.kick),k=(d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+DOW[d.getUTCDay()]+")";
       if(k!==last){last=k;hEnd+=`<div class="lgh">${k} <span class="cnt">${done.filter(x=>{const e=kst(x.kick);return e.getUTCMonth()===d.getUTCMonth()&&e.getUTCDate()===d.getUTCDate()}).length}경기</span></div>`}
@@ -541,10 +542,10 @@ async function renderRec(){
       hEnd+=`<div class="rtag"><span class="${three?"s":""}">${three?"★ 상성·흐름·일정 모두":"상성·흐름 모두"}</span><span class="t">${esc(g.compKo)}</span></div>`+gameCard(g,false)});
   }
   // 시작·끝난 조합 (고정)
-  const LK=(CB.locked||[]).slice().sort((a,b)=>(b.locked_at||"").localeCompare(a.locked_at||""));
+  const LK=(CB.locked||[]).filter(c=>now-Math.max(...c.legs.concat(c.sub?[c.sub]:[]).map(L=>Date.parse(L.kick)))<26*3600e3).slice().sort((a,b)=>(b.locked_at||"").localeCompare(a.locked_at||""));
   if(LK.length){
     const won=LK.filter(c=>c.legs.every(L=>{const r=lres(L);return r!=null&&r>=0})).length, lost=LK.filter(c=>c.legs.some(L=>{const r=lres(L);return r!=null&&r<0})).length;
-    hEnd+=`<div class="rsec"><b>시작·끝난 조합</b><span>${LK.length}개</span></div><div class="small rsub">첫 경기가 시작될 때 보여주던 조합을 그대로 고정했어요. 결과가 나와도 남겨 둬요. 적중 <b>${won}</b> · 미적중 <b>${lost}</b>${LK.length-won-lost?` · 진행 중 ${LK.length-won-lost}`:""}</div>`;
+    hEnd+=`<div class="rsec"><b>시작·끝난 조합</b><span>${LK.length}개</span></div><div class="small rsub">첫 경기가 시작될 때 보여주던 조합을 그대로 고정했어요. 마지막 경기 끝나고 하루 동안 남겨 둬요. 적중 <b>${won}</b> · 미적중 <b>${lost}</b>${LK.length-won-lost?` · 진행 중 ${LK.length-won-lost}`:""}</div>`;
     hEnd+=LK.map(c=>{const kind=c.kind==="two"?`두 경기${c.sub?" + 서브":""}`:"세 경기";const lg=c.league?((LG.find(x=>x[0]===c.league)||[])[1]||(COMPS.find(x=>x[0]===c.league)||[])[1]||"")+" ":"";return ccard(lg+kind,c,true)}).join("");
   }
   h+=hEnd;

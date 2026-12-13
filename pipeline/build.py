@@ -401,7 +401,7 @@ def combos(picks, byid, now):
         return c
     # 1) 지난번 조합 중 첫 경기가 시작된 것 → 고정
     locked = [grade(c) for c in old.get("locked", [])
-              if now - parse_utc(max(L["kick"] for L in c["legs"] + ([c["sub"]] if c.get("sub") else []))) < dt.timedelta(days=4)]
+              if now - parse_utc(max(L["kick"] for L in c["legs"] + ([c["sub"]] if c.get("sub") else []))) < dt.timedelta(hours=26)]   # 마지막 경기 끝나고 하루 지나면 지움
     lk_ids = {c["id"] for c in locked}
     for c in old.get("upcoming", []):
         if c["id"] in lk_ids:
