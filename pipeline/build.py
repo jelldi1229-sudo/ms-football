@@ -296,6 +296,11 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                             obj["luck"] = L
                         else:
                             obj.pop("luck", None)
+                # 경기 상세 파일에도 바로 반영
+                if pk.get("first") and os.path.exists(gfile):
+                    g = load(gfile)
+                    if g and g.get("an") and g["an"].get("first") != pk["first"]:
+                        g["an"]["first"] = pk["first"]; save(gfile, g, compact=True)
             # 이미 고정된 경기는 다시 분석하지 않으니, 저장된 분석에서 첫 픽을 받쳐준 갈래를 가져옴 (같은 픽일 때만)
             if pk and (pk.get("first") or pk) and not (pk.get("first") or pk).get("pro") and not started and os.path.exists(gfile):
                 g0 = load(gfile)
