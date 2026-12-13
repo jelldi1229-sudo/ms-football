@@ -193,6 +193,37 @@ def pick_dec(pk, mk):
         return None
 
 
+def is_pass(p):
+    """패스: 라인업 발표 뒤 픽 종류가 바뀐 경기 (승무패·핸디 ↔ 언오버, 라인 이동 없음). 사이트의 isPass와 같은 기준."""
+    f = p.get("first")
+    if not (f and p.get("lineup") and pick_key(f) != pick_key(p)):
+        return False
+    if (f["mkt"] == "언오버") == (p["mkt"] == "언오버"):
+        return False
+    for k in ("ah_line", "ou_line"):
+        if f.get(k) is not None and p.get(k) is not None and f[k] != p[k]:
+            return False
+    return True
+
+
+def rec_ok(p):
+    """추천 탭 기준 (사이트 renderRec과 같게). 경기 시작 전까지 매번 다시 보고, 시작 뒤에는 그대로 둔다."""
+    f = p.get("first") or p
+    pro = f.get("pro")
+    if not isinstance(pro, list) or "상성" not in pro or "흐름" not in pro:
+        return False
+    fin = f.get("fin") if f.get("fin") is not None else f.get("p")
+    if fin is None or is_pass(p):
+        return False
+    if 0.55 <= fin < 0.6:
+        return False
+    if f["mkt"] == "언오버" and "일정" not in pro:
+        return False
+    if "상성" not in pro and "일정" not in pro and (fin < 0.6 or f["mkt"] == "언오버"):
+        return False
+    return bool(p.get("lineup") or p.get("risk") == "무관")
+
+
 def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
     now = dt.datetime.now(dt.timezone.utc)
     picks = load(PICKS, {}) or {}
@@ -308,12 +339,17 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 p0 = an0.get("pick"); f0 = pk.get("first") or pk
                 if p0 and pick_key(f0) == pick_key(p0) and (an0.get("story") or {}).get("groups") is not None:
                     f0["pro"] = sorted(an0["story"]["groups"])
+            # 추천 여부: 경기 시작 전까지만 갱신 → 시작한 뒤에는 그날 추천했던 그대로 남음
+            if pk and not started:
+                pk["rec"] = rec_ok(pk)
+            elif pk and "rec" not in pk:
+                pk["rec"] = rec_ok(pk)   # 이 기능 이전에 시작한 경기: 고정된 상태로 한 번만 채움
             games.append({
                 "eid": eid, "comp": m["comp"], "compKo": COMP_KO[m["comp"]], "kick": m["date"],
                 "state": m["state"], "detail": m.get("detail"), "done": m["done"],
                 "score": {"h": m.get("hs"), "a": m.get("as")} if m.get("hs") is not None and m["state"] != "pre" else None,
                 "h": team_js(m["h"]), "a": team_js(m["a"]),
-                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od")} if pk else None,
+                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od", "rec")} if pk else None,
                 "pro": ((pk.get("first") or pk).get("pro") if pk else None),
                 "has": os.path.exists(gfile),
             })
@@ -377,18 +413,9 @@ def record(picks):
                           "첫 픽 (달라진 경기)": agg([f for f, c in both if pick_key(f) != pick_key(c)]),
                           "지금 판단 (달라진 경기)": agg([c for f, c in both if pick_key(f) != pick_key(c)])}
     # 패스 신호: 라인업 발표 뒤 픽 종류가 바뀐 경기(승무패·핸디 ↔ 언오버, 라인 이동 없음) — 사이트의 isPass와 같은 기준
-    def is_pass(p):
-        f = p.get("first")
-        if not (f and p.get("lineup") and pick_key(f) != pick_key(p)):
-            return False
-        if (f["mkt"] == "언오버") == (p["mkt"] == "언오버"):
-            return False
-        for k in ("ah_line", "ou_line"):
-            if f.get(k) is not None and p.get(k) is not None and f[k] != p[k]:
-                return False
-        return True
     graded = [p for p in picks.values() if p.get("first") and p["first"].get("res") is not None]
     pas = [p for p in graded if is_pass(p)]
+    out["first"]["rec"] = agg([p["first"] for p in graded if p.get("rec")])
     out["first"]["pass"] = {"패스 붙은 첫 픽": agg([p["first"] for p in pas]),
                             "패스 붙은 바뀐 새 픽": agg([p for p in pas if p.get("res") is not None]),
                             "패스 아닌 첫 픽 (라인업 확정 경기)": agg([p["first"] for p in graded if p.get("lineup") and not is_pass(p)])}
