@@ -950,7 +950,7 @@ def choose_pick(mk, F, hn, an):
         c["dec"] = am_to_dec(am)
     pool = [c for c in cands if c["sel"] != "d" and not (c["mkt"] == "승무패" and c.get("dec") and c["dec"] < MIN_X12_DEC)]
     best = dict(max(pool, key=lambda c: (c["fin"], c["align"])))
-    best["alts"] = [{k: c.get(k) for k in ("mkt", "label", "p", "imp", "fin", "edge", "gap")} for c in cands]
+    best["alts"] = [{k: c.get(k) for k in ("mkt", "sel", "line", "label", "p", "imp", "fin", "edge", "gap")} for c in cands]
     best["has_odds"] = bool(mk["x12"].get("imp") or mk["ou"].get("imp"))
     return best
 

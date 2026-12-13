@@ -344,12 +344,29 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 pk["rec"] = rec_ok(pk)
             elif pk and "rec" not in pk:
                 pk["rec"] = rec_ok(pk)   # 이 기능 이전에 시작한 경기: 고정된 상태로 한 번만 채움
+            # 로또픽용 후보: 시작 전 경기의 승·무·패, 핸디 양쪽, 언오버 양쪽 (확률·배당)
+            cands = None
+            if not started and os.path.exists(gfile):
+                an_c = (load(gfile, {}) or {}).get("an") or {}
+                mk_c = an_c.get("markets"); alts = (an_c.get("pick") or {}).get("alts") or []
+                if mk_c and alts:
+                    cands = []
+                    # 예전에 저장된 분석은 sel·line이 없어서 순서로 채움 (승·무·패, 핸디 홈·원정, 오버·언더)
+                    SEQ = [("승무패", "h", None), ("승무패", "d", None), ("승무패", "a", None), ("핸디", "h", "ah"), ("핸디", "a", "ah"), ("언오버", "over", "ou"), ("언오버", "under", "ou")]
+                    if len(alts) == 7 and any("sel" not in a for a in alts):
+                        alts = [dict(a, sel=q[1], line=(mk_c[q[2]].get("line") if q[2] else None)) for a, q in zip(alts, SEQ)]
+                    for a in alts:
+                        od = pick_dec(a, mk_c)
+                        fin = a.get("fin") if a.get("fin") is not None else a.get("p")
+                        if od and fin:
+                            cands.append([a["mkt"], a["sel"], a.get("line"), a["label"], round(fin, 3), round(od, 2)])
             games.append({
                 "eid": eid, "comp": m["comp"], "compKo": COMP_KO[m["comp"]], "kick": m["date"],
                 "state": m["state"], "detail": m.get("detail"), "done": m["done"],
                 "score": {"h": m.get("hs"), "a": m.get("as")} if m.get("hs") is not None and m["state"] != "pre" else None,
                 "h": team_js(m["h"]), "a": team_js(m["a"]),
                 "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od", "rec")} if pk else None,
+                "c": cands,
                 "pro": ((pk.get("first") or pk).get("pro") if pk else None),
                 "has": os.path.exists(gfile),
             })

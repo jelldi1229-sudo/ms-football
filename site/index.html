@@ -88,7 +88,7 @@ body.hasslip > .wrap{padding-bottom:64px}
 nav.seg a{font-size:13px}
 .mbc{background:var(--card);border-radius:18px;overflow:hidden;margin:10px 0;border:2px solid var(--line);font-family:'Jua','Noto Sans KR',sans-serif}
 .mbh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 14px;background:var(--soft);color:var(--sub)}
-.mbt{font-size:19px}.mbp{border-radius:999px;padding:2px 10px;font-size:13px;background:var(--card);white-space:nowrap}
+.mbt{font-size:19px}.mblt{font-size:12px;background:#F5C518;color:#111214;border-radius:999px;padding:1px 8px;margin-right:6px;vertical-align:3px}.mbp{border-radius:999px;padding:2px 10px;font-size:13px;background:var(--card);white-space:nowrap}
 .mbl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;border-top:1px dashed var(--line);cursor:pointer}
 .mbn{font-size:14px;color:var(--ink)}.mbs{font-size:16px;margin:0 5px}.mbk{font-size:12px;color:var(--sub);margin-top:2px;font-family:'Noto Sans KR',sans-serif}
 .mbm{font-size:12px;color:var(--mute);white-space:nowrap}
@@ -101,6 +101,12 @@ nav.seg a{font-size:13px}
 .mbc.p{border-color:#85B7EB}.mbc.p .mbh{background:#B5D4F4;color:#042C53}.mbc.p .mbp{background:#fff;color:#0C447C}
 [data-theme=dark] .mbc.h .mbh{background:#085041;color:#E1F5EE}[data-theme=dark] .mbc.m .mbh{background:#712B13;color:#FAECE7}[data-theme=dark] .mbc.p .mbh{background:#0C447C;color:#E6F1FB}
 [data-theme=dark] .mbr.h{background:#085041;color:#E1F5EE}[data-theme=dark] .mbr.m{background:#712B13;color:#FAECE7}[data-theme=dark] .mbr.p{background:#0C447C;color:#E6F1FB}
+.ltbox{margin-top:10px;border:2px solid #F5C518}.lth{font-family:'Jua','Noto Sans KR',sans-serif;font-size:20px;color:#7A5B00}
+.ltrow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.ltc{border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:999px;padding:4px 11px;font-size:12.5px;cursor:pointer}
+.ltc.on{background:#F5C518;border-color:#F5C518;color:#111214;font-weight:800}
+.ltgo{width:100%;margin-top:6px;border:0;border-radius:12px;padding:12px;font-size:16px;font-family:'Jua','Noto Sans KR',sans-serif;background:#1A44A8;color:#fff;cursor:pointer}
+.ltc2{margin-top:10px;padding:8px 10px;border:1px dashed #F5C518;border-radius:14px}.ltsave{width:100%;margin-top:6px;border:1px solid #1A44A8;background:transparent;color:#1A44A8;border-radius:10px;padding:8px;font-weight:800;font-size:13px;cursor:pointer}
+.stag.lt{background:#FFF4D6;color:#7A5B00}
 .cbox{padding:8px 10px;margin:6px 0}.dayh{margin:18px 2px 0;padding:8px 10px;border-radius:10px;background:#F5C518;color:#111214;font-weight:800;font-size:14px}.dayh .cnt{font-weight:600;font-size:12px;margin-left:4px}.cbl.sub{background:#fff7e0;border-radius:6px;padding:6px 4px}[data-theme=dark] .cbl.sub{background:#3a2f0b}.subb{display:inline-block;font-size:10px;font-weight:800;color:#111214;background:#F5C518;border-radius:4px;padding:0 5px;margin-right:4px}.cbh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 6px;font-size:12px;margin-bottom:4px}.cbh span{color:var(--sub)}
 .cbl{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"ct cm cl" "cp cp co";gap:2px 8px;align-items:center;font-size:12.5px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}.cbl .ct{grid-area:ct}.cbl .cm{grid-area:cm}.cbl .cl{grid-area:cl}.cbl .cp{grid-area:cp;font-weight:600}.cbl .co{grid-area:co}
 .cbl .ct{color:var(--mute)}.cbl .cm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cbl .cp{white-space:nowrap}.cbl .co{text-align:right;font-weight:800;font-size:13px;color:var(--gold2,#B8860B)}
@@ -588,7 +594,7 @@ async function renderMy(){
     const rs=b.legs.map(lres), hit=rs.filter(r=>r!=null&&r>0).length, left=rs.filter(r=>r==null).length;
     const first=b.legs.reduce((a,L)=>Math.min(a,Date.parse(L.kick)),Infinity), fd=kst(new Date(first).toISOString());
     const head=s[0]==="h"?"조합 적중":s[0]==="m"?"조합 미적중":s[0]==="p"?`진행 중 · ${left}경기 남음`:`대기 · ${fd.getUTCMonth()+1}/${fd.getUTCDate()} ${hm(new Date(first).toISOString())} 시작`;
-    return `<div class="mbc ${s[0]}"><div class="mbh"><span class="mbt">${head}</span><span class="mbp">${hit}/${b.legs.length} · ${b.od?b.od.toFixed(2)+"배":"–"}</span></div>
+    return `<div class="mbc ${s[0]}"><div class="mbh"><span class="mbt">${b.lotto?`<span class="mblt">로또</span>`:""}${head}</span><span class="mbp">${hit}/${b.legs.length} · ${b.od?b.od.toFixed(2)+"배":"–"}</span></div>
     ${b.legs.map((L,k)=>{const g=gOf(L);if(g){MYG.push(g);GINFO[String(g.eid)]=ginfo(g)}const r=rs[k],lv=LIVE[L.eid];
       const sc=lv&&lv.state!=="pre"&&lv.score?`${lv.score.h} : ${lv.score.a}`:(g&&g.score&&g.score.h!=null?`${g.score.h} : ${g.score.a}`:"");
       const clk=lv&&lv.state==="in"&&lv.disp?` <small class="mbm">${esc(lv.short||lv.disp)}</small>`:"";
@@ -604,6 +610,52 @@ async function renderMy(){
   app.innerHTML=h;
 }
 // ── 추천: 첫 픽 중 상성·흐름이 둘 다 그 픽을 받쳐주는 경기만 모아 보기
+// ── 로또픽: 한 회차 경기들의 모든 후보(승·무·패, 핸디, 언오버)로 목표 배당 이상 다폴더(최대 10)를 만들고, 맞을 확률이 높은 순으로
+let LT={day:null,target:100,res:[],all:[]};
+const LTARGETS=[50,100,200,500];
+function ltCands(g){return (g.c||[]).map(c=>({mkt:c[0],sel:c[1],line:c[2],label:c[3],fin:c[4],od:c[5]})).filter(c=>c.od>=1.2&&c.fin>=0.12&&c.fin*c.od>=0.85)}
+function ltPool(){const now=Date.now();return LT.all.filter(g=>g.c&&g.state==="pre"&&Date.parse(g.kick)>now&&bday(g.kick)===LT.day&&ltCands(g).length)}
+function genLotto(){
+  const P=ltPool(), T=LT.target, out=[], seen={};
+  if(P.length<2){LT.res=[];return}
+  for(let t=0;t<6000;t++){
+    const order=P.slice().sort(()=>Math.random()-.5); const legs=[]; let od=1,pr=1;
+    for(const g of order){
+      if(legs.length>=10||od>=T) break; if(Math.random()<0.3) continue;
+      const cs=ltCands(g), need=Math.max(1.2,Math.pow(T/od,1/Math.max(1,Math.min(10-legs.length,order.length-legs.length))));
+      const w=cs.map(c=>Math.pow(c.fin,1.5)*Math.pow(c.fin*c.od,4)*(c.od>=need*0.7?1.6:1)); const sum=w.reduce((a,b)=>a+b,0);
+      let r=Math.random()*sum,k=0; while(k<cs.length-1&&(r-=w[k])>0)k++;
+      const c=cs[k]; legs.push({g,c}); od*=c.od; pr*=c.fin;
+    }
+    if(od<T||od>T*2.5||legs.length<3) continue;
+    const key=legs.map(x=>x.g.eid+x.c.sel+x.c.mkt).sort().join(","); if(seen[key]) continue; seen[key]=1;
+    out.push({legs:legs.sort((a,b)=>Date.parse(a.g.kick)-Date.parse(b.g.kick)),od,pr});
+  }
+  out.sort((a,b)=>b.pr-a.pr);
+  const res=[]; for(const c of out){if(res.some(r=>c.legs.filter(x=>r.legs.some(y=>y.g.eid===x.g.eid)).length>c.legs.length/2))continue;res.push(c);if(res.length===3)break}
+  LT.res=res;
+}
+function ltSave(i){const c=LT.res[i];if(!c)return;const t=kst(new Date().toISOString());
+  const legs=c.legs.map(({g,c:x})=>({eid:String(g.eid),w:"l",comp:g.comp,compKo:g.compKo,kick:g.kick,h:g.h.ko,a:g.a.ko,mkt:x.mkt,sel:x.sel,label:x.label,line:x.line,od:x.od,fin:x.fin,rec:!!(g.pick&&g.pick.rec)}));
+  BETS.unshift({id:Date.now(),u:Date.now(),lotto:true,at:`${t.getUTCMonth()+1}/${t.getUTCDate()} ${String(t.getUTCHours()).padStart(2,"0")}:${String(t.getUTCMinutes()).padStart(2,"0")}`,legs,od:c.od,pr:c.pr});
+  LS.set("msf_bets",BETS);syncPush();toast("나의 배팅에 담았어요")}
+function ltBox(){
+  const days=[...new Set(LT.all.filter(g=>g.c&&g.state==="pre"&&Date.parse(g.kick)>Date.now()).map(g=>bday(g.kick)))].sort();
+  if(!days.length) return "";
+  if(!LT.day||!days.includes(LT.day)) LT.day=days[0];
+  const n=ltPool().length;
+  const chip=(on,t,f)=>`<button class="ltc${on?" on":""}" onclick="${f}">${t}</button>`;
+  let h=`<div class="card pad ltbox"><div class="lth">로또픽</div><div class="small" style="margin:2px 0 8px;line-height:1.5">한 회차 경기들의 승·무·패, 핸디, 언오버 후보를 모두 써서 목표 배당을 넘기는 다폴더(최대 10개)를 만들어요. 그중 맞을 확률이 가장 높은 3개를 보여줘요. 누를 때마다 새로 만들어요.</div>
+   <div class="ltrow">${days.map(d=>{const [y,m,dd]=d.split("-").map(Number);return chip(d===LT.day,`${m}/${dd} 회차`,`LT.day='${d}';LT.res=[];renderRec()`)}).join("")}</div>
+   <div class="ltrow">${LTARGETS.map(x=>chip(x===LT.target,`${x}배 이상`,`LT.target=${x};LT.res=[];renderRec()`)).join("")}</div>
+   <button class="ltgo" onclick="genLotto();LT.tried=1;renderRec()">로또픽 생성</button><div class="small" style="color:var(--mute);margin-top:4px">이 회차 후보 경기 ${n}개</div>`;
+  if(LT.res.length) h+=LT.res.map((c,i)=>`<div class="ltc2"><div class="cbh"><b>로또픽 ${i+1} · ${c.legs.length}폴더</b><span>합계 <b>${c.od.toFixed(1)}배</b> · 모두 맞을 확률 약 <b>${(c.pr*100).toFixed(c.pr<0.01?2:1)}%</b></span></div>
+     ${c.legs.map(({g,c:x})=>{const d=kst(g.kick);const tag=x.sel==="d"?`<span class="stag lt">무승부</span>`:x.od>=3?`<span class="stag lt">역배</span>`:"";return `<div class="cbl" onclick="location.hash='#/g/${g.eid}'"><span class="ct">${d.getUTCMonth()+1}/${d.getUTCDate()} ${hm(g.kick)}</span><span class="cm">${esc(sn(g.h.ko))} - ${esc(sn(g.a.ko))}</span><span class="cl">${esc(g.compKo)}</span><span class="cp">${esc(x.mkt)} ${esc(sLab(x.label))} <small style="color:var(--mute)">${pct(x.fin)}</small> ${tag}</span><span class="co">${x.od.toFixed(2)}</span></div>`}).join("")}
+     <button class="ltsave" onclick="ltSave(${i})">나의 배팅에 담기</button></div>`).join("");
+  else if(LT.tried) h+=`<div class="small" style="margin-top:8px"><span class="passb">패스</span> 이 회차는 조건에 맞는 로또픽을 못 만들었어요. 목표 배당을 낮추거나 다른 회차를 골라 보세요.</div>`;
+  h+=`<div class="small" style="color:var(--mute);margin-top:8px">맞을 확률은 각 픽 최종 확률을 곱한 값이에요. 100배짜리는 보통 1% 안팎이라 작게 즐기는 용도로 보세요.</div></div>`;
+  return h;
+}
 const rtag=pro=>{pro=Array.isArray(pro)?pro:[];const F=pro.includes("흐름"),I=pro.includes("일정");return F&&I?`<span class="s">★ 상성·흐름·일정 모두</span>`:F?`<span>상성·흐름 모두</span>`:`<span class="si">상성·일정 (흐름 없음)</span>`};
 async function renderRec(){
   if(!BT){try{BT=(await J("data/record.json")).backtest||{}}catch(e){BT={}}}
@@ -627,6 +679,7 @@ async function renderRec(){
     <ul class="small" style="margin:6px 0 6px 18px;padding:0;line-height:1.6"><li>패스 (라인업 뒤 승무패·핸디 ↔ 언오버로 바뀐 픽)</li><li>최종 확률 55~60% 픽 (검증 50% 안팎)</li><li>일정이 받쳐주지 않는 언오버 픽 (검증 50% 안팎)</li></ul>
     <div class="rstat"><div><span>거르고 남은 픽 (시즌 검증)</span><b>408경기 67.2%</b></div><div><span>상성·흐름 / 상성·일정(흐름 없음)</span><b>68.4% / 62.0%</b></div></div>
     <div class="small" style="color:var(--mute)">같은 지난 경기로 기준을 골라서 실제 성적은 이보다 조금 낮을 수 있어요.${Object.keys(cut).length?` 이번에 거른 픽: ${Object.entries(cut).map(([k,v])=>`${k} ${v}`).join(", ")}`:""}</div></div>`;
+  LT.all=all; h+=ltBox();
   // ── 조합: 서버가 만든 것(data/combos.json). 첫 경기가 시작되면 고정돼서 결과까지 남음
   let CB={upcoming:[],locked:[],leagues:[]};try{CB=await J("data/combos.json")}catch(e){}
   const GM={};all.forEach(g=>GM[g.eid]=g);
