@@ -210,7 +210,7 @@ def rec_ok(p):
     """추천 탭 기준 (사이트 renderRec과 같게). 경기 시작 전까지 매번 다시 보고, 시작 뒤에는 그대로 둔다."""
     f = p.get("first") or p
     pro = f.get("pro")
-    if not isinstance(pro, list) or "상성" not in pro or "흐름" not in pro:
+    if not isinstance(pro, list) or "상성" not in pro or ("흐름" not in pro and "일정" not in pro):
         return False
     fin = f.get("fin") if f.get("fin") is not None else f.get("p")
     if fin is None or is_pass(p):

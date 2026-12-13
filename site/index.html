@@ -87,6 +87,7 @@ nav.seg a{font-size:13px}
 .cbl{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"ct cm cl" "cp cp co";gap:2px 8px;align-items:center;font-size:12.5px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}.cbl .ct{grid-area:ct}.cbl .cm{grid-area:cm}.cbl .cl{grid-area:cl}.cbl .cp{grid-area:cp;font-weight:600}.cbl .co{grid-area:co}
 .cbl .ct{color:var(--mute)}.cbl .cm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cbl .cp{white-space:nowrap}.cbl .co{text-align:right;font-weight:800;font-size:13px;color:var(--gold2,#B8860B)}
 .cbl .cl{font-size:10px;text-align:center;border-radius:4px;padding:1px 5px;white-space:nowrap;background:var(--soft);color:var(--sub)}.cbl .cl.y{background:#1A44A8;color:#fff}
+.rtag span.si:first-child{background:#FFF4D6;color:#7A5B00}[data-theme=dark] .rtag span.si:first-child{background:#3a2f0b;color:#F5C518}
 .rtag{display:flex;align-items:center;gap:6px;margin:10px 2px 3px;font-size:11.5px}.rtag span:first-child{background:var(--soft);color:var(--sub);border-radius:999px;padding:2px 9px;font-weight:700}.rtag span.s{background:#FFF3C4;color:#7a5b00;border:1px solid var(--gold)}[data-theme=dark] .rtag span.s{background:#4a3c00;color:#FFE27A}.rtag .t{color:var(--mute)}.rsec{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 2px;padding:8px 12px;background:var(--main);color:#fff;border-radius:10px;font-size:14px}.rsec span{font-size:12px;opacity:.85}.rsub{margin:4px 2px 0}.rtag+.gc{margin-top:2px}
 .rstat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.rstat div{background:var(--soft);border-radius:10px;padding:8px 6px;text-align:center}.rstat span{display:block;font-size:10.5px;color:var(--mute)}.rstat b{font-size:13px}
 .lgh.my::before{display:none}.lgh.my{display:flex;align-items:center;gap:6px}.lgh.my svg{color:#C9A000}
@@ -544,12 +545,13 @@ async function renderMy(){
   app.innerHTML=h;
 }
 // ── 추천: 첫 픽 중 상성·흐름이 둘 다 그 픽을 받쳐주는 경기만 모아 보기
+const rtag=pro=>{pro=Array.isArray(pro)?pro:[];const F=pro.includes("흐름"),I=pro.includes("일정");return F&&I?`<span class="s">★ 상성·흐름·일정 모두</span>`:F?`<span>상성·흐름 모두</span>`:`<span class="si">상성·일정 (흐름 없음)</span>`};
 async function renderRec(){
   if(!BT){try{BT=(await J("data/record.json")).backtest||{}}catch(e){BT={}}}
   const now=Date.now(); let all=[];
   for(const d of IDX.dates){try{const D=await loadDay(d);(D.games||[]).forEach(g=>all.push(g))}catch(e){}}
   const seen={}; all=all.filter(g=>!seen[g.eid]&&(seen[g.eid]=1));
-  const base=g=>g.pick&&(!LIVE[g.eid]||LIVE[g.eid].state==="pre")&&g.state==="pre"&&Date.parse(g.kick)>now&&Array.isArray(g.pro)&&g.pro.includes("상성")&&g.pro.includes("흐름");
+  const base=g=>g.pick&&(!LIVE[g.eid]||LIVE[g.eid].state==="pre")&&g.state==="pre"&&Date.parse(g.kick)>now&&Array.isArray(g.pro)&&g.pro.includes("상성")&&(g.pro.includes("흐름")||g.pro.includes("일정"));
   const FP=g=>g.pick.first||g.pick, FIN=g=>{const f=FP(g);return f.fin!=null?f.fin:f.p};
   // 걸러내는 기준 (시즌 검증: 거르고 남은 329경기 68.4%, 앞 절반 68.9% / 뒤 절반 67.9%)
   const noSI=g=>!g.pro.includes("상성")&&!g.pro.includes("일정");
@@ -562,9 +564,9 @@ async function renderRec(){
   const pre=rec.filter(g=>g.pick.lineup!==true&&g.pick.risk==="무관");
   const wait=rec.length-conf.length-pre.length;
   let h=`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">추천 픽</div>
-    <div class="small" style="line-height:1.55">고정된 첫 픽 중 <b>상성과 흐름이 둘 다 그 픽 쪽</b>인 경기에서, 아래 기준으로 걸렀어요.</div>
+    <div class="small" style="line-height:1.55">고정된 첫 픽 중 <b>상성이 그 픽 쪽이고, 흐름이나 일정도 같은 쪽</b>인 경기에서, 아래 기준으로 걸렀어요.</div>
     <ul class="small" style="margin:6px 0 6px 18px;padding:0;line-height:1.6"><li>패스 (라인업 뒤 승무패·핸디 ↔ 언오버로 바뀐 픽)</li><li>최종 확률 55~60% 픽 (검증 50% 안팎)</li><li>일정이 받쳐주지 않는 언오버 픽 (검증 50% 안팎)</li></ul>
-    <div class="rstat"><div><span>거르고 남은 픽 (시즌 검증)</span><b>329경기 68.4%</b></div><div><span>앞 절반 / 뒤 절반</span><b>68.9% / 67.9%</b></div></div>
+    <div class="rstat"><div><span>거르고 남은 픽 (시즌 검증)</span><b>408경기 67.2%</b></div><div><span>상성·흐름 / 상성·일정(흐름 없음)</span><b>68.4% / 62.0%</b></div></div>
     <div class="small" style="color:var(--mute)">같은 지난 경기로 기준을 골라서 실제 성적은 이보다 조금 낮을 수 있어요.${Object.keys(cut).length?` 이번에 거른 픽: ${Object.entries(cut).map(([k,v])=>`${k} ${v}`).join(", ")}`:""}</div></div>`;
   // ── 조합: 서버가 만든 것(data/combos.json). 첫 경기가 시작되면 고정돼서 결과까지 남음
   let CB={upcoming:[],locked:[],leagues:[]};try{CB=await J("data/combos.json")}catch(e){}
@@ -608,8 +610,7 @@ async function renderRec(){
     list.forEach(g=>{
       const k=dkey(g);
       if(k!==last){last=k;s+=`<div class="lgh">${k} <span class="cnt">${list.filter(x=>dkey(x)===k).length}경기</span></div>`}
-      const three=g.pro.includes("일정");
-      s+=`<div class="rtag"><span class="${three?"s":""}">${three?"★ 상성·흐름·일정 모두":"상성·흐름 모두"}</span><span class="t">${esc(g.compKo)}</span></div>`+gameCard(g,false);
+      s+=`<div class="rtag">${rtag(g.pro)}<span class="t">${esc(g.compKo)}</span></div>`+gameCard(g,false);
     });
     return s;
   };
@@ -631,8 +632,7 @@ async function renderRec(){
     let last="";
     done.forEach(g=>{const d=kst(g.kick),k=(d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+DOW[d.getUTCDay()]+")";
       if(k!==last){last=k;hEnd+=`<div class="lgh">${k} <span class="cnt">${done.filter(x=>{const e=kst(x.kick);return e.getUTCMonth()===d.getUTCMonth()&&e.getUTCDate()===d.getUTCDate()}).length}경기</span></div>`}
-      const three=Array.isArray(g.pro)&&g.pro.includes("일정");
-      hEnd+=`<div class="rtag"><span class="${three?"s":""}">${three?"★ 상성·흐름·일정 모두":"상성·흐름 모두"}</span><span class="t">${esc(g.compKo)}</span></div>`+gameCard(g,false)});
+      hEnd+=`<div class="rtag">${rtag(g.pro)}<span class="t">${esc(g.compKo)}</span></div>`+gameCard(g,false)});
   }
   // 시작·끝난 조합 (고정)
   const LK=(CB.locked||[]).filter(c=>now-Math.max(...c.legs.concat(c.sub?[c.sub]:[]).map(L=>Date.parse(L.kick)))<26*3600e3).slice().sort((a,b)=>(b.locked_at||"").localeCompare(a.locked_at||""));
