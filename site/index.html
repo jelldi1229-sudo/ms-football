@@ -281,8 +281,11 @@ function liveRes(g,pk){
   const L=LIVE[g.eid]; const sc=L&&L.state==="post"?L.score:(g.state==="post"?g.score:null);
   return sc?settleJs(pk,sc.h,sc.a):null;
 }
-// 패스: 라인업 발표 뒤 다시 본 픽이 첫 픽과 달라진 경기 (시즌 검증: 이때 첫 픽 47.7% 적중, 수익률 -22.8%)
-const isPass=p=>!!(p&&p.first&&p.lineup&&pkey(p.first)!==pkey(p));
+// 패스: 라인업 발표 뒤 픽 종류가 바뀐 경기 (승무패·핸디 ↔ 언오버). 시즌 검증 181경기: 첫 픽 51.4% 적중, 수익률 -13.3%
+// 같은 방향(마핸↔승)이나 반대쪽(홈↔원정)으로 바뀐 경기는 첫 픽 성적이 평소와 비슷해서 패스 아님.
+// 핸디·언오버 라인이 움직인 경기는 첫 픽이 더 좋은 라인을 잡았을 수 있어서 패스 아님.
+const isOU=x=>x&&x.mkt==="언오버";
+const isPass=p=>!!(p&&p.first&&p.lineup&&pkey(p.first)!==pkey(p)&&isOU(p.first)!==isOU(p)&&!lineChanged(p.first,p));
 const PASSB=`<span class="passb">패스</span>`;
 function pickChip(p,short,g){
   if(!p) return "";
@@ -486,6 +489,7 @@ function recStr(x){return x&&x.n?`${x.w}승 ${x.d}무 ${x.l}패`:"기록 없음"
 async function renderGame(eid){
   G=await J("data/g/"+eid+".json"); const an=G.an, p=an.pick, mk=an.markets; if(isApp())pushPrep();
   const L=LIVE[eid]; const stt=an.pick_state||{};
+  const PS=Object.assign({},p,{first:an.first,lineup:stt.lineup,ah_line:mk.ah&&mk.ah.line,ou_line:mk.ou&&mk.ou.line});
   let h=`<div><button class="back" onclick="history.length>1?history.back():location.hash='#/'">‹ 목록</button></div>`;
   h+=`<div class="card pad"><div class="small" style="text-align:center">${esc(G.compKo)} · ${(()=>{const d=kst(G.kick);return (d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+DOW[d.getUTCDay()]+") "+hm(G.kick)})()}${G.venue?" · "+esc(G.venue):""}</div>
    <div class="mh" style="margin-top:8px"><div>${img(G.h)}<div class="nm">${esc(G.h.ko)}</div><div class="small">홈</div></div>
@@ -494,7 +498,7 @@ async function renderGame(eid){
    </div>`;
   // 픽: 첫 픽(고정)이 메인, 지금 판단은 달라졌을 때 따로
   const F=an.first||p, hasF=!!an.first, same=!hasF||pkey(F)===pkey(p), RK=an.risk||{};
-  h+=`<div class="pick"><div class="stt">${hasF||stt.locked?`<span class="lkb">고정</span><span>처음 나온 픽 · ${esc(F.at||stt.at||"")} — 이후 바뀌지 않음</span>${stt.lineup?`<span class="lub">${CHK}라인업 확정</span>`:""}${stt.lineup&&hasF&&!same?`<span class="passb" style="margin-left:6px">패스</span>`:""}`:`<span class="prb">예상</span><span>배당이 나오면 그때 픽으로 고정돼요</span>`}</div>
+  h+=`<div class="pick"><div class="stt">${hasF||stt.locked?`<span class="lkb">고정</span><span>처음 나온 픽 · ${esc(F.at||stt.at||"")} — 이후 바뀌지 않음</span>${stt.lineup?`<span class="lub">${CHK}라인업 확정</span>`:""}${isPass(PS)?`<span class="passb" style="margin-left:6px">패스</span>`:""}`:`<span class="prb">예상</span><span>배당이 나오면 그때 픽으로 고정돼요</span>`}</div>
    <div class="lab">${esc(F.mkt)} · ${esc(F.label)}</div>
    <div class="meta"><span>최종 확률 <b>${pct(F.fin!=null?F.fin:F.p)}</b></span><span>모델 ${pct(F.p)}</span>${F.imp!=null?`<span>배당 ${pct(F.imp)}</span><span>모델−배당 ${sgn(Math.round(F.edge*1000)/10)}%p</span>`:`<span>배당 없음(모델만)</span>`}${F.gap!=null?`<span>모델 기대값의 라인 대비 ${sgn(F.gap)}골</span>`:""}</div>
    ${same?`<div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"gon":"goff"}">${g}</span>`).join("")}<span class="gcnt">그림 ${F.aligned!=null?F.aligned:an.story.aligned}/5</span>${hasF?chgTag(F.aligned,an.story.aligned,stt.at,true):""}</div>`:`<div class="grps"><span class="gcnt">그림 ${F.aligned}/5</span></div>`}
@@ -506,7 +510,7 @@ async function renderGame(eid){
      <div class="lab2">${esc(p.mkt)} · ${esc(p.label)} <span class="n" style="color:var(--blue)">${pct(p.fin)}</span></div>
      ${lcs.length?`<div class="small">달라진 이유: ${lcs.join(" · ")}${stt.lineup?" · 라인업 발표":""}</div>`:(stt.lineup?`<div class="small">달라진 이유: 라인업 발표</div>`:"")}
      <div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"rk fix":"rk"}" style="${an.story.groups.includes(g)?"":"color:var(--mute);border:1px solid var(--line)"}">${g}</span>`).join("")}<span class="alb ${alCls(an.story.aligned).split(" ")[1]}">그림 ${an.story.aligned}/5</span></div>
-     ${stt.lineup?`<div class="note"><span class="passb">패스</span>라인업 발표 뒤 픽이 바뀐 경기예요. 시즌 검증에서 이런 경기의 첫 픽은 47.7%만 맞았어요.</div>`:""}<div class="note">첫 픽은 그대로 고정이고, 이건 참고용 지금 판단이에요. 둘 다 따로 채점해요.</div></div>`;
+     ${isPass(PS)?`<div class="note"><span class="passb">패스</span>라인업 발표 뒤 픽 종류가 바뀐 경기예요(승무패·핸디 ↔ 언오버). 시즌 검증에서 이런 경기는 첫 픽 51.4%, 바뀐 픽 51.9%로 둘 다 반반이었어요.</div>`:""}<div class="note">첫 픽은 그대로 고정이고, 이건 참고용 지금 판단이에요. 둘 다 따로 채점해요.</div></div>`;
   }
   if(RK.lv){
     const r=RISK[RK.lv]||["",RK.lv]; const al=RK.alt;
