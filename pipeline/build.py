@@ -257,6 +257,22 @@ def record(picks):
     out["first"]["vs"] = {"같은 픽": agg([f for f, c in both if pick_key(f) == pick_key(c)]),
                           "첫 픽 (달라진 경기)": agg([f for f, c in both if pick_key(f) != pick_key(c)]),
                           "지금 판단 (달라진 경기)": agg([c for f, c in both if pick_key(f) != pick_key(c)])}
+    # 패스 신호: 라인업 발표 뒤 픽 종류가 바뀐 경기(승무패·핸디 ↔ 언오버, 라인 이동 없음) — 사이트의 isPass와 같은 기준
+    def is_pass(p):
+        f = p.get("first")
+        if not (f and p.get("lineup") and pick_key(f) != pick_key(p)):
+            return False
+        if (f["mkt"] == "언오버") == (p["mkt"] == "언오버"):
+            return False
+        for k in ("ah_line", "ou_line"):
+            if f.get(k) is not None and p.get(k) is not None and f[k] != p[k]:
+                return False
+        return True
+    graded = [p for p in picks.values() if p.get("first") and p["first"].get("res") is not None]
+    pas = [p for p in graded if is_pass(p)]
+    out["first"]["pass"] = {"패스 붙은 첫 픽": agg([p["first"] for p in pas]),
+                            "패스 붙은 바뀐 새 픽": agg([p for p in pas if p.get("res") is not None]),
+                            "패스 아닌 첫 픽 (라인업 확정 경기)": agg([p["first"] for p in graded if p.get("lineup") and not is_pass(p)])}
     out["first"]["recent"] = [{"d": p["date"], "c": COMP_KO.get(p["comp"]), "m": f"{p['h']} - {p['a']}", "pick": p["label"],
                                "mkt": p["mkt"], "s": p.get("score"), "res": p["res"], "al": p.get("aligned"), "risk": p.get("risk")}
                               for p in sorted(frows, key=lambda p: p["date"] or "", reverse=True)[:40]]
