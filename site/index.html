@@ -635,7 +635,14 @@ async function renderMy(){
 // ── 로또픽: 한 회차 경기들의 모든 후보(승·무·패, 핸디, 언오버)로 목표 배당 이상 다폴더(최대 10)를 만들고, 맞을 확률이 높은 순으로
 let LT={day:null,target:100,res:[],all:[]};
 const LTARGETS=[50,100,200,500];
-function ltCands(g){return (g.c||[]).map(c=>({mkt:c[0],sel:c[1],line:c[2],label:c[3],fin:c[4],od:c[5]})).filter(c=>c.od>=1.2&&c.fin>=0.12&&c.fin*c.od>=0.85)}
+// 역배·무승부는 픽이 플핸(+)인 경기에서만: 무승부, 그리고 플핸 받은 팀의 승(역배)
+function ltPlus(g){const p=g.pick||{},f=p.first||p;return f.mkt==="핸디"&&/\+/.test(f.label||"")?f.sel:null}
+function ltCands(g){const cs=(g.c||[]).map(c=>({mkt:c[0],sel:c[1],line:c[2],label:c[3],fin:c[4],od:c[5]})).filter(c=>c.od>=1.2&&c.fin>=0.12&&c.fin*c.od>=0.85);
+  const w=cs.filter(c=>c.mkt==="승무패"),pl=ltPlus(g);
+  return cs.filter(c=>{if(c.mkt!=="승무패")return true;
+    if(c.sel==="d")return !!pl;
+    const o=w.find(x=>x.sel===(c.sel==="h"?"a":"h")); const dog=o?c.od>o.od:c.od>=3;
+    return !dog||c.sel===pl})}
 function ltPool(){const now=Date.now();return LT.all.filter(g=>g.c&&g.state==="pre"&&Date.parse(g.kick)>now&&bday(g.kick)===LT.day&&ltCands(g).length)}
 function genLotto(){
   const P=ltPool(), T=LT.target, out=[], seen={};
@@ -667,7 +674,7 @@ function ltBox(){
   if(!LT.day||!days.includes(LT.day)) LT.day=days[0];
   const n=ltPool().length;
   const chip=(on,t,f)=>`<button class="ltc${on?" on":""}" onclick="${f}">${t}</button>`;
-  let h=`<div class="card pad ltbox"><div class="lth">로또픽</div><div class="small" style="margin:2px 0 8px;line-height:1.5">한 회차 경기들의 승·무·패, 핸디, 언오버, 3way 핸디(핸무 포함) 후보를 모두 써서 목표 배당을 넘기는 다폴더(최대 10개)를 만들어요. 그중 맞을 확률이 가장 높은 3개를 보여줘요. 누를 때마다 새로 만들어요.</div>
+  let h=`<div class="card pad ltbox"><div class="lth">로또픽</div><div class="small" style="margin:2px 0 8px;line-height:1.5">한 회차 경기들의 승·무·패, 핸디, 언오버, 3way 핸디(핸무 포함) 후보를 모두 써서 (역배·무승부는 픽이 플핸인 경기에서만) 목표 배당을 넘기는 다폴더(최대 10개)를 만들어요. 그중 맞을 확률이 가장 높은 3개를 보여줘요. 누를 때마다 새로 만들어요.</div>
    <div class="ltrow">${days.map(d=>{const [y,m,dd]=d.split("-").map(Number);return chip(d===LT.day,`${m}/${dd} 회차`,`LT.day='${d}';LT.res=[];renderRec()`)}).join("")}</div>
    <div class="ltrow">${LTARGETS.map(x=>chip(x===LT.target,`${x}배 이상`,`LT.target=${x};LT.res=[];renderRec()`)).join("")}</div>
    <button class="ltgo" onclick="genLotto();LT.tried=1;renderRec()">로또픽 생성</button><div class="small" style="color:var(--mute);margin-top:4px">이 회차 후보 경기 ${n}개</div>`;
