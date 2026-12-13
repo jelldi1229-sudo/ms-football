@@ -189,6 +189,19 @@ def main(days_ahead=3, h2h_years=6):
                 and now - dt.timedelta(hours=3) <= parse_utc(m["date"]) <= horizon]
     for m in upcoming:
         fetch_summary(m, force=True)
+    # 2-1) 끝난 지 12시간 안 된 경기: 경기 끝난 뒤에 받은 요약이 없으면 한 번 더 (슈팅·골 시간 → 억까 판단)
+    n_fin = 0
+    for m in ms:
+        if m["comp"] in MAIN and m["done"] and now - dt.timedelta(hours=12) <= parse_utc(m["date"]) <= now:
+            old = load(os.path.join(SUM, m["id"] + ".json")) or {}
+            try:
+                got = dt.datetime.strptime(old.get("at", ""), "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone(dt.timedelta(hours=9)))
+            except Exception:
+                got = None
+            if not got or got < parse_utc(m["date"]) + dt.timedelta(minutes=110) or not old.get("stats"):
+                fetch_summary(m, force=True); n_fin += 1
+    if n_fin:
+        print("끝난 경기 요약 다시 받음", n_fin)
     # 3) 다가오는 경기 두 팀의 최근 맞대결 요약(상성 이유용) — 한 번만
     cut = now - dt.timedelta(days=365 * h2h_years)
     pairs = {frozenset((m["h"]["id"], m["a"]["id"])) for m in upcoming}

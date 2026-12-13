@@ -99,9 +99,77 @@ def line_change(first, an):
     return out or None
 
 
+# ───────────────────────── 억까(운이 나빴던 미적중) ─────────────────────────
+GOALS = ("goal", "goal---header", "goal---volley", "goal---free-kick", "penalty---scored", "own-goal")
+XG_NEED, SOT_NEED, SOT_GOAL = 0.5, 0.8, 0.35
+
+
+def _margin(pk, x):
+    """기대득점 x=[홈, 원정]으로 본 그 픽의 여유(+면 적중 쪽)."""
+    m, s, xh, xa = pk["mkt"], pk["sel"], x[0], x[1]
+    if m == "승무패":
+        return (xh - xa) if s == "h" else (xa - xh) if s == "a" else None
+    if m == "핸디":
+        line = pk["line"] if s == "h" else -pk["line"]
+        return ((xh - xa) if s == "h" else (xa - xh)) + line
+    if m == "언오버":
+        return (xh + xa - pk["line"]) if s == "over" else (pk["line"] - xh - xa)
+    return None
+
+
+def luck(pk, m, XG):
+    """미적중이 운 탓이었는지: 85분 이후 골로 뒤집힘 / 기대득점(xG)이나 유효슈팅으로는 적중 쪽 / 우리 쪽 이른 퇴장.
+    모델을 고칠 일이 아닌 미적중을 표시하려는 것 (표시 전용)."""
+    res = pk.get("res")
+    if res is None or res >= 0:
+        return None
+    s = MD.summ(m["id"]) or {}
+    h, a = m["h"]["id"], m["a"]["id"]
+    why, st = [], []
+    stats = s.get("stats") or {}
+    sot = None
+    if h in stats and a in stats:
+        th, ta = stats[h].get("totalShots"), stats[a].get("totalShots")
+        oh, oa = stats[h].get("shotsOnTarget"), stats[a].get("shotsOnTarget")
+        if th is not None and ta is not None:
+            st.append(f"슈팅 {th:.0f}:{ta:.0f}" + (f" (유효 {oh:.0f}:{oa:.0f})" if oh is not None and oa is not None else ""))
+        if oh is not None and oa is not None:
+            sot = [oh * SOT_GOAL, oa * SOT_GOAL]
+    x = XG.get(m["id"])
+    if x:
+        st.append(f"xG {x[0]:.2f}:{x[1]:.2f}")
+    # 1) 85분 이후 골로 뒤집힘
+    ev = sorted([e for e in s.get("ev") or [] if e[0] in GOALS and e[1] is not None], key=lambda e: e[1])
+    hs = sum(1 for e in ev if e[2] == h); as_ = sum(1 for e in ev if e[2] == a)
+    if (hs, as_) == (m["hs"], m["as"]):
+        h85 = sum(1 for e in ev if e[2] == h and e[1] < 85); a85 = sum(1 for e in ev if e[2] == a and e[1] < 85)
+        r85 = settle(pk, h85, a85)
+        if r85 is not None and r85 > res:
+            late = [f"{e[1]}분" for e in ev if e[1] >= 85]
+            why.append(f"85분까지 {h85}:{a85}{'면 적중' if r85 > 0 else '면 적특' if r85 == 0 else '면 반미적중'}이었는데 {', '.join(late)} 골로 뒤집힘")
+    # 2) 경기 내용(기대득점)으로는 적중 쪽
+    if x:
+        v = _margin(pk, x)
+        if v is not None and v >= XG_NEED:
+            why.append(f"기대득점(xG) {x[0]:.1f}:{x[1]:.1f} — 경기 내용으로는 적중 쪽")
+    elif sot:
+        v = _margin(pk, sot)
+        if v is not None and v >= SOT_NEED:
+            why.append(f"유효슈팅으로 본 예상 골 {sot[0]:.1f}:{sot[1]:.1f} — 경기 내용으로는 적중 쪽")
+    # 3) 우리가 고른 쪽의 이른 퇴장 (승무패·핸디)
+    if pk["mkt"] in ("승무패", "핸디") and pk["sel"] in ("h", "a"):
+        me = h if pk["sel"] == "h" else a
+        for e in s.get("ev") or []:
+            if e[0] in ("red-card", "var---red-card-given") and e[2] == me and e[1] is not None and e[1] < 75:
+                why.append(f"{MD.tko(m[pk['sel']])} {e[1]}분 퇴장")
+                break
+    return {"y": bool(why), "why": why, "st": " · ".join(st)}
+
+
 def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
     now = dt.datetime.now(dt.timezone.utc)
     picks = load(PICKS, {}) or {}
+    XG = load(os.path.join(CACHE, "xg.json"), {}) or {}
     dates = [kst_date(d) for d in days]
     by_date = {d: [] for d in dates}
     for m in ms:
@@ -182,6 +250,18 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 pk["res"] = settle(pk, m["hs"], m["as"]); pk["score"] = f"{m['hs']}-{m['as']}"
             if pk and pk.get("first") and m["done"] and m.get("hs") is not None and "res" not in pk["first"]:
                 pk["first"]["res"] = settle(pk["first"], m["hs"], m["as"])
+            # 억까 표시: 끝난 지 4일 안 된 경기는 매번 다시 봄 (기대득점이 늦게 들어올 수 있음)
+            if pk and m["done"] and m.get("hs") is not None and (now - kick).days <= 4:
+                for obj in (pk.get("first"), pk):
+                    if obj and obj.get("res") is not None:
+                        try:
+                            L = luck(obj, m, XG)
+                        except Exception as e:
+                            print("억까 판단 실패", eid, e); L = None
+                        if L:
+                            obj["luck"] = L
+                        else:
+                            obj.pop("luck", None)
             # 이미 고정된 경기는 다시 분석하지 않으니, 저장된 분석에서 첫 픽을 받쳐준 갈래를 가져옴 (같은 픽일 때만)
             if pk and (pk.get("first") or pk) and not (pk.get("first") or pk).get("pro") and not started and os.path.exists(gfile):
                 g0 = load(gfile)
@@ -194,7 +274,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 "state": m["state"], "detail": m.get("detail"), "done": m["done"],
                 "score": {"h": m.get("hs"), "a": m.get("as")} if m.get("hs") is not None and m["state"] != "pre" else None,
                 "h": team_js(m["h"]), "a": team_js(m["a"]),
-                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line")} if pk else None,
+                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck")} if pk else None,
                 "pro": ((pk.get("first") or pk).get("pro") if pk else None),
                 "has": os.path.exists(gfile),
             })
@@ -273,8 +353,10 @@ def record(picks):
     out["first"]["pass"] = {"패스 붙은 첫 픽": agg([p["first"] for p in pas]),
                             "패스 붙은 바뀐 새 픽": agg([p for p in pas if p.get("res") is not None]),
                             "패스 아닌 첫 픽 (라인업 확정 경기)": agg([p["first"] for p in graded if p.get("lineup") and not is_pass(p)])}
+    fmiss = [p["first"] for p in picks.values() if p.get("first") and (p["first"].get("res") or 0) < 0]
+    out["first"]["luck"] = {"miss": len(fmiss), "luck": sum(1 for f in fmiss if (f.get("luck") or {}).get("y"))}
     out["first"]["recent"] = [{"d": p["date"], "c": COMP_KO.get(p["comp"]), "m": f"{p['h']} - {p['a']}", "pick": p["label"],
-                               "mkt": p["mkt"], "s": p.get("score"), "res": p["res"], "al": p.get("aligned"), "risk": p.get("risk")}
+                               "mkt": p["mkt"], "s": p.get("score"), "res": p["res"], "al": p.get("aligned"), "risk": p.get("risk"), "lk": bool((p.get("luck") or {}).get("y"))}
                               for p in sorted(frows, key=lambda p: p["date"] or "", reverse=True)[:40]]
     out["backtest"] = load(os.path.join(MODEL, "backtest.json"))
     out["updated"] = now_kst().strftime("%Y-%m-%d %H:%M")

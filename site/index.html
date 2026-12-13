@@ -116,6 +116,8 @@ main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 .stl{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:var(--ink)}
 .stp{font-size:11px;font-weight:700;color:var(--sky);border:1px dashed var(--sky);border-radius:999px;padding:0 7px}
 .res{font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px}
+.res.lk{background:#ede9fe;color:#5b21b6;margin-left:4px}[data-theme=dark] .res.lk{background:#4c1d95;color:#ddd6fe}
+.lkwhy{margin-top:6px;font-size:12px;color:#5b21b6;background:#f5f3ff;border-radius:8px;padding:6px 8px}[data-theme=dark] .lkwhy{background:#2e1065;color:#ddd6fe}
 .res.h{background:#dcfce7;color:#166534}.res.m{background:#fee2e2;color:#991b1b}.res.p{background:var(--soft);color:var(--sub)}
 [data-theme=dark] .res.h{background:#14532d;color:#bbf7d0}[data-theme=dark] .res.m{background:#7f1d1d;color:#fecaca}
 .small{font-size:12px;color:var(--mute)}
@@ -262,6 +264,8 @@ const SHORT_KEYS=Object.keys(SHORT).sort((a,b)=>b.length-a.length);
 const sLab=t=>{t=String(t||"");for(const k of SHORT_KEYS)if(t.includes(k))t=t.split(k).join(SHORT[k]);return t};
 const RISK={"무관":["ok","라인업 무관"],"주의":["warn","라인업 변동 주의"],"민감":["hot","라인업 따라 픽 바뀔 수 있음"],"확정":["fix","라인업 발표됨"]};
 const pkey=p=>p?[p.mkt,p.sel,p.line].join("|"):"";
+// 억까: 운이 나빴던 미적중 (85분 이후 골로 뒤집힘 / 기대득점·유효슈팅으로는 적중 쪽 / 우리 쪽 이른 퇴장) — 모델은 그대로
+const luckTag=o=>o&&o.luck&&o.luck.y&&o.res!=null&&o.res<0?`<span class="res lk" title="${esc(o.luck.why.join(" / "))}">억까</span>`:"";
 function resTag(res){if(res==null)return "";return res>0?`<span class="res h">${res===1?"적중":"반적중"}</span>`:res<0?`<span class="res m">${res===-1?"미적중":"반미적중"}</span>`:`<span class="res p">적특</span>`}
 const ahL=p=>p.ah_line!=null?p.ah_line:(p.mkt==="핸디"?p.line:null), ouL=p=>p.ou_line!=null?p.ou_line:(p.mkt==="언오버"?p.line:null);
 function lineChanged(f,p){const a1=ahL(f),a2=ahL(p),o1=ouL(f),o2=ouL(p);return (a1!=null&&a2!=null&&a1!==a2)||(o1!=null&&o2!=null&&o1!==o2)}
@@ -294,7 +298,7 @@ function pickChip(p,short,g){
   const ed=f.imp!=null?` <small>모델 ${pct(f.p)}·배당 ${pct(f.imp)}</small>`:"";
   const same=!p.first||pkey(p.first)===pkey(p);
   const chg=same&&p.first?chgTag(f.aligned,p.aligned,p.at):"";
-  return `${isPass(p)?PASSB:""}${f.aligned!=null?`<span class="${alCls(f.aligned)}">그림 ${f.aligned}/5</span>`:""}${chg}<span class="pk">${esc(f.mkt)} ${esc(sLab(f.label))} <b class="pc">${pct(f.fin!=null?f.fin:f.p)}</b>${short?"":ed}</span>${st}${resTag((()=>{const r=p.first?f.res:p.res;return r!=null?r:liveRes(g,f)})())}`;
+  return `${isPass(p)?PASSB:""}${f.aligned!=null?`<span class="${alCls(f.aligned)}">그림 ${f.aligned}/5</span>`:""}${chg}<span class="pk">${esc(f.mkt)} ${esc(sLab(f.label))} <b class="pc">${pct(f.fin!=null?f.fin:f.p)}</b>${short?"":ed}</span>${st}${resTag((()=>{const r=p.first?f.res:p.res;return r!=null?r:liveRes(g,f)})())}${luckTag(f)}`;
 }
 // 2줄: 라인업 위험도 + (달라졌으면) 지금 다시 본 판단
 function nowRow(p,g){
@@ -304,7 +308,7 @@ function nowRow(p,g){
   else{const r=RISK[p.risk]; if(r&&p.risk!=="확정") h+=`<span class="rk ${r[0]}">${r[1]}</span>`;}
   if(p.first&&pkey(p.first)!==pkey(p)){
     const why=[lineChanged(p.first,p)?"라인 변경":"",p.lineup?"라인업 반영":""].filter(Boolean).join(" · ");
-    h+=`<span>지금 다시 보면</span>${isPass(p)?PASSB:""}<span class="pk2">${esc(p.mkt)} ${esc(sLab(p.label))} <b>${pct(p.fin!=null?p.fin:p.p)}</b></span>${why?`<span class="why">${why}</span>`:""}${resTag(p.res!=null?p.res:liveRes(g,p))}`;
+    h+=`<span>지금 다시 보면</span>${isPass(p)?PASSB:""}<span class="pk2">${esc(p.mkt)} ${esc(sLab(p.label))} <b>${pct(p.fin!=null?p.fin:p.p)}</b></span>${why?`<span class="why">${why}</span>`:""}${resTag(p.res!=null?p.res:liveRes(g,p))}${luckTag(p)}`;
   }
   else if(p.first&&p.lineup){
     // 같은 픽이어도 라인업 반영 뒤 확률·그림이 달라졌으면 보여줌 (픽은 그대로 고정)
@@ -500,6 +504,7 @@ async function renderGame(eid){
   const F=an.first||p, hasF=!!an.first, same=!hasF||pkey(F)===pkey(p), RK=an.risk||{};
   h+=`<div class="pick"><div class="stt">${hasF||stt.locked?`<span class="lkb">고정</span><span>처음 나온 픽 · ${esc(F.at||stt.at||"")} — 이후 바뀌지 않음</span>${stt.lineup?`<span class="lub">${CHK}라인업 확정</span>`:""}${isPass(PS)?`<span class="passb" style="margin-left:6px">패스</span>`:""}`:`<span class="prb">예상</span><span>배당이 나오면 그때 픽으로 고정돼요</span>`}</div>
    <div class="lab">${esc(F.mkt)} · ${esc(F.label)}</div>
+   ${F.luck&&(F.luck.y||F.luck.st)&&F.res!=null&&F.res<0?`<div class="lkwhy">${F.luck.y?`<b>억까</b> — ${F.luck.why.map(esc).join(" / ")}`:"경기 내용으로도 미적중 쪽이었어요"}${F.luck.st?`<br>${esc(F.luck.st)}`:""}</div>`:""}
    <div class="meta"><span>최종 확률 <b>${pct(F.fin!=null?F.fin:F.p)}</b></span><span>모델 ${pct(F.p)}</span>${F.imp!=null?`<span>배당 ${pct(F.imp)}</span><span>모델−배당 ${sgn(Math.round(F.edge*1000)/10)}%p</span>`:`<span>배당 없음(모델만)</span>`}${F.gap!=null?`<span>모델 기대값의 라인 대비 ${sgn(F.gap)}골</span>`:""}</div>
    ${same?`<div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"gon":"goff"}">${g}</span>`).join("")}<span class="gcnt">그림 ${F.aligned!=null?F.aligned:an.story.aligned}/5</span>${hasF?chgTag(F.aligned,an.story.aligned,stt.at,true):""}</div>`:`<div class="grps"><span class="gcnt">그림 ${F.aligned}/5</span></div>`}
    ${same&&hasF?`<div style="font-size:11px;color:#DCE5FA">${stt.lineup?"라인업 반영 후에도":"지금 데이터로 다시 봐도"} 같은 픽 · 지금 최종 확률 ${pct(p.fin)}</div>`:""}
@@ -634,8 +639,8 @@ async function renderReport(){
   const t=(title,obj)=>`<h3>${title}</h3><table><tr><th class="l">구분</th><th>경기</th><th>적중</th><th>미적중</th><th>적특</th><th>적중률</th></tr>${Object.entries(obj).map(([k,v])=>`<tr><td class="l">${esc(k)}</td><td>${v.n}</td><td>${v.hit}</td><td>${v.miss}</td><td>${v.push}</td><td><b>${v.rate==null?"–":(v.rate*100).toFixed(1)+"%"}</b></td></tr>`).join("")}</table>`;
   let h=`<div class="card pad"><h2>모델 성적</h2><div class="small">반적중·반미적중 포함, 적특 제외 적중률</div>`;
   const FR=R.first;
-  if(FR){h+=`<h2 style="margin-top:12px">첫 픽 (고정) 성적</h2><div class="small">경기마다 처음 나온 픽을 그 라인으로 채점 — 사이트의 메인 픽</div>`+t("전체",{"첫 픽 전체":FR.all})+t("시장별",FR.mkt)+t("그림",FR.aligned)+(FR.fin?t("최종 확률 구간",FR.fin):"")+t("라인업 위험도",FR.risk)+(FR.comp?t("대회별",FR.comp):"")+t("첫 픽 vs 지금 판단",FR.vs)+(FR.pass?`<h3>패스 신호</h3><div class="small">라인업 발표 뒤 픽 종류가 바뀐 경기(승무패·핸디 ↔ 언오버, 라인 이동 없음). 반반 근처면 신호가 맞는 거예요. 시즌 검증: 첫 픽 51.4%, 바뀐 픽 51.9%</div>`+t("",FR.pass).replace("<h3></h3>",""):"");
-    if(FR.recent&&FR.recent.length) h+=`<h3>최근 첫 픽</h3><table><tr><th>날짜</th><th>대회</th><th class="l">경기</th><th class="l">픽</th><th>스코어</th><th>결과</th></tr>${FR.recent.map(r=>`<tr><td>${kst(r.d).toISOString().slice(5,10)}</td><td>${esc(r.c)}</td><td class="l">${esc(r.m)}</td><td class="l">${esc(r.mkt)} ${esc(r.pick)}</td><td>${esc(r.s||"")}</td><td>${resTag(r.res)}</td></tr>`).join("")}</table>`;}
+  if(FR){h+=`<h2 style="margin-top:12px">첫 픽 (고정) 성적</h2><div class="small">경기마다 처음 나온 픽을 그 라인으로 채점 — 사이트의 메인 픽</div>`+t("전체",{"첫 픽 전체":FR.all})+t("시장별",FR.mkt)+t("그림",FR.aligned)+(FR.fin?t("최종 확률 구간",FR.fin):"")+t("라인업 위험도",FR.risk)+(FR.comp?t("대회별",FR.comp):"")+t("첫 픽 vs 지금 판단",FR.vs)+(FR.luck?`<div class="small" style="margin-top:6px">첫 픽 미적중 ${FR.luck.miss}개 중 억까 ${FR.luck.luck}개 — 85분 이후 골로 뒤집혔거나, 기대득점(xG)·유효슈팅으로는 적중 쪽이었거나, 고른 팀이 일찍 퇴장당한 경기예요. 운이 나빴던 거라 모델은 고치지 않아요.</div>`:"")+(FR.pass?`<h3>패스 신호</h3><div class="small">라인업 발표 뒤 픽 종류가 바뀐 경기(승무패·핸디 ↔ 언오버, 라인 이동 없음). 반반 근처면 신호가 맞는 거예요. 시즌 검증: 첫 픽 51.4%, 바뀐 픽 51.9%</div>`+t("",FR.pass).replace("<h3></h3>",""):"");
+    if(FR.recent&&FR.recent.length) h+=`<h3>최근 첫 픽</h3><table><tr><th>날짜</th><th>대회</th><th class="l">경기</th><th class="l">픽</th><th>스코어</th><th>결과</th></tr>${FR.recent.map(r=>`<tr><td>${kst(r.d).toISOString().slice(5,10)}</td><td>${esc(r.c)}</td><td class="l">${esc(r.m)}</td><td class="l">${esc(r.mkt)} ${esc(r.pick)}</td><td>${esc(r.s||"")}</td><td>${resTag(r.res)}${r.lk?`<span class="res lk">억까</span>`:""}</td></tr>`).join("")}</table>`;}
   h+=`<h2 style="margin-top:18px">라인업 반영 판단 성적</h2><div class="small">라인업 발표(또는 킥오프 40분 전) 시점 판단으로 채점</div>`;
   h+=t("전체",{"전체":R.all})+(R.aligned?t("그림(같은 방향 갈래 수)",R.aligned):"")+t("시장별",R.mkt)+(R.fin?t("최종 확률 구간",R.fin):"")+t("모델−배당 차이 구간",R.edge)+t("라인 대비 골 차이 구간 (핸디·언오버)",R.gap)+t("라인업 반영 여부",R.lineup)+t("대회별",R.comp);
   h+=`<h3>최근 픽</h3><table><tr><th>날짜</th><th>대회</th><th class="l">경기</th><th class="l">픽</th><th>스코어</th><th>결과</th></tr>${R.recent.map(r=>`<tr><td>${kst(r.d).toISOString().slice(5,10)}</td><td>${esc(r.c)}</td><td class="l">${esc(r.m)}</td><td class="l">${esc(r.mkt)} ${esc(r.pick)}</td><td>${esc(r.s||"")}</td><td>${r.res>0?'<span class="res h">적중</span>':r.res<0?'<span class="res m">미적중</span>':'<span class="res p">적특</span>'}</td></tr>`).join("")}</table>`;

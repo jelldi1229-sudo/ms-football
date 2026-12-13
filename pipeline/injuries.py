@@ -132,6 +132,68 @@ def parse_unavail(d):
     return teams, ltype
 
 
+_FX = {}
+
+
+def fixtures_cached(comp):
+    """한 번 갱신하는 동안 대회 일정은 한 번만 받는다."""
+    if comp not in _FX:
+        _FX[comp] = fm_fixtures(comp)
+    return _FX[comp]
+
+
+def find_fx(m, fxs):
+    t0 = parse_utc(m["date"])
+    best, bs = None, 0
+    for fx in fxs:
+        try:
+            if abs((parse_utc(fx["t"]) - t0).total_seconds()) > 3 * 3600:
+                continue
+        except Exception:
+            continue
+        s = sim(fx["h"], m["h"]["name"]) + sim(fx["a"], m["a"]["name"])
+        if s > bs:
+            best, bs = fx, s
+    return best if best and bs >= 1.2 else None
+
+
+def parse_xg(d):
+    """FotMob 경기 기록에서 기대득점(xG) [홈, 원정]."""
+    for o in walk(d):
+        if o.get("key") == "expected_goals" and isinstance(o.get("stats"), list) and len(o["stats"]) >= 2:
+            try:
+                return [round(float(o["stats"][0]), 2), round(float(o["stats"][1]), 2)]
+            except Exception:
+                pass
+    return None
+
+
+def fotmob_xg(done):
+    """끝난 경기의 기대득점을 받아 cache/xg.json에 쌓는다 (억까 판단용)."""
+    path = os.path.join(CACHE, "xg.json")
+    X = load(path, {}) or {}
+    if os.environ.get("NO_EXT"):
+        return X
+    n = tried = 0
+    for m in done:
+        if m["id"] in X or m["comp"] not in FM_LEAGUE:
+            continue
+        fx = find_fx(m, fixtures_cached(m["comp"]))
+        if not fx:
+            continue
+        tried += 1
+        try:
+            d = fm_match(fx)
+        except Exception:
+            d = None
+        xg = parse_xg(d) if d else None
+        if xg:
+            X[m["id"]] = xg; n += 1
+    save(path, X, compact=True)
+    print(f"   FotMob xG: 새로 {n} / 시도 {tried} / 저장 {len(X)}")
+    return X
+
+
 def fotmob(upcoming):
     res, ok = {}, 0
     by_comp = {}
@@ -140,22 +202,12 @@ def fotmob(upcoming):
     for comp, lst in by_comp.items():
         if comp not in FM_LEAGUE:
             continue
-        fxs = fm_fixtures(comp)
+        fxs = fixtures_cached(comp)
         if not fxs:
             continue
         for m in lst:
-            t0 = parse_utc(m["date"])
-            best, bs = None, 0
-            for fx in fxs:
-                try:
-                    if abs((parse_utc(fx["t"]) - t0).total_seconds()) > 3 * 3600:
-                        continue
-                except Exception:
-                    continue
-                s = sim(fx["h"], m["h"]["name"]) + sim(fx["a"], m["a"]["name"])
-                if s > bs:
-                    best, bs = fx, s
-            if not best or bs < 1.2:
+            best = find_fx(m, fxs)
+            if not best:
                 continue
             d = fm_match(best)
             if not d:

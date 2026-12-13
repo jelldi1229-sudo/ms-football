@@ -16,6 +16,14 @@ try:
 except Exception as e:
     print("결장자 수집 실패(분석은 계속):", e)
     absent = (load(os.path.join(CACHE, "absences.json"), {}) or {}).get("teams", {})
+# 픽이 있었던 끝난 경기(최근 4일)의 기대득점 — 억까 판단용
+try:
+    _pk = load(os.path.join(MODEL, "picks.json"), {}) or {}
+    _done = [m for m in ms if m["id"] in _pk and m["done"] and m.get("hs") is not None
+             and now - dt.timedelta(days=4) <= parse_utc(m["date"]) <= now]
+    injuries.fotmob_xg(_done)
+except Exception as e:
+    print("xG 수집 실패(계속):", e)
 R = MD.fit_ratings(ms, now)
 print("레이팅 팀 수", len(R["att"]), "홈 이점", {k: round(v, 2) for k, v in R["hadv"].items()})
 book = MD.Book(ms)
