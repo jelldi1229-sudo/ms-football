@@ -24,6 +24,12 @@ try:
     injuries.fotmob_xg(_done)
 except Exception as e:
     print("xG 수집 실패(계속):", e)
+# API-Football: 3way 핸디 배당 확인 (12시간에 한 번)
+try:
+    import apisports
+    apisports.probe()
+except Exception as e:
+    print("API-Football 확인 실패(계속):", e)
 R = MD.fit_ratings(ms, now)
 print("레이팅 팀 수", len(R["att"]), "홈 이점", {k: round(v, 2) for k, v in R["hadv"].items()})
 book = MD.Book(ms)

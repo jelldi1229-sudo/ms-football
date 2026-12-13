@@ -41,6 +41,7 @@ jobs:
       - name: 파이프라인 실행
         env:
           TZ: Asia/Seoul
+          APISPORTS_KEY: ${{ secrets.APISPORTS_KEY }}
         run: python3 pipeline/run.py
       - name: 상태 파일 커밋
         run: |
