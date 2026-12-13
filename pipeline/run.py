@@ -24,6 +24,12 @@ try:
     injuries.fotmob_xg(_done)
 except Exception as e:
     print("xG 수집 실패(계속):", e)
+# 감독 기록 모으기 (시험용, 모델에는 아직 안 씀)
+try:
+    import coaches
+    coaches.run(ms)
+except Exception as e:
+    print("감독 기록 실패(계속):", e)
 # API-Football: 3way 핸디 배당 확인 (12시간에 한 번)
 try:
     import apisports
