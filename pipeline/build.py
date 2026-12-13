@@ -366,8 +366,113 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
         if m and not pk.get("locked") and m["state"] in ("in", "post"):
             pk["locked"] = True; pk["late"] = True
     save(PICKS, picks)
+    try:
+        combos(picks, byid, now)
+    except Exception as e:
+        print("조합 만들기 실패(계속):", e)
     print("분석", n_an, "경기")
     return picks
+
+
+# ───────────────────────── 추천 조합 ─────────────────────────
+COMBOS = os.path.join(MODEL, "combos.json")
+MIN2, MIN3 = 2.7, 3.0
+
+
+def combos(picks, byid, now):
+    """추천 픽으로 두 경기(2.7 이상, 모자라면 서브 픽)·세 경기(3.0 이상)·리그별 조합을 만든다.
+    지난번에 보여준 조합 중 첫 경기가 시작된 것은 고정해서 결과까지 남긴다 (그 뒤로 안 바뀜)."""
+    old = load(COMBOS, {}) or {}
+    def leg(eid):
+        pk, m = picks[eid], byid[eid]
+        f = pk.get("first") or pk
+        return {"eid": eid, "comp": m["comp"], "compKo": COMP_KO.get(m["comp"], m["comp"]), "kick": m["date"],
+                "h": MD.tko(m["h"]), "a": MD.tko(m["a"]), "mkt": f["mkt"], "sel": f["sel"], "label": f["label"],
+                "line": f.get("line"), "od": f.get("od"), "fin": f.get("fin") if f.get("fin") is not None else f.get("p"),
+                "lineup": bool(pk.get("lineup"))}
+    def grade(c):
+        for L in c["legs"] + ([c["sub"]] if c.get("sub") else []):
+            pk, m = picks.get(L["eid"]) or {}, byid.get(L["eid"])
+            f = pk.get("first") or pk
+            if f.get("res") is not None:
+                L["res"] = f["res"]
+            if m and m.get("hs") is not None and m["state"] != "pre":
+                L["score"] = f"{m['hs']}-{m['as']}"
+        return c
+    # 1) 지난번 조합 중 첫 경기가 시작된 것 → 고정
+    locked = [grade(c) for c in old.get("locked", [])
+              if now - parse_utc(max(L["kick"] for L in c["legs"] + ([c["sub"]] if c.get("sub") else []))) < dt.timedelta(days=4)]
+    lk_ids = {c["id"] for c in locked}
+    for c in old.get("upcoming", []):
+        if c["id"] in lk_ids:
+            continue
+        kicks = [parse_utc(L["kick"]) for L in c["legs"] + ([c["sub"]] if c.get("sub") else [])]
+        if min(kicks) <= now:
+            c["locked_at"] = now_kst().strftime("%Y-%m-%d %H:%M"); locked.append(grade(c)); lk_ids.add(c["id"])
+    # 2) 아직 시작 안 한 추천 픽으로 새로 만들기
+    pool = []
+    for eid, pk in picks.items():
+        m = byid.get(eid)
+        if not m or not pk.get("rec") or m["state"] != "pre" or parse_utc(m["date"]) <= now:
+            continue
+        L = leg(eid)
+        if L["od"] and L["fin"]:
+            pool.append(L)
+    pool.sort(key=lambda L: L["kick"])
+    def ckey(c):
+        return ",".join(sorted(L["eid"] for L in c["legs"] + ([c["sub"]] if c.get("sub") else [])))
+    def top(cands, lim, seen):
+        cands.sort(key=lambda c: -c["pr"])
+        used, res = {}, []
+        for c in cands:
+            k = ckey(c); gs = c["legs"] + ([c["sub"]] if c.get("sub") else [])
+            if k in seen or any(used.get(L["eid"], 0) >= 2 for L in gs):
+                continue
+            seen.add(k)
+            for L in gs:
+                used[L["eid"]] = used.get(L["eid"], 0) + 1
+            res.append(c)
+            if len(res) == lim:
+                break
+        return res
+    def two(P, lim, seen, lg):
+        out = []
+        for i in range(len(P)):
+            for j in range(i + 1, len(P)):
+                od, pr = P[i]["od"] * P[j]["od"], P[i]["fin"] * P[j]["fin"]
+                c = {"kind": "two", "league": lg, "legs": [P[i], P[j]]}
+                if od >= MIN2:
+                    c.update(od=round(od, 3), pr=round(pr, 4)); out.append(c); continue
+                subs = sorted([x for x in P if x is not P[i] and x is not P[j] and od * x["od"] >= MIN2], key=lambda x: -x["fin"])
+                if subs:
+                    sb = subs[0]
+                    c.update(sub=sb, od0=round(od, 3), pr0=round(pr, 4), od=round(od * sb["od"], 3), pr=round(pr * sb["fin"], 4)); out.append(c)
+        return top(out, lim, seen)
+    def three(P, lim, seen, lg):
+        out = []
+        for i in range(len(P)):
+            for j in range(i + 1, len(P)):
+                for k in range(j + 1, len(P)):
+                    od = P[i]["od"] * P[j]["od"] * P[k]["od"]
+                    if od >= MIN3:
+                        out.append({"kind": "three", "league": lg, "legs": [P[i], P[j], P[k]], "od": round(od, 3),
+                                    "pr": round(P[i]["fin"] * P[j]["fin"] * P[k]["fin"], 4)})
+        return top(out, lim, seen)
+    up = []
+    seen = set(lk_ids)
+    up += two(pool, 5, seen, None) + three(pool, 5, seen, None)
+    for comp in sorted({L["comp"] for L in pool}):
+        P = [L for L in pool if L["comp"] == comp]
+        s2 = set(lk_ids)
+        up += two(P, 2, s2, comp) + three(P, 2, s2, comp)
+    for c in up:
+        c["id"] = (c["league"] or "all") + ":" + c["kind"] + ":" + ckey(c) + (":s" + c["sub"]["eid"] if c.get("sub") else "")
+    leagues = sorted({L["comp"] for L in pool})
+    out = {"at": now_kst().strftime("%Y-%m-%d %H:%M"), "upcoming": up, "locked": locked,
+           "leagues": [[c, COMP_KO.get(c, c), sum(1 for L in pool if L["comp"] == c)] for c in leagues]}
+    save(COMBOS, out)
+    save(os.path.join(DATA, "combos.json"), out, compact=True)
+    print("조합: 새로", len(up), "· 고정", len(locked))
 
 
 def record(picks):

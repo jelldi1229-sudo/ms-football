@@ -492,38 +492,39 @@ async function renderRec(){
       const three=Array.isArray(g.pro)&&g.pro.includes("일정");
       h+=`<div class="rtag"><span class="${three?"s":""}">${three?"★ 상성·흐름·일정 모두":"상성·흐름 모두"}</span><span class="t">${esc(g.compKo)}</span></div>`+gameCard(g,false)});
   }
-  // ── 조합 (확정 후 + 확정 전 픽을 섞어서, 서로 다른 경기끼리)
-  const pool=[...conf,...pre].filter(g=>FP(g).od);
-  const OD=g=>FP(g).od;
-  // 같은 경기가 조합마다 반복되지 않게: 한 경기는 조합 2개까지만
-  const ckey=c=>(c.sub?c.gs.concat([c.sub]):c.gs).map(g=>g.eid).sort().join(",");
-  const pickTop=(list,lim,seen)=>{seen=seen||{};list.sort((a,b)=>b.pr-a.pr);const used={},res=[];for(const c of list){const gs=c.sub?c.gs.concat([c.sub]):c.gs;if(seen[ckey(c)]||gs.some(g=>(used[g.eid]||0)>=2))continue;seen[ckey(c)]=1;gs.forEach(g=>used[g.eid]=(used[g.eid]||0)+1);res.push(c);if(res.length===lim)break}return res};
-  // 두 경기: 합계 2.7 이상. 모자라면 남은 추천 픽 중 가장 믿을 만한 하나를 서브 픽으로 더해 2.7을 넘김
+  // ── 조합: 서버가 만든 것(data/combos.json). 첫 경기가 시작되면 고정돼서 결과까지 남음
+  let CB={upcoming:[],locked:[],leagues:[]};try{CB=await J("data/combos.json")}catch(e){}
+  const GM={};all.forEach(g=>GM[g.eid]=g);
   const MIN2=2.7, MIN3=3.0;
-  const two=(P,lim)=>{const out=[];for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const gs=[P[i],P[j]],od=OD(P[i])*OD(P[j]),pr=FIN(P[i])*FIN(P[j]);
-      if(od>=MIN2){out.push({gs,od,pr});continue}
-      const subs=P.filter(g=>g!==P[i]&&g!==P[j]&&od*OD(g)>=MIN2).sort((a,b)=>FIN(b)-FIN(a));
-      if(subs.length){const sb=subs[0];out.push({gs,sub:sb,od0:od,pr0:pr,od:od*OD(sb),pr:pr*FIN(sb)})}}
-    return pickTop(out,lim,SEEN)};
-  const three=(P,lim)=>{const out=[];for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++)for(let k=j+1;k<P.length;k++){const gs=[P[i],P[j],P[k]],od=gs.reduce((a,g)=>a*OD(g),1);if(od>=MIN3)out.push({gs,od,pr:gs.reduce((a,g)=>a*FIN(g),1)})}return pickTop(out,lim,SEEN)};
-  const cline=(g,sub)=>{const f=FP(g),d=kst(g.kick);return `<div class="cbl${sub?" sub":""}" onclick="location.hash='#/g/${g.eid}'"><span class="ct">${sub?`<span class="subb">서브 픽</span>`:""}${d.getUTCMonth()+1}/${d.getUTCDate()} ${hm(g.kick)}</span><span class="cm">${esc(sn(g.h.ko))} - ${esc(sn(g.a.ko))}</span><span class="${g.pick.lineup?"cl y":"cl"}">${g.pick.lineup?"확정 후":"확정 전"}</span><span class="cp">${esc(f.mkt)} ${esc(sLab(f.label))} <small style="color:var(--mute)">${pct(FIN(g))}</small></span><span class="co">${f.od.toFixed(2)}</span></div>`};
-  const chead=(t,c)=>c.sub?`<div class="cbh"><b>${t}</b><span>합계 배당 <b>${c.od.toFixed(2)}</b> (서브 빼면 ${c.od0.toFixed(2)}) · 모두 맞을 확률 약 <b>${Math.round(c.pr*100)}%</b> (서브 빼면 ${Math.round(c.pr0*100)}%)</span></div>`:`<div class="cbh"><b>${t}</b><span>합계 배당 <b>${c.od.toFixed(2)}</b> · 모두 맞을 확률 약 <b>${Math.round(c.pr*100)}%</b></span></div>`;
-  const ccard=(t,c)=>`<div class="card cbox">${chead(t,c)}${c.gs.map(g=>cline(g,false)).join("")}${c.sub?cline(c.sub,true):""}</div>`;
+  const lres=L=>{if(L.res!=null)return L.res;const g=GM[L.eid];return g?liveRes(g,L):null};
+  const cline=(L,sub)=>{const d=kst(L.kick),g=GM[L.eid],r=lres(L);
+    const sc=L.score?L.score.replace("-"," : "):(g&&g.score&&g.score.h!=null?`${g.score.h} : ${g.score.a}`:"");
+    const lv=LIVE[L.eid]; const live=lv&&lv.state!=="pre"&&lv.score?`${lv.score.h} : ${lv.score.a}`:"";
+    return `<div class="cbl${sub?" sub":""}" onclick="location.hash='#/g/${L.eid}'"><span class="ct">${sub?`<span class="subb">서브 픽</span>`:""}${d.getUTCMonth()+1}/${d.getUTCDate()} ${hm(L.kick)}</span><span class="cm">${esc(sn(L.h))} ${live||sc?`<b>${live||sc}</b>`:"-"} ${esc(sn(L.a))}</span><span class="${L.lineup?"cl y":"cl"}">${L.lineup?"확정 후":"확정 전"}</span><span class="cp">${esc(L.mkt)} ${esc(sLab(L.label))} <small style="color:var(--mute)">${pct(L.fin)}</small> ${r!=null?resTag(r):(live?`<span class="res p">진행 중</span>`:"")}</span><span class="co">${(+L.od).toFixed(2)}</span></div>`};
+  const cstat=legs=>{const rs=legs.map(lres);if(rs.some(r=>r!=null&&r<0))return `<span class="res m">미적중</span>`;if(rs.every(r=>r!=null))return `<span class="res h">적중</span>`;return rs.some(r=>r!=null)||legs.some(L=>Date.parse(L.kick)<=now)?`<span class="res p">진행 중</span>`:""};
+  const chead=(t,c,locked)=>{const st=locked?`${cstat(c.legs)}${c.sub?` <small>서브 포함</small> ${cstat(c.legs.concat([c.sub]))}`:""}`:"";
+    return c.sub?`<div class="cbh"><b>${t} ${st}</b><span>합계 배당 <b>${c.od.toFixed(2)}</b> (서브 빼면 ${c.od0.toFixed(2)}) · 모두 맞을 확률 약 <b>${Math.round(c.pr*100)}%</b> (서브 빼면 ${Math.round(c.pr0*100)}%)</span></div>`:`<div class="cbh"><b>${t} ${st}</b><span>합계 배당 <b>${c.od.toFixed(2)}</b> · 모두 맞을 확률 약 <b>${Math.round(c.pr*100)}%</b></span></div>`};
+  const ccard=(t,c,locked)=>`<div class="card cbox">${chead(t,c,locked)}${c.legs.map(L=>cline(L,false)).join("")}${c.sub?cline(c.sub,true):""}${locked&&c.locked_at?`<div class="small" style="color:var(--mute);margin-top:4px">${esc(c.locked_at)} 첫 경기 시작으로 고정</div>`:""}</div>`;
   const PASSBOX=`<div class="card empty" style="padding:14px"><span class="passb">패스</span> 조건에 맞는 조합이 없어요. 억지로 만들지 않고 쉬어요.</div>`;
-  let SEEN={};
-  const c2=two(pool,5), c3=three(pool,5);
-  h+=`<div class="rsec"><b>두 경기 조합</b><span>${c2.length}개</span></div><div class="small rsub">합계 배당 ${MIN2} 이상. 두 경기로 모자라면 남은 추천 픽 중 가장 믿을 만한 하나를 <b>서브 픽</b>으로 더했어요. 한 경기는 조합 2개까지만.</div>`+(c2.length?c2.map((c,i)=>ccard(`두 경기 조합 ${i+1}${c.sub?" + 서브":""}`,c)).join(""):PASSBOX);
-  h+=`<div class="rsec"><b>세 경기 조합</b><span>${c3.length}개</span></div><div class="small rsub">합계 배당 ${MIN3.toFixed(1)} 이상, 모두 맞을 확률이 높은 순서예요. 한 경기는 조합 2개까지만.</div>`+(c3.length?c3.map((c,i)=>ccard(`세 경기 조합 ${i+1}`,c)).join(""):PASSBOX);
-  // ── 리그별 조합 (같은 리그 픽끼리만)
-  const leagues=COMPS.filter(([c])=>pool.some(g=>g.comp===c));
-  if(leagues.length){
-    h+=`<div class="rsec"><b>리그별 조합</b><span>${leagues.length}개 리그</span></div><div class="small rsub">같은 리그 추천 픽끼리만 묶었어요. 기준은 위와 같아요(두 경기 ${MIN2} 이상·서브 픽, 세 경기 ${MIN3.toFixed(1)} 이상). 리그마다 2개까지.</div>`;
-    leagues.forEach(([c,ko])=>{
-      SEEN={}; const P=pool.filter(g=>g.comp===c), l2=two(P,2), l3=three(P,2);
-      h+=`<div class="lgh">${esc(ko)} <span class="cnt">추천 ${P.length}경기</span></div>`;
+  const U=CB.upcoming||[], c2=U.filter(c=>!c.league&&c.kind==="two"), c3=U.filter(c=>!c.league&&c.kind==="three");
+  h+=`<div class="rsec"><b>두 경기 조합</b><span>${c2.length}개</span></div><div class="small rsub">합계 배당 ${MIN2} 이상. 두 경기로 모자라면 남은 추천 픽 중 가장 믿을 만한 하나를 <b>서브 픽</b>으로 더했어요. 한 경기는 조합 2개까지만.</div>`+(c2.length?c2.map((c,i)=>ccard(`두 경기 조합 ${i+1}${c.sub?" + 서브":""}`,c,false)).join(""):PASSBOX);
+  h+=`<div class="rsec"><b>세 경기 조합</b><span>${c3.length}개</span></div><div class="small rsub">합계 배당 ${MIN3.toFixed(1)} 이상, 모두 맞을 확률이 높은 순서예요. 한 경기는 조합 2개까지만.</div>`+(c3.length?c3.map((c,i)=>ccard(`세 경기 조합 ${i+1}`,c,false)).join(""):PASSBOX);
+  const LG=CB.leagues||[];
+  if(LG.length){
+    h+=`<div class="rsec"><b>리그별 조합</b><span>${LG.length}개 리그</span></div><div class="small rsub">같은 리그 추천 픽끼리만 묶었어요. 기준은 위와 같아요(두 경기 ${MIN2} 이상·서브 픽, 세 경기 ${MIN3.toFixed(1)} 이상). 리그마다 2개까지.</div>`;
+    LG.forEach(([c,ko,n])=>{
+      const l2=U.filter(x=>x.league===c&&x.kind==="two"), l3=U.filter(x=>x.league===c&&x.kind==="three");
+      h+=`<div class="lgh">${esc(ko)} <span class="cnt">추천 ${n}경기</span></div>`;
       if(!l2.length&&!l3.length){h+=`<div class="card empty" style="padding:12px"><span class="passb">패스</span> 이 리그는 조건에 맞는 조합이 없어요.</div>`;return}
-      h+=l2.map((x,i)=>ccard(`${esc(ko)} 두 경기 ${i+1}${x.sub?" + 서브":""}`,x)).join("")+l3.map((x,i)=>ccard(`${esc(ko)} 세 경기 ${i+1}`,x)).join("");
+      h+=l2.map((x,i)=>ccard(`${esc(ko)} 두 경기 ${i+1}${x.sub?" + 서브":""}`,x,false)).join("")+l3.map((x,i)=>ccard(`${esc(ko)} 세 경기 ${i+1}`,x,false)).join("");
     });
+  }
+  // 시작·끝난 조합 (고정)
+  const LK=(CB.locked||[]).slice().sort((a,b)=>(b.locked_at||"").localeCompare(a.locked_at||""));
+  if(LK.length){
+    const won=LK.filter(c=>c.legs.every(L=>{const r=lres(L);return r!=null&&r>=0})).length, lost=LK.filter(c=>c.legs.some(L=>{const r=lres(L);return r!=null&&r<0})).length;
+    h+=`<div class="rsec"><b>시작·끝난 조합</b><span>${LK.length}개</span></div><div class="small rsub">첫 경기가 시작될 때 보여주던 조합을 그대로 고정했어요. 결과가 나와도 남겨 둬요. 적중 <b>${won}</b> · 미적중 <b>${lost}</b>${LK.length-won-lost?` · 진행 중 ${LK.length-won-lost}`:""}</div>`;
+    h+=LK.map(c=>{const kind=c.kind==="two"?`두 경기${c.sub?" + 서브":""}`:"세 경기";const lg=c.league?((LG.find(x=>x[0]===c.league)||[])[1]||(COMPS.find(x=>x[0]===c.league)||[])[1]||"")+" ":"";return ccard(lg+kind,c,true)}).join("");
   }
   h+=`<div class="small" style="margin:4px 2px 0;color:var(--mute)">'모두 맞을 확률'은 각 픽 최종 확률을 곱한 값이에요. 확정 전 픽은 라인업이 나온 뒤 패스로 바뀌면 조합에서 빠져요.</div>`;
   const dkey=g=>{const d=kst(g.kick);return (d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+DOW[d.getUTCDay()]+")"};
