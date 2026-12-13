@@ -96,7 +96,7 @@ def fetch_eh(ms):
     from common import MAIN, parse_utc
     st = load(EH, {}) or {}
     now = time.time()
-    if st.get("t") and now - st["t"] < ODDS_EVERY:
+    if st.get("t") and st.get("g") and now - st["t"] < ODDS_EVERY:
         print(f"   3way 핸디: {len(st.get('g', {}))}경기 (다음 갱신까지 {int((ODDS_EVERY - (now - st['t'])) / 60)}분) · 오늘 요청 {_use()}번")
         return
     nowd = dt.datetime.now(dt.timezone.utc)
