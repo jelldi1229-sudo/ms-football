@@ -27,7 +27,7 @@ except Exception as e:
 # API-Football: 3way 핸디 배당 확인 (12시간에 한 번)
 try:
     import apisports
-    apisports.probe()
+    apisports.fetch_eh(ms)
 except Exception as e:
     print("API-Football 확인 실패(계속):", e)
 R = MD.fit_ratings(ms, now)

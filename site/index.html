@@ -330,6 +330,7 @@ function settleJs(pk,hs,as){
   if(m==="승무패"){const r=hs>as?"h":(hs<as?"a":"d");return r===s?1:-1}
   if(m==="핸디"&&pk.line!=null){const line=s==="h"?pk.line:-pk.line,gd=s==="h"?hs-as:as-hs;return two(line,l=>sg(gd+l))}
   if(m==="언오버"&&pk.line!=null){const tot=hs+as;return two(pk.line,l=>sg(s==="over"?tot-l:l-tot))}
+  if(m==="3way핸디"&&pk.line!=null){const v=hs+pk.line-as,r=v>0?"h":(v<0?"a":"d");return r===s?1:-1}
   return null;
 }
 function liveRes(g,pk){
@@ -645,12 +646,12 @@ function ltBox(){
   if(!LT.day||!days.includes(LT.day)) LT.day=days[0];
   const n=ltPool().length;
   const chip=(on,t,f)=>`<button class="ltc${on?" on":""}" onclick="${f}">${t}</button>`;
-  let h=`<div class="card pad ltbox"><div class="lth">로또픽</div><div class="small" style="margin:2px 0 8px;line-height:1.5">한 회차 경기들의 승·무·패, 핸디, 언오버 후보를 모두 써서 목표 배당을 넘기는 다폴더(최대 10개)를 만들어요. 그중 맞을 확률이 가장 높은 3개를 보여줘요. 누를 때마다 새로 만들어요.</div>
+  let h=`<div class="card pad ltbox"><div class="lth">로또픽</div><div class="small" style="margin:2px 0 8px;line-height:1.5">한 회차 경기들의 승·무·패, 핸디, 언오버, 3way 핸디(핸무 포함) 후보를 모두 써서 목표 배당을 넘기는 다폴더(최대 10개)를 만들어요. 그중 맞을 확률이 가장 높은 3개를 보여줘요. 누를 때마다 새로 만들어요.</div>
    <div class="ltrow">${days.map(d=>{const [y,m,dd]=d.split("-").map(Number);return chip(d===LT.day,`${m}/${dd} 회차`,`LT.day='${d}';LT.res=[];renderRec()`)}).join("")}</div>
    <div class="ltrow">${LTARGETS.map(x=>chip(x===LT.target,`${x}배 이상`,`LT.target=${x};LT.res=[];renderRec()`)).join("")}</div>
    <button class="ltgo" onclick="genLotto();LT.tried=1;renderRec()">로또픽 생성</button><div class="small" style="color:var(--mute);margin-top:4px">이 회차 후보 경기 ${n}개</div>`;
   if(LT.res.length) h+=LT.res.map((c,i)=>`<div class="ltc2"><div class="cbh"><b>로또픽 ${i+1} · ${c.legs.length}폴더</b><span>합계 <b>${c.od.toFixed(1)}배</b> · 모두 맞을 확률 약 <b>${(c.pr*100).toFixed(c.pr<0.01?2:1)}%</b></span></div>
-     ${c.legs.map(({g,c:x})=>{const d=kst(g.kick);const tag=x.sel==="d"?`<span class="stag lt">무승부</span>`:x.od>=3?`<span class="stag lt">역배</span>`:"";return `<div class="cbl" onclick="location.hash='#/g/${g.eid}'"><span class="ct">${d.getUTCMonth()+1}/${d.getUTCDate()} ${hm(g.kick)}</span><span class="cm">${esc(sn(g.h.ko))} - ${esc(sn(g.a.ko))}</span><span class="cl">${esc(g.compKo)}</span><span class="cp">${esc(x.mkt)} ${esc(sLab(x.label))} <small style="color:var(--mute)">${pct(x.fin)}</small> ${tag}</span><span class="co">${x.od.toFixed(2)}</span></div>`}).join("")}
+     ${c.legs.map(({g,c:x})=>{const d=kst(g.kick);const tag=x.mkt==="3way핸디"&&x.sel==="d"?`<span class="stag lt">핸무</span>`:x.mkt==="3way핸디"?`<span class="stag lt">3way</span>`:x.sel==="d"?`<span class="stag lt">무승부</span>`:x.od>=3?`<span class="stag lt">역배</span>`:"";return `<div class="cbl" onclick="location.hash='#/g/${g.eid}'"><span class="ct">${d.getUTCMonth()+1}/${d.getUTCDate()} ${hm(g.kick)}</span><span class="cm">${esc(sn(g.h.ko))} - ${esc(sn(g.a.ko))}</span><span class="cl">${esc(g.compKo)}</span><span class="cp">${esc(x.mkt)} ${esc(sLab(x.label))} <small style="color:var(--mute)">${pct(x.fin)}</small> ${tag}</span><span class="co">${x.od.toFixed(2)}</span></div>`}).join("")}
      <button class="ltsave" onclick="ltSave(${i})">나의 배팅에 담기</button></div>`).join("");
   else if(LT.tried) h+=`<div class="small" style="margin-top:8px"><span class="passb">패스</span> 이 회차는 조건에 맞는 로또픽을 못 만들었어요. 목표 배당을 낮추거나 다른 회차를 골라 보세요.</div>`;
   h+=`<div class="small" style="color:var(--mute);margin-top:8px">맞을 확률은 각 픽 최종 확률을 곱한 값이에요. 100배짜리는 보통 1% 안팎이라 작게 즐기는 용도로 보세요.</div></div>`;

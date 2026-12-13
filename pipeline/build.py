@@ -228,6 +228,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
     now = dt.datetime.now(dt.timezone.utc)
     picks = load(PICKS, {}) or {}
     XG = load(os.path.join(CACHE, "xg.json"), {}) or {}
+    EHD = (load(os.path.join(CACHE, "eh.json"), {}) or {}).get("g", {})
     dates = [kst_date(d) for d in days]
     by_date = {d: [] for d in dates}
     for m in ms:
@@ -360,6 +361,25 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                         fin = a.get("fin") if a.get("fin") is not None else a.get("p")
                         if od and fin:
                             cands.append([a["mkt"], a["sel"], a.get("line"), a["label"], round(fin, 3), round(od, 2)])
+                    # 3way 핸디(유럽식, 핸디 무승부 포함) — API-Football Bet365 배당 + 모델 점수 확률 반반
+                    eh = EHD.get(eid)
+                    lam = an_c.get("lam") or {}
+                    if eh and lam.get("h") is not None:
+                        M = MD.score_matrix(lam["h"], lam["a"])
+                        N = M.shape[0]
+                        H, A = MD.tko(m["h"]), MD.tko(m["a"])
+                        for Ls, ods in eh.items():
+                            L = float(Ls)
+                            if abs(L) > 3 or L == 0 or not all(ods):
+                                continue
+                            ph = sum(M[i, j] for i in range(N) for j in range(N) if i + L > j)
+                            pd = sum(M[i, j] for i in range(N) for j in range(N) if i + L == j)
+                            pa = max(0.0, 1 - ph - pd)
+                            inv = [1 / x for x in ods]; tot = sum(inv)
+                            imp = [x / tot for x in inv]
+                            Lh, La = f"{L:+g}", f"{-L:+g}"
+                            for sel, pm, pi, od, lab in (("h", ph, imp[0], ods[0], f"{H} {Lh} 승"), ("d", pd, imp[1], ods[1], f"핸디 무 ({H} {Lh})"), ("a", pa, imp[2], ods[2], f"{A} {La} 승")):
+                                cands.append(["3way핸디", sel, L, lab, round(0.5 * pm + 0.5 * pi, 3), round(od, 2)])
             games.append({
                 "eid": eid, "comp": m["comp"], "compKo": COMP_KO[m["comp"]], "kick": m["date"],
                 "state": m["state"], "detail": m.get("detail"), "done": m["done"],
