@@ -154,6 +154,7 @@ html.locked body>:not(#lock):not(script){display:none!important}
 .gbw .small{margin-top:4px;min-height:1em}
 .time .bl{display:inline-flex;vertical-align:-2px;margin-left:4px;color:#C9A000}
 .alb.alno{background:#DC2626!important;color:#fff!important;border-color:#DC2626!important}
+.clb{display:inline-flex;align-items:center;font-size:11px;font-weight:800;color:#fff;background:#F59E0B;border-radius:5px;padding:1px 7px;margin-right:4px;white-space:nowrap}
 .passb{display:inline-flex;align-items:center;font-size:11px;font-weight:800;color:#fff;background:#EF4444;border-radius:5px;padding:1px 7px;margin-right:4px;white-space:nowrap}
 .lub{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:11px;font-weight:700;color:#F5C518;border:1px solid #F5C518;border-radius:5px;padding:0 6px}
 .lu{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#fff;background:#1A44A8;border-radius:5px;padding:1px 7px;white-space:nowrap}.lu svg{flex:none}
@@ -366,7 +367,8 @@ function pickChip(p,short,g){
   const same=!p.first||pkey(p.first)===pkey(p);
   const chg=same&&p.first?chgTag(f.aligned,p.aligned,p.at):"";
   const PRO=(g&&Array.isArray(g.pro)&&g.pro)||f.pro, noSI=Array.isArray(PRO)&&!PRO.includes("상성")&&!PRO.includes("일정");
-  return `${isPass(p)?PASSB:""}${f.aligned!=null?`<span class="${alCls(f.aligned)}${noSI?" alno":""}"${noSI?` title="상성·일정 둘 다 픽 쪽이 아님 (시즌 검증 56.9%)"`:""}>그림 ${f.aligned}/5</span>`:""}${chg}<span class="pk">${esc(f.mkt)} ${esc(sLab(f.label))} <b class="pc">${pct(f.fin!=null?f.fin:f.p)}</b>${short?"":ed}</span>${st}${resTag((()=>{const r=p.first?f.res:p.res;return r!=null?r:liveRes(g,f)})())}${luckTag(f)}`;
+  const CL=(!isPass(p)&&p.cl!=null&&p.cl<0.03)?`<span class="clb" title="종류가 다른 픽(승무패·핸디 ↔ 언오버)과 확률 차이 ${(Math.max(0,p.cl)*100).toFixed(1)}%p — 확정 전후로 픽이 뒤집히기 쉬움">근소</span>`:"";
+  return `${isPass(p)?PASSB:CL}${f.aligned!=null?`<span class="${alCls(f.aligned)}${noSI?" alno":""}"${noSI?` title="상성·일정 둘 다 픽 쪽이 아님 (시즌 검증 56.9%)"`:""}>그림 ${f.aligned}/5</span>`:""}${chg}<span class="pk">${esc(f.mkt)} ${esc(sLab(f.label))} <b class="pc">${pct(f.fin!=null?f.fin:f.p)}</b>${short?"":ed}</span>${st}${resTag((()=>{const r=p.first?f.res:p.res;return r!=null?r:liveRes(g,f)})())}${luckTag(f)}`;
 }
 // 2줄: 라인업 위험도 + (달라졌으면) 지금 다시 본 판단
 function nowRow(p,g){
@@ -695,7 +697,7 @@ async function renderRec(){
   const FP=g=>g.pick.first||g.pick, FIN=g=>{const f=FP(g);return f.fin!=null?f.fin:f.p};
   // 걸러내는 기준 (시즌 검증: 거르고 남은 329경기 68.4%, 앞 절반 68.9% / 뒤 절반 67.9%)
   const noSI=g=>!g.pro.includes("상성")&&!g.pro.includes("일정");
-  const why=g=>isPass(g.pick)?"패스":(noSI(g)&&FIN(g)<0.6)?"상성·일정 없음 60% 미만":(noSI(g)&&FP(g).mkt==="언오버")?"상성·일정 없는 언오버":(FIN(g)>=0.55&&FIN(g)<0.6&&FP(g).mkt==="언오버")?"확률 55~60% 언오버":(FP(g).mkt==="언오버"&&!g.pro.includes("일정"))?"일정 없는 언오버":"";
+  const why=g=>isPass(g.pick)?"패스":(noSI(g)&&FIN(g)<0.6)?"상성·일정 없음 60% 미만":(noSI(g)&&FP(g).mkt==="언오버")?"상성·일정 없는 언오버":(FIN(g)>=0.55&&FIN(g)<0.6&&FP(g).mkt==="언오버")?"확률 55~60% 언오버":(FIN(g)>=0.6&&g.pick.cl!=null&&g.pick.cl<0.03)?"근소 (다른 종류 픽과 3%p 미만)":(FP(g).mkt==="언오버"&&!g.pro.includes("일정"))?"일정 없는 언오버":"";
   const cand=all.filter(base).sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
   const rec=cand.filter(g=>!why(g));
   const cut={};cand.filter(g=>why(g)).forEach(g=>cut[why(g)]=(cut[why(g)]||0)+1);
@@ -705,7 +707,7 @@ async function renderRec(){
   const wait=rec.length-conf.length-pre.length;
   let h=`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">추천 픽</div>
     <div class="small" style="line-height:1.55">고정된 첫 픽 중 <b>상성이 그 픽 쪽이고, 흐름이나 일정도 같은 쪽</b>인 경기에서, 아래 기준으로 걸렀어요.</div>
-    <ul class="small" style="margin:6px 0 6px 18px;padding:0;line-height:1.6"><li>패스 (라인업 뒤 승무패·핸디 ↔ 언오버로 바뀐 픽)</li><li>최종 확률 55~60% 언오버 픽 (검증 52%) · 같은 구간 핸디·승무패는 넣음 (검증 57%, 전체 적중률은 2~3%p 낮아질 수 있어요)</li><li>일정이 받쳐주지 않는 언오버 픽 (검증 50% 안팎)</li></ul>
+    <ul class="small" style="margin:6px 0 6px 18px;padding:0;line-height:1.6"><li>패스 (라인업 뒤 승무패·핸디 ↔ 언오버로 바뀐 픽)</li><li>근소 픽: 확률 60% 이상인데 종류가 다른 픽(승무패·핸디 ↔ 언오버)과 3%p 안쪽 (검증 51.6%, 나머지 66.6%) · 확정 전후로 뒤집혀 패스가 되기 쉬움</li><li>최종 확률 55~60% 언오버 픽 (검증 52%) · 같은 구간 핸디·승무패는 넣음 (검증 57%, 전체 적중률은 2~3%p 낮아질 수 있어요)</li><li>일정이 받쳐주지 않는 언오버 픽 (검증 50% 안팎)</li></ul>
     <div class="rstat"><div><span>거르고 남은 픽 (시즌 검증)</span><b>408경기 67.2%</b></div><div><span>상성·흐름 / 상성·일정(흐름 없음)</span><b>68.4% / 62.0%</b></div></div>
     <div class="small" style="color:var(--mute)">같은 지난 경기로 기준을 골라서 실제 성적은 이보다 조금 낮을 수 있어요.${Object.keys(cut).length?` 이번에 거른 픽: ${Object.entries(cut).map(([k,v])=>`${k} ${v}`).join(", ")}`:""}</div></div>`;
   LT.all=all; h+=ltBox();

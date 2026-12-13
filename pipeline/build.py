@@ -206,6 +206,22 @@ def is_pass(p):
     return True
 
 
+def close_gap(f, ap):
+    """첫 픽(f)과, 종류가 다른 대안 중 가장 높은 것의 최종 확률 차이 (지금 분석 기준)."""
+    alts = ap.get("alts") or []
+    if not alts or any("sel" not in a for a in alts):
+        return None
+    fv = lambda a: a.get("fin") if a.get("fin") is not None else a.get("p")
+    ou = f["mkt"] == "언오버"
+    me = [a for a in alts if a["mkt"] == f["mkt"] and a.get("sel") == f.get("sel") and (a.get("line") == f.get("line") or f["mkt"] == "승무패")]
+    mine = fv(me[0]) if me else (f.get("fin") if f.get("fin") is not None else f.get("p"))
+    oth = [fv(a) for a in alts if (a["mkt"] == "언오버") != ou and fv(a) is not None
+           and not (a["mkt"] == "승무패" and (a.get("imp") or 0) > 1 / 1.2)]
+    if mine is None or not oth:
+        return None
+    return round(mine - max(oth), 3)
+
+
 def rec_ok(p):
     """추천 탭 기준 (사이트 renderRec과 같게). 경기 시작 전까지 매번 다시 보고, 시작 뒤에는 그대로 둔다."""
     f = p.get("first") or p
@@ -216,6 +232,8 @@ def rec_ok(p):
     if fin is None or is_pass(p):
         return False
     if 0.55 <= fin < 0.6 and f["mkt"] == "언오버":
+        return False
+    if fin >= 0.6 and p.get("cl") is not None and p["cl"] < 0.03:
         return False
     if f["mkt"] == "언오버" and "일정" not in pro:
         return False
@@ -340,6 +358,13 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 p0 = an0.get("pick"); f0 = pk.get("first") or pk
                 if p0 and pick_key(f0) == pick_key(p0) and (an0.get("story") or {}).get("groups") is not None:
                     f0["pro"] = sorted(an0["story"]["groups"])
+            # 근소: 첫 픽과 종류가 다른(승무패·핸디 ↔ 언오버) 가장 좋은 대안의 확률 차이. 3%p 미만이면 확정 전후로 픽이 뒤집히기 쉬움
+            #   시험 기록: 확률 60% 이상에서 근소 62경기 51.6% / 나머지 66.6% (앞·뒤 절반 모두 낮음)
+            if pk and pk.get("first") and not started and os.path.exists(gfile):
+                try:
+                    pk["cl"] = close_gap(pk["first"], ((load(gfile, {}) or {}).get("an") or {}).get("pick") or {})
+                except Exception as e:
+                    print("근소 계산 실패", eid, e)
             # 추천 여부: 경기 시작 전까지만 갱신 → 시작한 뒤에는 그날 추천했던 그대로 남음
             if pk and not started:
                 pk["rec"] = rec_ok(pk)
@@ -385,7 +410,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 "state": m["state"], "detail": m.get("detail"), "done": m["done"],
                 "score": {"h": m.get("hs"), "a": m.get("as")} if m.get("hs") is not None and m["state"] != "pre" else None,
                 "h": team_js(m["h"]), "a": team_js(m["a"]),
-                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od", "rec")} if pk else None,
+                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od", "rec", "cl")} if pk else None,
                 "c": cands,
                 "pro": ((pk.get("first") or pk).get("pro") if pk else None),
                 "has": os.path.exists(gfile),
