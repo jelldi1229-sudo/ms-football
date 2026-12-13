@@ -71,9 +71,17 @@ def _use(n=0):
     return u["n"]
 
 
+_LAST = [0.0]
+PER_RUN = 7             # 무료는 1분에 10번까지 → 한 번 갱신에 7번만, 6.5초 간격
+
+
 def _get(path):
     if _use() >= DAILY_MAX:
         raise RuntimeError("오늘 요청 한도 거의 다 씀")
+    w = 6.5 - (time.time() - _LAST[0])
+    if w > 0:
+        time.sleep(w)
+    _LAST[0] = time.time()
     _use(1)
     return get(path) or {}
 
@@ -96,9 +104,7 @@ def fetch_eh(ms):
     from common import MAIN, parse_utc
     st = load(EH, {}) or {}
     now = time.time()
-    if st.get("t") and st.get("g") and now - st["t"] < ODDS_EVERY:
-        print(f"   3way 핸디: {len(st.get('g', {}))}경기 (다음 갱신까지 {int((ODDS_EVERY - (now - st['t'])) / 60)}분) · 오늘 요청 {_use()}번")
-        return
+    n0 = _use()
     nowd = dt.datetime.now(dt.timezone.utc)
     up = [m for m in ms if m["comp"] in MAIN and m["comp"] in LEAGUES and m["state"] == "pre"
           and nowd <= parse_utc(m["date"]) <= nowd + dt.timedelta(hours=40)]
@@ -140,9 +146,13 @@ def fetch_eh(ms):
                 match[fid] = best
         # 2) 경기별 3way 핸디 배당 (킥오프가 가까운 순, 한도 안에서)
         g = dict(st.get("g") or {})
-        for fid, m in sorted(match.items(), key=lambda x: x[1]["date"]):
-            if _use() >= DAILY_MAX:
+        got = st.get("got") or {}      # 경기별 마지막으로 받은 시각
+        todo = [(fid, m) for fid, m in sorted(match.items(), key=lambda x: (m_has := x[1]["id"] in g, x[1]["date"]))
+                if now - got.get(fid, 0) > ODDS_EVERY]
+        for fid, m in todo:
+            if _use() >= DAILY_MAX or _use() - n0 >= PER_RUN:
                 break
+            got[fid] = now
             j = _get(f"/odds?fixture={fid}&bookmaker={BET365}&bet={st['bet']}")
             if j.get("errors"): errs.append(("odds " + fid, j["errors"])); continue
             for f in j.get("response") or []:
@@ -159,10 +169,10 @@ def fetch_eh(ms):
         # 지난 경기 정리
         keep = {m["id"] for m in ms if m["state"] == "pre"}
         st["g"] = {k: v for k, v in g.items() if k in keep}
-        if match:
-            st["t"] = now
+        st["got"] = {k: v for k, v in got.items() if k in match}
         save(EH, st)
-        print(f"   3way 핸디: {len(st['g'])}경기 (경기 목록 {len(fx)}개, 맞춤 {len(match)}개) · 오늘 요청 {_use()}번", ("· 오류 " + str(errs)[:300]) if errs else "")
+        left = sum(1 for fid, _ in todo if now - st["got"].get(fid, 0) > ODDS_EVERY)
+        print(f"   3way 핸디: {len(st['g'])}경기 (경기 목록 {len(fx)}개, 맞춤 {len(match)}개, 남은 {left}개) · 오늘 요청 {_use()}번", ("· 오류 " + str(errs)[:300]) if errs else "")
     except Exception as e:
         save(EH, st)
         print("   3way 핸디 실패:", str(e)[:150], "· 오늘 요청", _use(), "번", str(errs)[:300])
