@@ -222,11 +222,12 @@ def run(ms, up):
                                  ctx=ctx_now(IX, t["id"], parse_utc(m["date"]), o["id"]))
     save(os.path.join(DATA, "teamrec.json"), {"at": now_kst().strftime("%Y-%m-%d %H:%M"), "teams": teams})
     items = []
-    for m in up:
-        if m["comp"] not in MAIN or m["done"]:
+    # 경기가 시작·종료돼도 그 경기 기록은 30시간 동안 그대로 남김 (경기 전 기준으로 계산해서 값도 안 바뀜)
+    for m in ms:
+        if m["comp"] not in MAIN:
             continue
         k = parse_utc(m["date"])
-        if not (now - dt.timedelta(minutes=10) <= k <= now + dt.timedelta(hours=48)):
+        if not (now - dt.timedelta(hours=30) <= k <= now + dt.timedelta(hours=48)):
             continue
         hk, ak = MD.tko(m["h"]), MD.tko(m["a"])
         base = {"eid": m["id"], "kick": m["date"], "comp": m["comp"], "compKo": COMP_KO.get(m["comp"], m["comp"]), "h": hk, "a": ak}
@@ -255,5 +256,5 @@ def run(ms, up):
             if got >= 5:
                 break
     items.sort(key=lambda x: -x["s"])
-    save(os.path.join(DATA, "notes.json"), {"at": now_kst().strftime("%Y-%m-%d %H:%M"), "items": items[:80]})
+    save(os.path.join(DATA, "notes.json"), {"at": now_kst().strftime("%Y-%m-%d %H:%M"), "items": items[:300]})
     print("눈여겨볼 기록: 구단", len(teams), "곳, 곧 열릴 경기 기록", len(items), "개")
