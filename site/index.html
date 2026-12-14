@@ -861,7 +861,31 @@ async function pullFol(force){if(!SYNC||(!force&&Date.now()-lastFol<30e3))return
 async function makeCode(){await syncPush();await pullFol(true);renderMy()}
 async function joinCode(){const v=(document.getElementById("syncin").value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
   if(!/^[A-Z2-9]{8}$/.test(v)){toast("코드 8자리를 확인해 주세요");return}
-  SYNC=v;LS.set("msf_sync",SYNC);await syncPull(true);await syncPush();await linkPhone();await pullFol(true);toast("연결했어요");renderMy()}
+  SYNC=v;LS.set("msf_sync",SYNC);await syncPull(true);await syncPush();await linkPhone();await pullFol(true);{const st=await pushState();toast(st.k==="on"?"연결했어요":"연결했어요. 이 앱 알림은 꺼져 있어요 — 아래 \u2018켜기\u2019를 눌러 주세요")}renderMy()}
+// 이 앱(홈 화면 앱마다 따로)의 알림 상태 표시와 켜기
+async function pushState(){
+  if(!("serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window))return {k:"no",t:"이 화면에서는 알림을 받을 수 없어요 (홈 화면 앱에서 열어 주세요)"};
+  if(Notification.permission==="denied")return {k:"deny",t:"막혀 있어요 · 설정 > 알림 > MSF에서 허용"};
+  if(Notification.permission!=="granted")return {k:"off",t:"꺼짐"};
+  try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();
+    return sub?{k:"on",t:"켜짐"}:{k:"off",t:"꺼짐 (등록 안 됨)"}}catch(e){return {k:"off",t:"확인 실패"}}}
+async function paintPush(){const el=document.getElementById("pushst");if(!el)return;const s=await pushState();
+  el.textContent=s.t;el.style.color=s.k==="on"?"#166534":"#B45309";
+  const b=document.getElementById("pushbtn");if(b){b.style.display=(s.k==="on"||s.k==="off")?"":"none";b.textContent=s.k==="on"?"다시 연결":"켜기"}}
+async function enablePush(){
+  const perm=Notification.permission!=="granted"?Notification.requestPermission():null; // 아이폰은 누른 직후 바로 요청해야 함
+  try{
+    if(perm){const p=await perm;if(p!=="granted"){toast("알림이 허용되지 않았어요");return paintPush()}}
+    await pushPrep();if(!PUSH||!PUSH.url||!PKEY){toast("알림 서버 준비 중이에요");return}
+    const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(PKEY)});
+    if(!SYNC){toast("알림은 켰어요. 연결 코드를 만들거나 넣으면 즐겨찾기 알림이 이어져요");return paintPush()}
+    const r=await fetch(PUSH.url+"/link",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:sub.toJSON(),c:SYNC})});
+    const j=await r.json().catch(()=>({}));
+    toast(r.ok&&j.ok!==false?"이 앱 알림을 연결했어요":"연결 실패: "+(j.err||r.status));
+  }catch(e){toast("알림 켜기 실패: "+e.message)}
+  paintPush();
+}
 function copyCode(){try{navigator.clipboard.writeText(SYNC);toast("코드를 복사했어요")}catch(e){}}
 let MYG=[];
 // 종류·최종 확률 구간별 과거 적중률 [구간 아래, 위, 경기 수, 적중률] (지난 시즌 시험 후보 픽 기준)
@@ -937,12 +961,12 @@ async function renderMy(){
   const how=`<div class="hm-note" style="text-align:left">경기·추천 탭이나 홈의 <b>＋ 담기</b>로 픽을 담고, 아래 바에서 <b>조합 만들기</b>를 누르면 여기에 저장되고 등급을 매겨 드려요.</div>`;
   const liveS=`<div class="hm-sec grow">${hd("진행 중·대기",live.length+"개")}<div class="my-col">${live.length?live.map(card).join(""):`<div class="hm-empty"><b>진행 중인 조합이 없어요</b><span>홈의 '오늘의 조합'에서 바로 담을 수도 있어요</span></div>`}${how}</div></div>`;
   const doneS=`<div class="hm-sec grow">${hd("끝난 조합",`적중 ${dh} · 미적중 ${dn-dh}`)}<div class="my-col">${done.length?done.map(card).join(""):`<div class="hm-empty"><b>아직 끝난 조합이 없어요</b></div>`}</div></div>`;
-  const SBOX=`<div class="hm-card my-sync"><div class="small" style="margin:0 0 8px;line-height:1.5">폰과 PC에서 같은 코드를 쓰면 나의 배팅과 즐겨찾기(종)가 같이 보여요. PC에서 종을 눌러도 연결된 폰 앱으로 골 알림이 가요.</div>${SYNC?`<div class="scode"><span>이 기기 코드</span><b>${SYNC.slice(0,4)}-${SYNC.slice(4)}</b><button class="sb2 sm" onclick="copyCode()">복사</button></div>`:`<div class="small" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">아직 코드가 없어요. 처음 쓰는 기기면 만들고, 다른 기기 코드가 있으면 아래에 넣어 주세요. <button class="sb2 sm" onclick="makeCode()">이 기기 코드 만들기</button></div>`}<div class="sjoin"><input id="syncin" placeholder="다른 기기 코드 8자리" maxlength="9" autocapitalize="characters"><button class="sb1 sm" onclick="joinCode()">연결</button></div><div class="sjoin"><input id="impin" placeholder="가져오기 코드" maxlength="16" autocapitalize="off"><button class="sb2 sm" onclick="(()=>{const v=(document.getElementById('impin').value||'').trim().toLowerCase();if(/^[a-f0-9]{6,16}$/.test(v)){location.hash='#/my?imp='+v}else toast('가져오기 코드를 확인해 주세요')})()">가져오기</button></div></div>`;
+  const SBOX=`<div class="hm-card my-sync"><div class="small" style="margin:0 0 8px;line-height:1.5">폰과 PC에서 같은 코드를 쓰면 나의 배팅과 즐겨찾기(종)가 같이 보여요. PC에서 종을 눌러도 연결된 폰 앱으로 골 알림이 가요.</div>${SYNC?`<div class="scode"><span>이 기기 코드</span><b>${SYNC.slice(0,4)}-${SYNC.slice(4)}</b><button class="sb2 sm" onclick="copyCode()">복사</button></div>`:`<div class="small" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">아직 코드가 없어요. 처음 쓰는 기기면 만들고, 다른 기기 코드가 있으면 아래에 넣어 주세요. <button class="sb2 sm" onclick="makeCode()">이 기기 코드 만들기</button></div>`}<div class="scode"><span>이 앱 알림</span><b id="pushst" style="font-size:14px;letter-spacing:0">확인 중…</b><button class="sb2 sm" id="pushbtn" onclick="enablePush()" style="display:none">켜기</button></div><div class="sjoin"><input id="syncin" placeholder="다른 기기 코드 8자리" maxlength="9" autocapitalize="characters"><button class="sb1 sm" onclick="joinCode()">연결</button></div><div class="sjoin"><input id="impin" placeholder="가져오기 코드" maxlength="16" autocapitalize="off"><button class="sb2 sm" onclick="(()=>{const v=(document.getElementById('impin').value||'').trim().toLowerCase();if(/^[a-f0-9]{6,16}$/.test(v)){location.hash='#/my?imp='+v}else toast('가져오기 코드를 확인해 주세요')})()">가져오기</button></div></div>`;
   const syncS=`<div class="hm-sec">${hd("기기 연결","폰·PC 같이 보기")}${SBOX}</div>`;
   app.innerHTML=pc?`<div class="hm-pc my-pc"><div>${hero}${tiles}${syncS}</div><div>${liveS}</div><div>${doneS}</div></div>`
     :`<div class="hm-phone">${hero}${tiles}${liveS}${doneS}${syncS}</div>`;
   if(changed){LS.set("msf_bets",BETS);syncPush()}
-  hmFitH();
+  hmFitH();paintPush();
 }
 // ── 추천: 첫 픽 중 상성·흐름이 둘 다 그 픽을 받쳐주는 경기만 모아 보기
 // ── 로또픽: 한 회차 경기들의 모든 후보(승·무·패, 핸디, 언오버)로 목표 배당 이상 다폴더(최대 10)를 만들고, 맞을 확률이 높은 순으로
