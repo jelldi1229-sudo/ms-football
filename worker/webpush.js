@@ -51,7 +51,7 @@ export async function sendPush(sub, data, v, subject) {
     headers: {
       Authorization: await vapidHeader(sub.endpoint, v, subject),
       "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream",
-      TTL: "120", Urgency: "high",
+      TTL: "1800", Urgency: "high",   // 폰이 잠들어 있으면 애플이 늦게 전달 → 30분까지 기다리게 (120초면 버려짐)
     },
     body,
   });

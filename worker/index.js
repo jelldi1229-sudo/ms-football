@@ -164,7 +164,7 @@ export default {
       const subs = await getSubs(env); const st = (await env.KV.get("st", "json")) || {};
       const games = {};
       for (const s of Object.values(subs)) for (const [eid, g] of Object.entries(s.games)) games[eid] = { h: g.h, a: g.a, kick: g.kick, seen: st[eid] || null };
-      return json({ phones: Object.keys(subs).length, games, last_tick: await env.KV.get("tick") });
+      return json({ phones: Object.keys(subs).length, games, last_tick: await env.KV.get("tick"), pushes: (await env.KV.get("plog", { type: "json" })) || [] });
     }
     return new Response("MS 축구 골 알림 서버", { headers: CORS });
   },
@@ -260,12 +260,19 @@ async function tick(env) {
         for (const k of Object.keys(st)) if (!games[k]) delete st[k];
         await env.KV.put("st", JSON.stringify(st));
       }
+      const plog = [];
       for (const [k, s] of Object.entries(subs)) {
         for (const m of msgs) {
           if (!s.games[m.eid]) continue;
-          const code = await sendPush(s.sub, m, v, SITE).catch(() => 0);
+          let code = await sendPush(s.sub, m, v, SITE).catch(() => 0);
+          if (code === 0 || code === 429 || code >= 500) { await sleep(2000); code = await sendPush(s.sub, m, v, SITE).catch(() => 0); }   // 한 번 더
+          plog.push({ t: new Date().toISOString(), title: m.title, body: m.body, code, host: new URL(s.sub.endpoint).hostname });
           if (code === 404 || code === 410) { dead.push(k); delete subs[k]; break; }
         }
+      }
+      if (plog.length) {   // 보낸 결과 기록 (상태 화면에서 확인용, 최근 30개)
+        const old = (await env.KV.get("plog", { type: "json" })) || [];
+        await env.KV.put("plog", JSON.stringify([...plog, ...old].slice(0, 30)));
       }
       if (live.every(eid => st[eid] && st[eid].done)) break;
     }
