@@ -376,6 +376,23 @@ body.hm .wrap{max-width:1440px}
 .my-f button{border:1px solid var(--line);background:transparent;border-radius:8px;padding:3px 10px;font-size:11px;font-weight:800;color:var(--sub)}
 .my-sync{padding:12px 14px}.my-sync>b{font-size:14px}
 .hm-pc .hm-tier.my .l3{display:block}
+
+/* 눈여겨볼 기록 */
+.hm-nt{display:grid;grid-template-columns:86px minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:var(--ink);cursor:pointer;flex-shrink:0}
+.hm-nt .b{display:flex;flex-direction:column;justify-content:space-between;background:var(--soft);text-align:center}
+.hm-nt .lg{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 6px}.hm-nt .lg img{width:30px;height:30px;object-fit:contain}
+.hm-nt .lg span{font-size:12px;font-weight:900;line-height:1.25;word-break:keep-all}
+.hm-nt em{font-style:normal;font-size:12px;font-weight:900;color:#fff;padding:4px 2px}
+.hm-nt .b.w em{background:#16A34A}.hm-nt .b.l em{background:#F59E0B}.hm-nt .b.o em{background:#1A44A8}
+.hm-nt .t{padding:9px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.hm-nt p{margin:0 0 3px;font-size:14px;font-weight:700;line-height:1.4}.hm-nt p b{font-weight:900}.hm-nt p b.r{color:#DC2626}
+[data-theme=dark] .hm-nt p b.r{color:#FCA5A5}
+.hm-nt small{font-size:12px;color:var(--sub)}.hm-nt small b{color:var(--ink);font-weight:800}
+.hm-phone .nt .hm-scroll{max-height:440px}
+.hm-c4{display:flex;flex-direction:column;gap:14px;min-height:0}
+.hm-c4 .c4t{flex:0 1 auto;min-height:0;overflow-y:auto}
+.hm-c4 .nt{flex:1 1 240px;min-height:200px}
+.hm-pc .hm-nt{grid-template-columns:74px minmax(0,1fr)}.hm-pc .hm-nt p{font-size:13px}.hm-pc .hm-nt .lg{padding:8px 3px 5px}.hm-pc .hm-nt .lg img{width:24px;height:24px}
 /* PC: 한 화면 4칸 */
 .hm-pc{display:grid;grid-template-columns:290px minmax(0,1.1fr) minmax(0,1fr) 310px;gap:16px;height:calc(var(--vh,100vh) - 100px)}
 html:not(.pc) .hm-pc{min-height:760px}
@@ -766,6 +783,8 @@ async function joinCode(){const v=(document.getElementById("syncin").value||"").
   SYNC=v;LS.set("msf_sync",SYNC);await syncPull(true);await syncPush();await linkPhone();await pullFol(true);toast("연결했어요");renderMy()}
 function copyCode(){try{navigator.clipboard.writeText(SYNC);toast("코드를 복사했어요")}catch(e){}}
 let MYG=[];
+// 종류·최종 확률 구간별 과거 적중률 [구간 아래, 위, 경기 수, 적중률] (지난 시즌 시험 후보 픽 기준)
+const LEGT={"승무패":[[0.7,1,92,0.804],[0.65,0.7,50,0.7],[0.6,0.65,91,0.659],[0.55,0.6,64,0.547],[0.5,0.55,103,0.544],[0.45,0.5,106,0.519],[0.35,0.45,275,0.4],[0.25,0.35,603,0.279],[0,0.25,830,0.175]],"핸디":[[0.65,1,69,0.652],[0.6,0.65,167,0.623],[0.55,0.6,231,0.519],[0.5,0.55,271,0.506],[0.45,0.5,274,0.493],[0.35,0.45,397,0.436],[0,0.35,67,0.358]],"언오버":[[0.65,1,42,0.476],[0.6,0.65,145,0.586],[0.55,0.6,248,0.548],[0.5,0.55,304,0.513],[0.45,0.5,304,0.484],[0.35,0.45,392,0.439],[0,0.35,41,0.537]]};
 async function renderMy(){
   // 가져오기 링크 (#/my?imp=…): 베트맨 등에서 산 조합을 한 번만 담음
   const im=(location.hash.match(/imp=([a-f0-9]+)/)||[])[1];
@@ -786,16 +805,22 @@ async function renderMy(){
   // 조합 분석: 픽마다 홈 '오늘의 조합'과 같은 기준으로 등급을 매기고, 조합 등급은 가장 약한 픽을 따름
   const TN={s:"강승부",m:"중승부",a:"금액조절",l:"로또"}, TS={s:"강",m:"중",a:"금"};
   const rOf=t=>{const m=/(\d+)%/.exec(t||"");return m?+m[1]/100:null};
-  const legT=L=>{if(L.rec===false)return["a","추천 밖 픽",null];const g=gOf(L);
-    if((L.fin||0)<0.55)return["a","55% 아래 픽",null];if(g&&g.pick&&L.w!=="n"){const t=hTierOf(g);return[t[0],"비슷한 과거 "+t[1],rOf(t[1])]}
-    const f=L.fin||0;if(f<0.55)return["a","55% 아래 픽",null];const t=f>=0.7?["s","48경기 중 81%"]:f>=0.6?["a","131경기 중 62%"]:["a","91경기 중 57%"];return[t[0],"비슷한 과거 "+t[1],rOf(t[1])]};
-  const ana=b=>{if(b.lotto)return{gr:"l",T:b.legs.map(()=>null),hist:null,model:b.pr||null};
-    const T=b.legs.map(legT),gr=T.every(t=>t[0]==="s")?"s":T.every(t=>t[0]!=="a")?"m":"a";
+  // 픽마다 '비슷한 구도'의 과거 적중률로 판단 (추천 여부는 깎지 않음)
+  //  - 그 경기의 첫 픽이면: 첫 픽 기록(확률·그림·상성/흐름/일정) 기준 = 홈 '오늘의 조합'과 같은 기준
+  //  - 그 밖의 픽: 같은 종류·같은 최종 확률 구간의 과거 후보 픽 기록
+  const legT=L=>{const g=gOf(L),fp=g&&g.pick?(g.pick.first||g.pick):null,f=L.fin||0;
+    if(fp&&L.w!=="n"&&fp.mkt===L.mkt&&fp.label===L.label&&f>=0.55){const t=hTierOf(g);return[t[0],"비슷한 구도 첫 픽 "+t[1]+" 적중",rOf(t[1])]}
+    const T=LEGT[L.mkt],r=T&&T.find(x=>f>=x[0]);if(!r)return["a","비슷한 기록 없음",null];
+    const rt=r[3],rng=r[1]>=1?`${Math.round(r[0]*100)}% 이상`:r[0]<=0?`${Math.round(r[1]*100)}% 미만`:`${Math.round(r[0]*100)}~${Math.round(r[1]*100)}%`;
+    return[rt>=0.72?"s":rt>=0.64?"m":"a",`비슷한 구도(${L.mkt} ${rng}) ${r[2]}경기 중 ${Math.round(rt*100)}% 적중`,rt]};
+  const ana=b=>{const T=b.legs.map(legT),gr=b.lotto?"l":T.every(t=>t[0]==="s")?"s":T.every(t=>t[0]!=="a")?"m":"a";
     const hist=T.every(t=>t[2]!=null)?T.reduce((a,t)=>a*t[2],1):null, model=b.legs.every(L=>L.fin!=null)?b.legs.reduce((a,L)=>a*L.fin,1):(b.pr||null);
     return{gr,T,hist,model}};
-  const why=(b,A)=>{if(A.gr==="l")return "역배·무승부가 섞인 큰 배당 조합이에요. 재미로 아주 적게 거세요.";
-    const n=b.legs.length,weak=A.T.filter(t=>t[0]==="a").length,out=A.T.filter(t=>t[1]==="추천 밖 픽").length,low=A.T.filter(t=>t[1]==="55% 아래 픽").length;
-    let t=A.gr==="s"?"가장 믿을 만한 픽끼리 묶었어요.":A.gr==="m"?"믿을 만한 픽에 상성·흐름·일정이 받쳐주는 픽이 섞였어요.":`빗나갈 수도 있는 픽이 ${weak}개 섞였어요${out||low?` (${[out?`추천 밖 ${out}개`:"",low?`55% 아래 ${low}개`:""].filter(Boolean).join(", ")})`:""}. 평소보다 적게 거세요.`;
+  const why=(b,A)=>{const n=b.legs.length,out=b.legs.filter(L=>L.rec===false).length;
+    let k=-1;A.T.forEach((t,i)=>{if(t[2]!=null&&(k<0||t[2]<A.T[k][2]))k=i});
+    const wk=k>=0?`${sn(b.legs[k].h)} - ${sn(b.legs[k].a)} 픽(${Math.round(A.T[k][2]*100)}%)`:"";
+    let t=A.gr==="l"?"역배·무승부가 섞인 큰 배당 조합이에요. 재미로 아주 적게 거세요.":A.gr==="s"?`모든 픽이 적중률 높은 구도예요. 가장 약한 건 ${wk}이에요.`:A.gr==="m"?`높은 구도에 중간 구도가 섞였어요. 가장 약한 건 ${wk}이에요.`:`가장 약한 ${wk}은 비슷한 구도 적중률이 낮은 편이라 빗나갈 수 있어요. 평소보다 적게 거세요.`;
+    if(out)t+=` 추천 밖 픽 ${out}개도 같은 방식으로 구도만 봤어요.`;
     if(n>=4)t+=` 폴더가 ${n}개라 모두 맞기는 어려워요.`;return t};
   const all=BETS.map(b=>{const s=stat(b);return{b,s,A:ana(b)}});
   const live=all.filter(x=>x.s[0]==="p"||x.s[0]==="w"), done=all.filter(x=>x.s[0]==="h"||x.s[0]==="m");
@@ -821,7 +846,7 @@ async function renderMy(){
       const clk=lv&&lv.state==="in"&&lv.disp?` <small class="mbm">${esc(lv.short||lv.disp)}</small>`:"";
       const tag=r!=null?(r>0?`<span class="hm-st on">${r===1?"적중":"반적중"}</span>`:r<0?`<span class="hm-st off">${r===-1?"미적중":"반미적중"}</span>`:`<span class="hm-st eq">적특</span>`):(sc?`<span class="hm-st pre">진행 중</span>`:"");
       return `<div class="hm-leg2" onclick="location.hash='#/g/${L.eid}'"><div class="l1"><span><b>${hWhen(L.kick)}</b> · ${esc(sn(L.h))}${sc?` <b class="my-sc">${sc}</b> `:" - "}${esc(sn(L.a))}${clk}</span><strong>${L.od?(+L.od).toFixed(2):"–"}</strong></div>
-        <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">${T?`<span class="my-tg ${T[0]}">${TS[T[0]]}</span>`:""}<span class="pk">${esc(L.mkt)} ${esc(sLab(L.label))} <b class="pc">${pct(L.fin)}</b></span>${tag}</div>${T?`<div class="l3">${esc(T[1])}${T[2]!=null?" 적중":""}</div>`:""}</div>`}).join("");
+        <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">${T?`<span class="my-tg ${T[0]}">${TS[T[0]]}</span>`:""}<span class="pk">${esc(L.mkt)} ${esc(sLab(L.label))} <b class="pc">${pct(L.fin)}</b></span>${L.rec===false?`<span class="hm-tag x" style="margin:0">추천 밖</span>`:""}${tag}</div>${T?`<div class="l3">${esc(T[1])}</div>`:""}</div>`}).join("");
     return `<div class="hm-tier my ${A.gr} ${s[0]}"><div class="hd"><div><b>${TN[A.gr]}</b><span>${b.legs.length}폴더 · ${hit}/${b.legs.length} 적중</span></div>${st}</div><div class="bd">${legs}
       <div class="my-why">${why(b,A)}</div>
       <div class="ft"><span>모두 맞을 확률<br>모델 약 <b style="font-size:13px">${A.model!=null?Math.round(A.model*100)+"%":"–"}</b>${A.hist!=null?` · 비슷한 과거 약 <b style="font-size:13px">${Math.round(A.hist*100)}%</b>`:""}</span><span>합계 <b>${b.od?b.od.toFixed(2):"–"}</b>배</span></div>
@@ -1012,6 +1037,9 @@ async function renderGame(eid){
    <div>${img(G.a)}<div class="nm">${esc(G.a.ko)}</div><div class="small">원정</div></div></div>
    ${(L?L.state:(DG&&DG.state)||G.state)!=="post"?`<div style="text-align:center;margin-top:12px"><button id="gbell" aria-label="즐겨찾기·골 알림" class="gbell${FOL[String(G.eid)]?" on":""}" onclick="toggleGoal('${G.eid}',event)">${BELL}<span>${FOL[String(G.eid)]?"즐겨찾기 됨":"즐겨찾기"}</span></button></div>`:""}
    </div>`;
+  if(!NOTES)NOTES=await J("data/notes.json?z="+Date.now()).catch(()=>null);
+  {const gn=((NOTES&&NOTES.items)||[]).filter(x=>String(x.eid)===String(G.eid));
+   if(gn.length)h+=`<div class="card pad"><h2 style="margin:0 0 8px">눈여겨볼 기록 <span class="small">참고용 · 모델과 별개</span></h2><div style="display:flex;flex-direction:column;gap:8px">${gn.map(ntCard).join("")}</div></div>`}
   // 픽: 첫 픽(고정)이 메인, 지금 판단은 달라졌을 때 따로
   const F=an.first||p, hasF=!!an.first, same=!hasF||pkey(F)===pkey(p), RK=an.risk||{};
   h+=`<div class="pick"><div class="stt">${hasF||stt.locked?`<span class="lkb">고정</span><span>처음 나온 픽 · ${esc(F.at||stt.at||"")} — 이후 바뀌지 않음</span>${stt.lineup?`<span class="lub">${CHK}라인업 확정</span>`:""}${isPass(PS)?`<span class="passb" style="margin-left:6px">패스</span>`:""}`:`<span class="prb">예상</span><span>배당이 나오면 그때 픽으로 고정돼요</span>`}</div>
@@ -1196,13 +1224,23 @@ function hRecSplit(all){
   const wait=rec.filter(g=>!shown.includes(g));
   return {shown,wait};
 }
+let NOTES=null;
 async function homeData(){
   const R=await J("data/record.json").catch(()=>null);
+  NOTES=await J("data/notes.json?z="+Date.now()).catch(()=>null);
   const D={}; await Promise.all(IDX.dates.map(async d=>{try{D[d]=await loadDay(d)}catch(e){}}));
   const all=[],seen={};
   for(const d of IDX.dates)((D[d]&&D[d].games)||[]).forEach(g=>{const k=String(g.eid);if(seen[k])return;seen[k]=1;all.push(g);GOBJ[k]=g;GINFO[k]=ginfo(g)});
-  return {R,D,all};
+  return {R,D,all,N:NOTES};
 }
+// 눈여겨볼 기록 (참고용): 곧 열리는 경기 두 팀의 최근 기록 중 눈에 띄는 것
+const NTK={"승":["w","승"],"무패":["w","무패"],"패":["l","패"],"무승":["l","무승"],"오버":["o","오버"],"언더":["o","언더"],"양팀득점":["o","양팀 득점"]};
+function ntCard(it){const k=NTK[it.kind]||["o",it.kind];
+  const tx=esc(it.text).replace(/(\d+)(경기)/g,'<b class="r">$1</b>$2').replace(/(승리|패배|무패|무승|2\.5 오버|2\.5 언더|양팀 득점)$/,'<b>$1</b>');
+  return `<a class="hm-nt" ${hGo(it.eid)}><div class="b ${k[0]}"><div class="lg">${it.logo?img({logo:it.logo}):""}<span>${esc(sn(it.team))}</span></div><em>${k[1]} ${it.k}/${it.n}</em></div><div class="t"><p>${tx}</p><small><b>${esc(sn(it.h))} - ${esc(sn(it.a))}</b></small><small>${esc(it.compKo)} · ${hWhen(it.kick)}</small></div></a>`}
+function hNotes(N){const now=Date.now(),xs=((N&&N.items)||[]).filter(x=>Date.parse(x.kick)>now);
+  if(!xs.length)return "";
+  return `<div class="hm-sec grow nt"><div class="hm-h"><h2>눈여겨볼 기록</h2><small>참고용 · 모델과 별개</small></div><div class="hm-scroll">${xs.map(ntCard).join("")}</div></div>`}
 function hHero(R,D){
   const F=(R&&R.first)||{}, rc=F.rec||{n:0,hit:0,miss:0}, al=F.all||{n:0,hit:0,miss:0};
   const rate=x=>x&&x.hit+x.miss?x.hit/(x.hit+x.miss):null;
@@ -1321,12 +1359,12 @@ function hYest(all){
 }
 function paintHome(){
   if(!HM||route().v!=="home") return;
-  const {R,D,all}=HM, sp=hRecSplit(all), pc=isPCHome();
+  const {R,D,all,N}=HM, sp=hRecSplit(all), pc=isPCHome(), nt=hNotes(N);
   document.body.classList.toggle("hm",pc);
   const hero=hHero(R,D), mk=hMk(R), lg=hLeague(R), fav=hFav(all), rec=hRec(sp.shown), up=hUp(all,sp.shown,sp.wait), tiers=hTiers(sp.shown), wait=hWait(all,sp.wait), y=hYest(all);
   const sc=document.querySelector(".hm-scroll"), st=sc?sc.scrollTop:0;
-  app.innerHTML=pc?`<div class="hm-pc"><div>${hero}${mk}${lg}</div><div>${rec}${up}</div><div>${fav}${wait}${y}</div><div style="overflow-y:auto">${tiers}</div></div>`
-    :`<div class="hm-phone">${hero}${mk}${fav}${rec}${up}${tiers}${wait}${y}${lg}</div>`;
+  app.innerHTML=pc?`<div class="hm-pc"><div>${hero}${mk}${lg}</div><div>${rec}${up}</div><div>${fav}${wait}${y}</div><div class="hm-c4"><div class="c4t">${tiers}</div>${nt}</div></div>`
+    :`<div class="hm-phone">${hero}${mk}${fav}${rec}${up}${nt}${tiers}${wait}${y}${lg}</div>`;
   const sc2=document.querySelector(".hm-scroll"); if(sc2)sc2.scrollTop=st;
   hmFitH();
 }

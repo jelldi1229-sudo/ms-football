@@ -30,6 +30,12 @@ try:
     coaches.run(ms)
 except Exception as e:
     print("감독 기록 실패(계속):", e)
+# 눈여겨볼 기록 (참고용)
+try:
+    import notes
+    notes.run(ms, up)
+except Exception as e:
+    print("눈여겨볼 기록 실패(계속):", e)
 # API-Football: 3way 핸디 배당 확인 (12시간에 한 번)
 try:
     import apisports
