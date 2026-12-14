@@ -378,21 +378,26 @@ body.hm .wrap{max-width:1440px}
 .hm-pc .hm-tier.my .l3{display:block}
 
 /* 눈여겨볼 기록 */
-.hm-nt{display:grid;grid-template-columns:86px minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:var(--ink);cursor:pointer;flex-shrink:0}
-.hm-nt .b{display:flex;flex-direction:column;justify-content:space-between;background:var(--soft);text-align:center}
-.hm-nt .lg{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 6px}.hm-nt .lg img{width:30px;height:30px;object-fit:contain}
-.hm-nt .lg span{font-size:12px;font-weight:900;line-height:1.25;word-break:keep-all}
-.hm-nt em{font-style:normal;font-size:12px;font-weight:900;color:#fff;padding:4px 2px}
-.hm-nt .b.w em{background:#16A34A}.hm-nt .b.l em{background:#F59E0B}.hm-nt .b.o em{background:#1A44A8}
-.hm-nt .t{padding:9px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
-.hm-nt p{margin:0 0 3px;font-size:14px;font-weight:700;line-height:1.4}.hm-nt p b{font-weight:900}.hm-nt p b.r{color:#DC2626}
-[data-theme=dark] .hm-nt p b.r{color:#FCA5A5}
-.hm-nt small{font-size:12px;color:var(--sub)}.hm-nt small b{color:var(--ink);font-weight:800}
+.hm-nt{display:grid;grid-template-columns:64px minmax(0,1fr) 16px;align-items:center;gap:12px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink);cursor:pointer;flex-shrink:0}
+.hm-nt .f{height:60px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.hm-nt .f b{font-size:20px;font-weight:900;line-height:1.1}.hm-nt .f b i{font-style:normal;font-size:13px;opacity:.8}
+.hm-nt .f span{font-size:11px;font-weight:800}
+.hm-nt.w .f{background:#0A1A45;color:#F5C518}.hm-nt.w .f span{color:#fff}
+.hm-nt.l .f{background:#FFEDD5;color:#9A3412}
+.hm-nt.o .f{background:#DCE5FA;color:#10307F}
+.hm-nt .t{min-width:0;display:flex;flex-direction:column;gap:3px}
+.hm-nt .a{display:flex;align-items:baseline;justify-content:space-between;gap:6px}.hm-nt .a b{font-size:14px;font-weight:900}.hm-nt .a span{font-size:11px;font-weight:700;color:var(--sub);white-space:nowrap}
+.hm-nt p{margin:0;font-size:13px;font-weight:700;line-height:1.35}.hm-nt p b{color:var(--main);font-weight:900}
+[data-theme=dark] .hm-nt p b{color:#9DB8FF}
+.hm-nt .br{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.hm-nt .br i{display:block;height:6px;border-radius:3px}
+.hm-nt.w .br i{background:#1A44A8}.hm-nt.l .br i{background:#F59E0B}.hm-nt.o .br i{background:#9AB2EC}
+.hm-nt small{font-size:11px;font-weight:700;color:var(--sub)}
+.hm-nt svg{color:var(--sub)}
 .hm-phone .nt .hm-scroll{max-height:440px}
 .hm-c4{display:flex;flex-direction:column;gap:14px;min-height:0}
 .hm-c4 .c4t{flex:0 1 auto;min-height:0;overflow-y:auto}
 .hm-c4 .nt{flex:1 1 240px;min-height:200px}
-.hm-pc .hm-nt{grid-template-columns:74px minmax(0,1fr)}.hm-pc .hm-nt p{font-size:13px}.hm-pc .hm-nt .lg{padding:8px 3px 5px}.hm-pc .hm-nt .lg img{width:24px;height:24px}
+.hm-pc .hm-nt{grid-template-columns:56px minmax(0,1fr) 14px;gap:10px;padding:8px 10px}.hm-pc .hm-nt .f{height:54px}.hm-pc .hm-nt .f b{font-size:18px}
 /* PC: 한 화면 4칸 */
 .hm-pc{display:grid;grid-template-columns:290px minmax(0,1.1fr) minmax(0,1fr) 310px;gap:16px;height:calc(var(--vh,100vh) - 100px)}
 html:not(.pc) .hm-pc{min-height:760px}
@@ -1234,10 +1239,12 @@ async function homeData(){
   return {R,D,all,N:NOTES};
 }
 // 눈여겨볼 기록 (참고용): 곧 열리는 경기 두 팀의 최근 기록 중 눈에 띄는 것
-const NTK={"승":["w","승"],"무패":["w","무패"],"패":["l","패"],"무승":["l","무승"],"오버":["o","오버"],"언더":["o","언더"],"양팀득점":["o","양팀 득점"]};
-function ntCard(it){const k=NTK[it.kind]||["o",it.kind];
-  const tx=esc(it.text).replace(/(\d+)(경기)/g,'<b class="r">$1</b>$2').replace(/(승리|패배|무패|무승|2\.5 오버|2\.5 언더|양팀 득점)$/,'<b>$1</b>');
-  return `<a class="hm-nt" ${hGo(it.eid)}><div class="b ${k[0]}"><div class="lg">${it.logo?img({logo:it.logo}):""}<span>${esc(sn(it.team))}</span></div><em>${k[1]} ${it.k}/${it.n}</em></div><div class="t"><p>${tx}</p><small><b>${esc(sn(it.h))} - ${esc(sn(it.a))}</b></small><small>${esc(it.compKo)} · ${hWhen(it.kick)}</small></div></a>`}
+const NTK={"승":["w","승리"],"무패":["w","무패"],"패":["l","패배"],"무승":["l","무승"],"오버":["o","2.5 오버"],"언더":["o","2.5 언더"],"양팀득점":["o","양팀 득점"]};
+function ntCard(it){const k=NTK[it.kind]||["o",it.kind],r=it.n?it.k/it.n:0;
+  const body=esc(it.text.replace(it.team+", ","")).replace(/(\d+)(경기)/g,'<b>$1</b>$2');
+  return `<a class="hm-nt ${k[0]}" ${hGo(it.eid)}><div class="f"><b>${it.k}<i>/${it.n}</i></b><span>${k[1]}</span></div>
+    <div class="t"><div class="a"><b>${esc(sn(it.team))}</b><span>${esc(it.compKo)} · ${hWhen(it.kick)}</span></div><p>${body}</p>
+    <div class="br"><i style="width:${Math.round(r*100)}%"></i></div><small>${esc(sn(it.h))} - ${esc(sn(it.a))}</small></div>${HCHEV}</a>`}
 function hNotes(N){const now=Date.now(),xs=((N&&N.items)||[]).filter(x=>Date.parse(x.kick)>now);
   if(!xs.length)return "";
   return `<div class="hm-sec grow nt"><div class="hm-h"><h2>눈여겨볼 기록</h2><small>참고용 · 모델과 별개</small></div><div class="hm-scroll">${xs.map(ntCard).join("")}</div></div>`}
