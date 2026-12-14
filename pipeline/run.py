@@ -52,6 +52,12 @@ print("레이팅 팀 수", len(R["att"]), "홈 이점", {k: round(v, 2) for k, v
 book = MD.Book(ms)
 picks = build.run(ms, R, absent, book)
 build.record(picks)
+try:
+    st = MD.FM_STAT
+    if st:
+        print(f"   FotMob 자리 맞춤 {len(st)}팀 | 직전 경기와 같은 쪽 우세 {sum(1 for x in st if x[0] > x[1])}, 뒤집은 쪽 우세 {sum(1 for x in st if x[1] > x[0])}, 같음 {sum(1 for x in st if x[0] == x[1])} | 자리표 {sorted(set(x[3] for x in st))[:12]}")
+except Exception as e:
+    print("FotMob 자리 기록 실패(계속):", e)
 files = sorted(os.path.basename(f)[:-5] for f in glob.glob(os.path.join(DATA, "20*.json")))
 save(os.path.join(DATA, "index.json"), {"dates": files, "today": kst_date(0), "updated": now_kst().strftime("%Y-%m-%d %H:%M"),
                                         "sources": {"absent": bool(absent)}})

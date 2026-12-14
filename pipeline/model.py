@@ -285,6 +285,9 @@ def imp_def(q):
     return 0.05 * q["share_r"] * POSW_DEF[q["pos"]]
 
 
+FM_STAT = []   # FotMob 자리 맞춘 결과 기록 (로그용)
+
+
 def name_match(a, b):
     import difflib, unicodedata, re
     def n(s):
@@ -466,6 +469,30 @@ def analyze(m, book, R, absent_src, now, play=None):
             if play and ep and not all(any(name_match(n, x) for n in ep) for x in play if find_player(P, x)):
                 ep = None
             xi, how = predicted_xi(P, absent_ids, ep)
+        # FotMob 라인업이면 FotMob이 준 선수 좌표로 포메이션 자리를 맞춘다 (직전 경기 자리보다 정확)
+        fmfp, fmform = {}, None
+        plu = ext.get("plu") or {}
+        if "FotMob" in how and not (ro and sum(p[3] for p in ro["p"]) >= 11) and len(plu.get("pl") or []) == 11:
+            try:
+                import fmslots
+                lf = lineups[0][3] if lineups else None
+                T0 = fmslots.forms().get("".join(c for c in str(lf or "") if c.isdigit())) if lf else None
+                slot0 = {r_[0]: r_[2] for r_ in T0} if T0 else {}
+                hint = {}
+                for r_ in plu["pl"]:
+                    qq = find_player(P, r_["n"])
+                    if qq and qq.get("lfp") in slot0:
+                        hint[r_["n"]] = slot0[qq["lfp"]]
+                res_ = fmslots.assign(plu["pl"], plu.get("form"), hint)
+                if res_:
+                    FM_STAT.append(res_["votes"] + (res_["flip"], res_["key"], res_["cost"]))
+                    fmform = plu.get("form")
+                    for r_, fp_ in zip(plu["pl"], res_["fp"]):
+                        qq = find_player(P, r_["n"])
+                        if qq:
+                            fmfp[qq["id"]] = (fp_, r_.get("j"))
+            except Exception as e_:
+                print("   FotMob 자리 맞추기 실패:", repr(e_)[:120])
         xi_set = {q["id"] for q in xi}
         missing = [q for q in reg if q["id"] not in xi_set]
         guessed = {x["id"] for x in abs_list if x.get("guess")}
@@ -491,10 +518,12 @@ def analyze(m, book, R, absent_src, now, play=None):
         elif reg:
             F.append(Factor("라인업", f"{nm} 주전 전력 대부분 가동 ({how})", side=sgn * 0.01, w=0.4))
         lineup[side] = {
-            "how": how, "confirmed": confirmed, "formation": (ro.get("f") if (ro and ro.get("f") and sum(p[3] for p in ro["p"]) >= 11) else (lineups[0][3] if lineups else None)),
+            "how": how, "confirmed": confirmed, "fm": bool(fmfp),
+            "formation": (fmform if fmfp and fmform else (ro.get("f") if (ro and ro.get("f") and sum(p[3] for p in ro["p"]) >= 11) else (lineups[0][3] if lineups else None))),
             "xi": [{"n": q["name"], "p": q["pos"], "g": q.get("g", 0), "a": q.get("a", 0), "st": round(q.get("share", 0), 2),
-                    "j": q.get("j"), "fp": q.get("fp_now") if confirmed and q.get("fp_now") else q.get("lfp")} for q in xi],
-            "fexact": bool(confirmed and all(q.get("fp_now") for q in xi)),
+                    "j": (fmfp.get(q["id"]) or (None, None))[1] or q.get("j"),
+                    "fp": (fmfp.get(q["id"]) or (None,))[0] or (q.get("fp_now") if confirmed and q.get("fp_now") else q.get("lfp"))} for q in xi],
+            "fexact": bool((confirmed and all(q.get("fp_now") for q in xi)) or (fmfp and len(xi) == 11 and all(q["id"] in fmfp for q in xi))),
             "abs": [{"n": x["name"], "w": x["why"], "c": x.get("chance"), "b": x.get("back"), "news": x.get("news"),
                      "src": x.get("src"), "reg": bool(x.get("q") and x["q"]["id"] in {r["id"] for r in reg}),
                      "g": (x.get("q") or {}).get("g", 0)} for x in abs_list],

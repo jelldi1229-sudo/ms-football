@@ -106,6 +106,9 @@ def fm_match(fx):
     return None
 
 
+_SAMPLE = [0]
+
+
 def parse_unavail(d):
     """경기 데이터에서 팀별 결장자와 예상/확정 라인업을 찾는다."""
     teams = []
@@ -120,11 +123,19 @@ def parse_unavail(d):
                 un.append({"name": p.get("name") or (p.get("firstName", "") + " " + p.get("lastName", "")).strip(),
                            "why": u.get("type") or p.get("type") or "unknown",
                            "back": u.get("expectedReturn") or p.get("expectedReturn")})
-            xi = []
+            xi, pl = [], []
             for p in o.get("starters") or []:
                 if isinstance(p, dict) and p.get("name"):
                     xi.append(p["name"])
-            teams.append({"team": nm, "un": un, "xi": xi})
+                    lay = p.get("verticalLayout") or p.get("horizontalLayout") or {}
+                    if not isinstance(lay, dict):
+                        lay = {}
+                    pl.append({"n": p["name"], "j": p.get("shirtNumber") or p.get("shirt"), "x": lay.get("x"), "y": lay.get("y"),
+                               "u": p.get("usualPlayingPositionId"), "pid": p.get("positionId")})
+            if pl and not _SAMPLE[0]:
+                _SAMPLE[0] = 1
+                print("   FotMob 선발 필드 예:", sorted((o.get("starters") or [{}])[0].keys())[:30], "| 포메이션:", o.get("formation"), "| 좌표 예:", pl[0])
+            teams.append({"team": nm, "un": un, "xi": xi, "pl": pl, "form": o.get("formation")})
     ltype = None
     for o in walk(d):
         if "lineupType" in o:
@@ -223,6 +234,7 @@ def fotmob(upcoming):
                     r["list"].append({"name": u["name"], "why": u["why"], "back": u["back"], "src": "FotMob"})
                 if cand["xi"]:
                     r["pred"] = cand["xi"]; r["ptype"] = ltype
+                    r["plu"] = {"form": cand.get("form"), "pl": cand.get("pl") or []}
                     if str(ltype).lower() != "predicted":
                         print(f"   FotMob 라인업({ltype}) {tm['name']} {m.get('date')} {len(cand['xi'])}명")
                 r["src"].append("FotMob"); ok += 1

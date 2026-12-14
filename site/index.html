@@ -1284,7 +1284,7 @@ function luDot(d,side,pcm){
   if(pcm){L=side==="h"?dep:100-dep;T=side==="h"?d.y/80*100:100-d.y/80*100;T=cl(T)}
   else{T=side==="h"?100-dep:dep;L=side==="h"?d.y/80*100:100-d.y/80*100;L=cl(L)}
   return `<div class="lu-p ${side}" style="left:${L.toFixed(1)}%;top:${T.toFixed(1)}%"><span>${esc(d.q.j||"")}</span>${(()=>{const nm=surname(d.q.n),n=nm.length;return `<b class="${n>11?"s2":n>8?"s1":""}">${esc(nm)}</b>`})()}</div>`}
-function luBar(s,x){const tag=(x.confirmed?(x.fexact?"확정 라인업":"확정 · 자리는 직전 경기 기준"):"예상 · 직전 경기 포메이션")+((x.xi||[]).length<11?` · ${11-(x.xi||[]).length}명 이름 못 맞춤`:"");
+function luBar(s,x){const tag=(x.fm&&x.fexact?(x.confirmed?"확정 라인업 · 자리는 FotMob 기준":"예상 라인업 · 자리는 FotMob 기준"):x.confirmed?(x.fexact?"확정 라인업":"확정 · 자리는 직전 경기 기준"):"예상 · 직전 경기 포메이션")+((x.xi||[]).length<11?` · ${11-(x.xi||[]).length}명 이름 못 맞춤`:"");
   return `<div class="lu-bar"><i class="${s}"></i><b>${esc(teamName(s))}</b>${x.formation?`<em>${esc(x.formation)}</em>`:""}<small class="${x.confirmed?"on":""}">${tag}</small></div>`}
 const posG=a=>{a=String(a||"").toUpperCase();if(!a||a==="SUB")return null;if(a==="G"||a==="GK")return "GK";if(/^(D|CB|LB|RB|LWB|RWB|SW)$/.test(a)||a.startsWith("CD")||a.endsWith("B"))return "DEF";if(/^(F|ST|CF|LW|RW|LF|RF|SS)$/.test(a)||a.startsWith("CF"))return "FWD";return "MID"};
 async function espnLU(G){
