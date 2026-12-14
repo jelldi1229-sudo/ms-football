@@ -333,7 +333,7 @@ const sLab=t=>{t=String(t||"");for(const k of SHORT_KEYS)if(t.includes(k))t=t.sp
 const RISK={"무관":["ok","라인업 무관"],"주의":["warn","라인업 변동 주의"],"민감":["hot","라인업 따라 픽 바뀔 수 있음"],"확정":["fix","라인업 발표됨"]};
 const pkey=p=>p?[p.mkt,p.sel,p.line].join("|"):"";
 // 억까: 운이 나빴던 미적중 (85분 이후 골로 뒤집힘 / 기대득점·유효슈팅으로는 적중 쪽 / 우리 쪽 이른 퇴장) — 모델은 그대로
-const luckTag=o=>o&&o.luck&&o.luck.y&&o.res!=null&&o.res<0?`<span class="res lk" title="${esc(o.luck.why.join(" / "))}">억까</span>`:"";
+const luckTag=o=>o&&o.luck&&o.luck.y&&o.res!=null&&o.res<0?`<span class="res lk" title="${esc(o.luck.why.join(" / ").replace(/기대득점\(xG\)/g,"기대득점"))}">억까</span>`:"";
 function resTag(res){if(res==null)return "";return res>0?`<span class="res h">${res===1?"적중":"반적중"}</span>`:res<0?`<span class="res m">${res===-1?"미적중":"반미적중"}</span>`:`<span class="res p">적특</span>`}
 const ahL=p=>p.ah_line!=null?p.ah_line:(p.mkt==="핸디"?p.line:null), ouL=p=>p.ou_line!=null?p.ou_line:(p.mkt==="언오버"?p.line:null);
 function lineChanged(f,p){const a1=ahL(f),a2=ahL(p),o1=ouL(f),o2=ouL(p);return (a1!=null&&a2!=null&&a1!==a2)||(o1!=null&&o2!=null&&o1!==o2)}
@@ -392,8 +392,8 @@ function nowRow(p,g){
 }
 function statusCell(g){
   const L=LIVE[g.eid]; const state=L?L.state:g.state; const det=L?liveDetail(L):g.detail;
-  if(state==="in") return `<span class="time">${hm(g.kick)}<span class="st live">● ${esc(det||"진행 중")}</span></span>`;
-  if(state==="post") return `<span class="time">${hm(g.kick)}<span class="st">${esc(det||"종료")}</span></span>`;
+  if(state==="in") return `<span class="time">${hm(g.kick)}<span class="st live">● ${esc(stKo(det)||"진행 중")}</span></span>`;
+  if(state==="post") return `<span class="time">${hm(g.kick)}<span class="st">${esc(stKo(det)||"종료")}</span></span>`;
   return `<span class="time">${hm(g.kick)}<span class="st lu2">${g.pick&&g.pick.lineup?"라인업 확정":""}</span></span>`;
 }
 function scoreCell(g){
@@ -457,6 +457,8 @@ function putLive(e){
   LIVE[e.id].detail=liveDetail(LIVE[e.id]);
   return t.state==="in";
 }
+// 경기 상태 글자 (ESPN 영어 표기 → 한국어)
+function stKo(t){if(!t)return t;const m={"FT":"종료","Full Time":"종료","AET":"연장 종료","FT-Pens":"승부차기 종료","Pens":"승부차기 종료","PEN":"승부차기 종료","HT":"하프타임","Halftime":"하프타임","Postponed":"연기","Canceled":"취소","Cancelled":"취소","Abandoned":"중단","Suspended":"중단","Delayed":"지연","Scheduled":"예정","TBD":"미정","Final":"종료"};return m[t]||t.replace(/^FT\b/,"종료").replace(/^AET\b/,"연장 종료")}
 function liveDetail(L){
   if(!L) return "";
   if(L.state!=="in") return L.short||"";
@@ -805,11 +807,12 @@ function recStr(x){return x&&x.n?`${x.w}승 ${x.d}무 ${x.l}패`:"기록 없음"
 async function renderGame(eid){
   G=await J("data/g/"+eid+".json"); const an=G.an, p=an.pick, mk=an.markets; if(isApp())pushPrep();
   const L=LIVE[eid]; const stt=an.pick_state||{};
+  let DG=null; try{const k=kst(G.kick).toISOString().slice(0,10); if(IDX&&IDX.dates.includes(k)){const D=await loadDay(k); DG=(D.games||[]).find(x=>x.eid===eid)||null}}catch(e){}
   const PS=Object.assign({},p,{first:an.first,lineup:stt.lineup,ah_line:mk.ah&&mk.ah.line,ou_line:mk.ou&&mk.ou.line});
   let h=`<div><button class="back" onclick="history.length>1?history.back():location.hash='#/'">‹ 목록</button></div>`;
   h+=`<div class="card pad"><div class="small" style="text-align:center">${esc(G.compKo)} · ${(()=>{const d=kst(G.kick);return (d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+DOW[d.getUTCDay()]+") "+hm(G.kick)})()}${G.venue?" · "+esc(G.venue):""}</div>
    <div class="mh" style="margin-top:8px"><div>${img(G.h)}<div class="nm">${esc(G.h.ko)}</div><div class="small">홈</div></div>
-   <div id="gscore">${L&&L.state!=="pre"?`<div class="big n">${L.score.h} : ${L.score.a}</div><div class="small">${esc(liveDetail(L))}</div>`:`<div class="small">예상 득점</div><div class="big n">${an.lam.h} : ${an.lam.a}</div>`}</div>
+   <div id="gscore">${L&&L.state!=="pre"?`<div class="big n">${L.score.h} : ${L.score.a}</div><div class="small">${esc(stKo(liveDetail(L)))}</div>`:DG&&DG.score&&DG.state!=="pre"?`<div class="big n">${DG.score.h} : ${DG.score.a}</div><div class="small">${esc(stKo(DG.detail)||"종료")} · 예상 ${an.lam.h} : ${an.lam.a}</div>`:`<div class="small">예상 득점</div><div class="big n">${an.lam.h} : ${an.lam.a}</div>`}</div>
    <div>${img(G.a)}<div class="nm">${esc(G.a.ko)}</div><div class="small">원정</div></div></div>
    </div>`;
   // 픽: 첫 픽(고정)이 메인, 지금 판단은 달라졌을 때 따로
@@ -828,10 +831,10 @@ async function renderGame(eid){
     const i0=x=>Math.round(x), f2=x=>(+x).toFixed(2);
     h+=`<div class="card pad lkcard"><div class="lkh"><b>결과 복기</b>${L.y?`<span class="res lk">억까</span>`:`<span class="res m">미적중</span>`}</div>
      <div class="small">최종 ${L.sc?`${H} <b>${L.sc[0]} : ${L.sc[1]}</b> ${A}`:""} · ${esc(F.mkt)} ${esc(F.label)} 미적중</div>
-     ${L.y?`<div class="lkq">왜 억까인가요?</div><ul class="lkul">${L.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul><div class="small" style="color:var(--mute)">경기 내용은 픽 쪽이었는데 결과만 안 따라준 경기예요. 운이 나빴던 거라 모델은 고치지 않아요.</div>`
+     ${L.y?`<div class="lkq">왜 억까인가요?</div><ul class="lkul">${L.why.map(w=>`<li>${esc(String(w).replace("기대득점(xG)","기대득점").replace(/^xG /,"기대득점 "))}</li>`).join("")}</ul><div class="small" style="color:var(--mute)">경기 내용은 픽 쪽이었는데 결과만 안 따라준 경기예요. 운이 나빴던 거라 모델은 고치지 않아요.</div>`
        :`<div class="small" style="margin-top:6px">경기 내용으로 봐도 미적중 쪽이었어요. 운이 아니라 실제로 틀린 픽이에요.</div>`}
-     ${L.sh||L.so||L.xg?`<table class="lkt"><tr><td class="tn">${H}</td><th></th><td class="tn">${A}</td></tr>${row("슈팅",L.sh,i0)}${row("유효슈팅",L.so,i0)}${row("기대득점(xG)",L.xg,f2)}</table>${F.mkt==="언오버"&&(L.xg||L.so)?`<div class="small" style="margin-top:2px">합계 ${L.xg?`기대득점 <b>${(L.xg[0]+L.xg[1]).toFixed(2)}골</b>`:`유효슈팅 기준 <b>${((L.so[0]+L.so[1])*0.35).toFixed(1)}골</b>`} (기준 ${F.line}골)</div>`:""}
-     <div class="small" style="color:var(--mute)">기대득점(xG): 찬스의 질로 계산한 '이 정도면 넣었을 골 수'예요. xG가 없으면 유효슈팅 1개를 0.35골로 쳐서 봐요.</div>`:""}</div>`;
+     ${L.sh||L.so||L.xg?`<table class="lkt"><tr><td class="tn">${H}</td><th></th><td class="tn">${A}</td></tr>${row("슈팅",L.sh,i0)}${row("유효슈팅",L.so,i0)}${row("기대득점",L.xg,f2)}</table>${F.mkt==="언오버"&&(L.xg||L.so)?`<div class="small" style="margin-top:2px">합계 ${L.xg?`기대득점 <b>${(L.xg[0]+L.xg[1]).toFixed(2)}골</b>`:`유효슈팅 기준 <b>${((L.so[0]+L.so[1])*0.35).toFixed(1)}골</b>`} (기준 ${F.line}골)</div>`:""}
+     <div class="small" style="color:var(--mute)">기대득점: 찬스의 질로 계산한 '이 정도면 넣었을 골 수'예요. 기대득점이 없으면 유효슈팅 1개를 0.35골로 쳐서 봐요.</div>`:""}</div>`;
   }
   if(!same){
     const lc=an.line_chg||{}; const lcs=[lc.ah?`핸디 라인 ${esc(G.h.ko)} ${sgn(lc.ah[0])} → ${sgn(lc.ah[1])}`:"",lc.ou?`언오버 기준 ${lc.ou[0]} → ${lc.ou[1]}`:""].filter(Boolean);
@@ -868,7 +871,7 @@ async function renderGame(eid){
    <div class="note" style="margin-top:8px">기본 전력(최근 3시즌 득실 레이팅) 예상 득점 ${an.base?an.base.h+" : "+an.base.a:"–"} → 다섯 갈래 보정 배수 홈 ×${an.mult.h} / 원정 ×${an.mult.a} → ${an.lam.h} : ${an.lam.a}. 분석 갱신 ${esc(G.updated)}</div></div>`;
   app.innerHTML=h; startLive();
 }
-function updateGameScore(){if(!G)return;const L=LIVE[G.eid];if(L&&L.state!=="pre"){const e=document.getElementById("gscore");if(e)e.innerHTML=`<div class="big n" style="${L.state==="in"?"color:var(--red)":""}">${L.score.h} : ${L.score.a}</div><div class="small">${esc(liveDetail(L))}</div>`}}
+function updateGameScore(){if(!G)return;const L=LIVE[G.eid];if(L&&L.state!=="pre"){const e=document.getElementById("gscore");if(e)e.innerHTML=`<div class="big n" style="${L.state==="in"?"color:var(--red)":""}">${L.score.h} : ${L.score.a}</div><div class="small">${esc(stKo(liveDetail(L)))}</div>`}}
 function secH2H(an){
   const x=an.h2h; let h=`<div class="card pad"><h2>상성</h2>`;
   if(x.n){h+=`<dl class="kv"><dt>최근 10년</dt><dd><b>${esc(G.h.ko)}</b> 기준 ${recStr(x.rec)} · ${x.n}경기 · 경기당 ${((x.rec.gf+x.rec.ga)/x.n).toFixed(1)}골 · 2.5골 이상 ${x.rec.o25}회 · 양팀 득점 ${x.rec.btts}회</dd>

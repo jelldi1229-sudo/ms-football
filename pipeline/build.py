@@ -140,7 +140,7 @@ def luck(pk, m, XG):
             out["so"] = [oh, oa]
     x = XG.get(m["id"])
     if x:
-        st.append(f"xG {x[0]:.2f}:{x[1]:.2f}")
+        st.append(f"기대득점 {x[0]:.2f}:{x[1]:.2f}")
         out["xg"] = x
     # 1) 85분 이후 골로 뒤집힘
     ev = sorted([e for e in s.get("ev") or [] if e[0] in GOALS and e[1] is not None], key=lambda e: e[1])
@@ -156,7 +156,7 @@ def luck(pk, m, XG):
     if x:
         v = _margin(pk, x)
         if v is not None and v >= XG_NEED:
-            why.append(f"기대득점(xG) {x[0]:.1f}:{x[1]:.1f} — 경기 내용으로는 적중 쪽")
+            why.append(f"기대득점 {x[0]:.1f}:{x[1]:.1f} — 경기 내용으로는 적중 쪽")
     elif sot:
         v = _margin(pk, sot)
         if v is not None and v >= SOT_NEED:
