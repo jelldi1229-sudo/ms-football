@@ -608,6 +608,9 @@ function gameCard(g,my){
         <div class="tm">${img(g.a)}<div class="tmn"><b>${esc(sn(g.a.ko))}</b></div></div></div>
         ${g.pick?`<div class="pkrow">${pickChip(g.pick,false,g)}</div>${nowRow(g.pick,g)}${addRow(g)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
 }
+// 리그 묶음 안에서 진행 중인 경기를 맨 위로(여러 개면 시작 시간 순), 나머지는 원래 순서
+const isLiveG=g=>{const L=LIVE[g.eid];return L?L.state==="in":g.state==="in"};
+function liveFirst(gs){const t=g=>Date.parse(g.kick);return [...gs.filter(isLiveG).sort((a,b)=>t(a)-t(b)),...gs.filter(g=>!isLiveG(g))]}
 async function renderList(){
   if(!BT){try{BT=(await J("data/record.json")).backtest||{}}catch(e){BT={}}}
   const D=await loadDay(cur);
@@ -619,10 +622,10 @@ async function renderList(){
   sel.forEach(g=>GINFO[String(g.eid)]=ginfo(g));
   if(isApp())pushPrep();
   if(!sel.length) h+=`<div class="card empty">이 날은 경기가 없어요.</div>`;
-  const mine=sel.filter(g=>FOL[g.eid]).sort((a,b)=>a.kick<b.kick?-1:1);
+  const mine=liveFirst(sel.filter(g=>FOL[g.eid]).sort((a,b)=>a.kick<b.kick?-1:1));
   if(mine.length){h+=`<div><div class="lgh my">${BELL}My게임 <span class="cnt">${mine.length}경기</span></div>`;mine.forEach(g=>h+=gameCard(g,true));h+=`</div>`}
   COMPS.forEach(([c,ko])=>{
-    const gs=sel.filter(g=>g.comp===c&&!FOL[g.eid]); if(!gs.length)return;
+    const gs=liveFirst(sel.filter(g=>g.comp===c&&!FOL[g.eid])); if(!gs.length)return;
     const bc=BT&&BT.comp&&BT.comp[ko]; const weak=bc&&bc.n>=30&&bc.rate<0.52;
     h+=`<div><div class="lgh">${ko} <span class="cnt">${gs.length}경기</span>${weak?`<span class="rk warn">검증 적중률 ${(bc.rate*100).toFixed(0)}% (${bc.n}경기) · 참고용</span>`:""}</div>`;
     gs.forEach(g=>h+=gameCard(g,false));
