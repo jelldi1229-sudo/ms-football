@@ -15,6 +15,11 @@
 <meta name="apple-mobile-web-app-title" content="MS 축구">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{var _t=localStorage.getItem("msf-theme");if(!_t)_t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=_t}catch(e){}</script>
+<script>(function(){var de=document.documentElement,q=matchMedia("(hover:hover) and (pointer:fine)");
+function fit(){var w=innerWidth,h=innerHeight,ow=outerWidth||w,pc=q.matches&&ow>=1100&&w>0&&h>0;
+if(pc){var s=Math.min(h/840,w/1280);s=Math.max(.88,Math.min(2.4,s));de.style.zoom=s;de.style.setProperty("--vh",(h/s)+"px");de.classList.add("pc")}
+else{de.style.zoom="";de.style.removeProperty("--vh");de.classList.remove("pc")}}
+window.fitPC=fit;fit();addEventListener("resize",fit);q.addEventListener&&q.addEventListener("change",fit)})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
@@ -72,7 +77,7 @@ main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 .addrow{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
 .addb{border:1px solid #1A44A8;background:transparent;color:#1A44A8;border-radius:999px;font-size:12px;font-weight:700;padding:3px 10px;cursor:pointer}
 .addb.on{background:#1A44A8;color:#fff}[data-theme=dark] .addb{border-color:#8FB0F0;color:#8FB0F0}[data-theme=dark] .addb.on{background:#8FB0F0;color:#111214}
-#slip{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card,#fff);border-top:2px solid #1A44A8;box-shadow:0 -4px 16px rgba(0,0,0,.12);padding-bottom:env(safe-area-inset-bottom);max-height:75vh;display:flex;flex-direction:column}
+#slip{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card,#fff);border-top:2px solid #1A44A8;box-shadow:0 -4px 16px rgba(0,0,0,.12);padding-bottom:env(safe-area-inset-bottom);max-height:calc(var(--vh,100vh)*.75);display:flex;flex-direction:column}
 #slip .sbar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-size:14px;cursor:pointer;background:#1A44A8;color:#fff}
 #slip .sbar b{color:#F5C518}#slip .sarr{font-size:13px}
 #slip .spanel{overflow:auto;padding:8px 14px 12px}
@@ -349,10 +354,11 @@ body.hm .wrap{max-width:1440px}
 .hm-tier .pass{padding:14px;font-size:13px;font-weight:700;color:var(--sub);display:flex;gap:8px;align-items:center}
 .hm-phone{display:flex;flex-direction:column;gap:22px;padding-bottom:10px}
 /* PC: 한 화면 4칸 */
-.hm-pc{display:grid;grid-template-columns:290px minmax(0,1.1fr) minmax(0,1fr) 310px;gap:16px;height:calc(100vh - 100px);min-height:760px}
+.hm-pc{display:grid;grid-template-columns:290px minmax(0,1.1fr) minmax(0,1fr) 310px;gap:16px;height:calc(var(--vh,100vh) - 100px)}
+html:not(.pc) .hm-pc{min-height:760px}
 .hm-pc>div{display:flex;flex-direction:column;gap:14px;min-height:0;overflow:hidden}
 .hm-pc .grow{flex:1;min-height:0}
-.hm-pc .grow .hm-scroll,.hm-pc .grow .hm-card.sc{flex:1;max-height:none;min-height:0;overflow-y:auto}
+.hm-pc .grow .hm-scroll,.hm-pc .grow .hm-card.hg{flex:1;max-height:none;min-height:0;overflow-y:auto}
 .hm-pc .hm-big>b{font-size:60px}.hm-pc .hm-big>b i{font-size:28px}
 .hm-pc .hm-hero{padding:14px;gap:9px}
 .hm-pc .hm-h h2{font-size:16px}
@@ -367,8 +373,14 @@ body.hm .wrap{max-width:1440px}
 .hm-pc .hm-main{padding:12px 14px;gap:7px}.hm-pc .hm-main .b b{font-size:17px}.hm-pc .hm-main .b strong{font-size:26px}.hm-pc .hm-main button{height:36px}
 
 @media(min-width:900px){.hrow .sp{display:none}}
+html.pc .hrow .sp{display:none}
+html.pc .topnav{display:flex}html.pc #tabbar{display:none}html.pc body{padding-bottom:0}html.pc #slip{bottom:0!important;padding-bottom:env(safe-area-inset-bottom)!important}
+html.pc body.hm .wrap{max-width:1680px}
+html.pc .hm-pc .hm-tag,html.pc .hm-pc .hm-mk small,html.pc .hm-pc .hm-lg .v small,html.pc .hm-pc .hm-hero .t span,html.pc .hm-pc .hm-tier .hd span,html.pc .hm-pc .hm-wait .t span{font-size:12px}
+html.pc .hm-pc svg text{font-size:11px}
 body.hm main{padding-bottom:16px}
-.hm-pc{height:calc(100vh - 136px)}
+.hm-pc{height:calc(var(--vh,100vh) - var(--hmtop,136px))}
+body.hasslip .hm-pc{height:calc(var(--vh,100vh) - var(--hmtop,136px) - 64px)}
 .subtabs{display:flex;gap:6px;background:var(--soft);border-radius:12px;padding:4px;max-width:360px}.subtabs a{flex:1;text-align:center;padding:8px 0;border-radius:9px;font-size:14px;font-weight:700;color:var(--sub);text-decoration:none}.subtabs a.on{background:var(--card);color:var(--main);font-weight:900;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 </style>
 </head>
@@ -1156,7 +1168,7 @@ function hLeague(R){
   const C=(R&&R.first&&R.first.comp)||{};const L=Object.entries(C).filter(([k,v])=>v.hit+v.miss>0).map(([k,v])=>[k,v.hit,v.hit+v.miss]).sort((a,b)=>b[1]/b[2]-a[1]/a[2]||b[2]-a[2]);
   if(!L.length) return "";
   const none=Object.entries(C).filter(([k,v])=>!(v.hit+v.miss)).map(([k])=>k);
-  return `<div class="hm-sec grow"><div class="hm-h"><h2>리그별 적중률</h2><small>첫 픽 기준</small></div><div class="hm-card hm-lg sc">${L.map(([n,h,t])=>`<div><span>${esc(n)}</span><div class="tr"><i style="width:${Math.round(h/t*100)}%;background:${h/t>=0.5?"#1A44A8":"#9AB2EC"}"></i></div><span class="v">${Math.round(h/t*100)}% <small>${h}/${t}</small></span></div>`).join("")}<span style="font-size:11px;color:var(--sub)">경기 수가 적은 리그는 참고용이에요${none.length?` · ${none.map(esc).join("·")}는 아직 경기 없음`:""}</span></div></div>`;
+  return `<div class="hm-sec grow"><div class="hm-h"><h2>리그별 적중률</h2><small>첫 픽 기준</small></div><div class="hm-card hm-lg hg">${L.map(([n,h,t])=>`<div><span>${esc(n)}</span><div class="tr"><i style="width:${Math.round(h/t*100)}%;background:${h/t>=0.5?"#1A44A8":"#9AB2EC"}"></i></div><span class="v">${Math.round(h/t*100)}% <small>${h}/${t}</small></span></div>`).join("")}<span style="font-size:11px;color:var(--sub)">경기 수가 적은 리그는 참고용이에요${none.length?` · ${none.map(esc).join("·")}는 아직 경기 없음`:""}</span></div></div>`;
 }
 function hFav(all){
   const L=all.filter(g=>FOL[g.eid]).map(g=>{const Lv=LIVE[g.eid];return {g,Lv,st:Lv?Lv.state:g.state,sc:Lv&&Lv.score&&Lv.state!=="pre"?Lv.score:g.score}}).filter(x=>x.st!=="post")
@@ -1234,7 +1246,7 @@ function hWait(all,wait){
   const L=all.filter(g=>hNotStarted(g)&&g.pick&&g.pick.lineup!==true&&Date.parse(g.kick)<now+30*3600e3&&(Wt.has(String(g.eid))||(g.pick.risk&&g.pick.risk!=="무관")||(g.pick.cl!=null&&g.pick.cl<0.03&&!isPass(g.pick))))
     .sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick)).slice(0,6);
   if(!L.length) return "";
-  return `<div class="hm-sec"><div class="hm-h"><h2>라인업 나오면 볼 경기</h2></div><div class="hm-card hm-list">${L.map(g=>{const on=!!FOL[g.eid];const t=new Date(Date.parse(g.kick)-3600e3).toISOString();
+  return `<div class="hm-sec grow"><div class="hm-h"><h2>라인업 나오면 볼 경기</h2></div><div class="hm-card hm-list hg">${L.map(g=>{const on=!!FOL[g.eid];const t=new Date(Date.parse(g.kick)-3600e3).toISOString();
     return `<a class="hm-wait" ${hGo(g.eid)}><div class="t"><b>${hm(t)}</b><span>발표 예정</span></div><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><b style="font-size:14px;font-weight:900">${esc(sn(g.h.ko))} - ${esc(sn(g.a.ko))}</b><div style="display:flex;gap:4px;flex-wrap:wrap">${hCl(g)}${hAl(g)}${hPk(g)}</div></div><button class="${on?"on":""}" data-bell="${g.eid}" onclick="toggleGoal('${g.eid}',event)">${on?"알림 켬":"알림"}</button></a>`}).join("")}</div><div class="hm-note" style="text-align:left">라인업이 나온 뒤 기준을 통과하면 추천에 붙어요</div></div>`;
 }
 function hYest(all){
@@ -1252,19 +1264,23 @@ function hYest(all){
 }
 function paintHome(){
   if(!HM||route().v!=="home") return;
-  const {R,D,all}=HM, sp=hRecSplit(all), pc=innerWidth>=1200;
+  const {R,D,all}=HM, sp=hRecSplit(all), pc=isPCHome();
   document.body.classList.toggle("hm",pc);
   const hero=hHero(R,D), mk=hMk(R), lg=hLeague(R), fav=hFav(all), rec=hRec(sp.shown), up=hUp(all,sp.shown,sp.wait), tiers=hTiers(sp.shown), wait=hWait(all,sp.wait), y=hYest(all);
   const sc=document.querySelector(".hm-scroll"), st=sc?sc.scrollTop:0;
   app.innerHTML=pc?`<div class="hm-pc"><div>${hero}${mk}${lg}</div><div>${rec}${up}</div><div>${fav}${wait}${y}</div><div style="overflow-y:auto">${tiers}</div></div>`
     :`<div class="hm-phone">${hero}${mk}${fav}${rec}${up}${tiers}${wait}${y}${lg}</div>`;
   const sc2=document.querySelector(".hm-scroll"); if(sc2)sc2.scrollTop=st;
+  hmFitH();
 }
 async function renderHome(){
   HM=await homeData(); cur=nearDay(KT());
   paintHome(); startLive();
 }
-let hmW=innerWidth>=1200; addEventListener("resize",()=>{const w=innerWidth>=1200;if(w!==hmW){hmW=w;paintHome()}});
+function isPCHome(){return document.documentElement.classList.contains("pc")||innerWidth>=1200}
+function hmFitH(){const e=document.querySelector(".hm-pc");if(!e)return;let t=0,x=e;while(x){t+=x.offsetTop;x=x.offsetParent}document.documentElement.style.setProperty("--hmtop",(t+16)+"px")}
+addEventListener("resize",hmFitH);
+let hmW=isPCHome(); addEventListener("resize",()=>{const w=isPCHome();if(w!==hmW){hmW=w;paintHome()}});
 
 const repTabs=v=>`<div class="subtabs"><a href="#/report" class="${v==="r"?"on":""}">모델 성적</a><a href="#/picks" class="${v==="p"?"on":""}">그림별 픽</a></div>`;
 function route(){const h=location.hash||"#/";let m;if(h.startsWith("#/rec"))return{v:"rec"};if(h.startsWith("#/my"))return{v:"my"};if(h.startsWith("#/picks"))return{v:"picks"};if(m=h.match(/^#\/g\/(\d+)/))return{v:"game",id:m[1]};if(h.startsWith("#/report"))return{v:"report"};if(m=h.match(/^#\/d\/(\d{4}-\d\d-\d\d)/))return{v:"list",d:m[1]};if(h.startsWith("#/games"))return{v:"list"};return{v:"home"}}
