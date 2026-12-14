@@ -98,6 +98,8 @@ def parse_coach(d, hname, aname):
 def run(ms):
     C = load(PATH, {}) or {}
     C.setdefault("m", {}); C.setdefault("no", {}); C.setdefault("fx", {}); C.setdefault("fxno", {})
+    if C.get("v") != 2:   # 주소를 더 보도록 바꿈 → 예전에 못 찾은 경기 다시 시도
+        C["no"] = {}; C["v"] = 2
     if os.environ.get("NO_EXT"):
         return C
     t0 = time.time()
@@ -134,12 +136,24 @@ def run(ms):
             C["no"][m["id"]] = C["no"].get(m["id"], 0) + 1
             continue
         tried += 1
-        try:
-            d = IJ.fm_match(fx)
-        except Exception:
-            d = None
-        time.sleep(GAP)
-        r = parse_coach(d, m["h"]["name"], m["a"]["name"]) if d else None
+        d = r = None
+        urls = ([IJ.FOTMOB + fx["url"]] if fx.get("url") else []) + (
+            [f"{IJ.FOTMOB}/api/matchDetails?matchId={fx['id']}", f"{IJ.FOTMOB}/match/{fx['id']}"] if fx.get("id") else [])
+        for url in urls:   # 첫 주소에 라인업이 없으면 다음 주소도 봄
+            try:
+                d1 = IJ.get(url)
+            except Exception:
+                d1 = None
+            time.sleep(GAP)
+            if isinstance(d1, str):
+                d1 = IJ.next_data(d1)
+            if d1:
+                d = d1
+                r = parse_coach(d1, m["h"]["name"], m["a"]["name"])
+                if r:
+                    break
+            if IJ.FAIL[0] >= 4:
+                break
         if r:
             C["m"][m["id"]] = r; got += 1
         else:
