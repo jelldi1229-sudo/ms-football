@@ -113,7 +113,11 @@ def slim_summary(s):
                 mins = 15
             else:
                 mins = 0
-            lst.append([pid, a.get("displayName"), pos, 1 if st else 0, mins])
+            try:
+                fpl = int(p.get("formationPlace") or 0) or None
+            except Exception:
+                fpl = None
+            lst.append([pid, a.get("displayName"), pos, 1 if st else 0, mins, p.get("jersey"), fpl if st else None])
         out["rost"][tid] = {"f": r.get("formation"), "p": lst}
     for t in (s.get("boxscore") or {}).get("teams", []) or []:
         tid = str((t.get("team") or {}).get("id"))
@@ -202,6 +206,24 @@ def main(days_ahead=3, h2h_years=6):
                 fetch_summary(m, force=True); n_fin += 1
     if n_fin:
         print("끝난 경기 요약 다시 받음", n_fin)
+    # 2-2) 곧 경기할 팀의 직전 경기 요약에 등번호·포메이션 자리가 없으면 다시 받음 (라인업 경기장 그림용, 한 번에 40개까지)
+    teams = {t for m in upcoming for t in (m["h"]["id"], m["a"]["id"])}
+    last = {}
+    for m in ms:
+        if m["comp"] in MAIN and m["done"] and parse_utc(m["date"]) < now:
+            for t in (m["h"]["id"], m["a"]["id"]):
+                if t in teams:
+                    last[t] = m
+    n_fp = 0
+    for m in {x["id"]: x for x in last.values()}.values():
+        if n_fp >= 40:
+            break
+        old = load(os.path.join(SUM, m["id"] + ".json")) or {}
+        rows = [r for v in (old.get("rost") or {}).values() for r in v.get("p", [])]
+        if rows and all(len(r) < 7 for r in rows):
+            fetch_summary(m, force=True); n_fp += 1
+    if n_fp:
+        print("직전 경기 요약 다시 받음(포메이션 자리)", n_fp)
     # 3) 다가오는 경기 두 팀의 최근 맞대결 요약(상성 이유용) — 한 번만
     cut = now - dt.timedelta(days=365 * h2h_years)
     pairs = {frozenset((m["h"]["id"], m["a"]["id"])) for m in upcoming}

@@ -206,6 +206,8 @@ def wdl(rs):
 # ───────────────────────── 선수·라인업 ─────────────────────────
 def pos_group(p):
     p = (p or "").upper()
+    if p in ("SUB", ""):   # 교체로 바뀐 선수는 ESPN이 'SUB'로 줌 → 포지션 정보 없음
+        return None
     if p in ("G", "GK"):
         return "GK"
     if p in ("D", "CB", "LB", "RB", "LWB", "RWB", "SW") or p.startswith("CD") or p.endswith("B"):
@@ -232,11 +234,22 @@ def team_players(book, tid, t, n_recent=8):
         squad = {p[0] for p in ro}
         lineups.append((m, starters, squad, s["rost"][tid].get("f")))
         rec = len(lineups) <= n_recent
-        for pid, name, pos, st, mins in ro:
-            q = P.setdefault(pid, {"id": pid, "name": name, "pos": pos_group(pos), "st": 0, "st_r": 0, "mins": 0,
-                                    "apps": 0, "g": 0, "a": 0, "last": None})
-            if pos and pos_group(pos) != "MID":
-                q["pos"] = pos_group(pos)
+        first_game = len(lineups) == 1
+        for row in ro:
+            pid, name, pos, st, mins = row[:5]
+            jer = row[5] if len(row) > 5 else None
+            fpl = row[6] if len(row) > 6 else None
+            q = P.setdefault(pid, {"id": pid, "name": name, "pos": pos_group(pos) or "MID", "st": 0, "st_r": 0, "mins": 0,
+                                    "apps": 0, "g": 0, "a": 0, "last": None, "j": None, "lfp": None})
+            pg = pos_group(pos)
+            if pg and pg != "MID" and q.get("_pset") is None:
+                q["pos"] = pg; q["_pset"] = 1   # 가장 최근 경기의 포지션 우선
+            elif pg == "MID" and q.get("_pset") is None:
+                q["pos"] = "MID"; q["_pset"] = 1
+            if q.get("j") is None and jer:
+                q["j"] = jer
+            if first_game and st and fpl:
+                q["lfp"] = fpl   # 직전 경기 포메이션 안 자리 번호 (예상 라인업 배치용)
             q["st"] += st; q["mins"] += mins; q["apps"] += 1 if mins else 0
             if rec:
                 q["st_r"] += st
@@ -436,8 +449,16 @@ def analyze(m, book, R, absent_src, now, play=None):
             xi, how = fm_xi, "확정 라인업 (FotMob)"
         elif confirmed:
             xi_ids = [p[0] for p in ro["p"] if p[3]]
-            xi = [P.get(pid) or {"id": pid, "name": next(p[1] for p in ro["p"] if p[0] == pid), "pos": pos_group(next(p[2] for p in ro["p"] if p[0] == pid)),
-                                   "share_r": 0, "share": 0, "gshare": 0, "g": 0, "a": 0, "mins": 0} for pid in xi_ids]
+            rowof = {p[0]: p for p in ro["p"]}
+            xi = []
+            for pid in xi_ids:
+                r0 = rowof[pid]
+                q = dict(P.get(pid) or {"id": pid, "name": r0[1], "pos": pos_group(r0[2]) or "MID",
+                                        "share_r": 0, "share": 0, "gshare": 0, "g": 0, "a": 0, "mins": 0})
+                q["fp_now"] = r0[6] if len(r0) > 6 else None
+                if len(r0) > 5 and r0[5]:
+                    q["j"] = r0[5]
+                xi.append(q)
             how = "확정 라인업"
         else:
             ep = ext.get("pred")
@@ -470,8 +491,10 @@ def analyze(m, book, R, absent_src, now, play=None):
         elif reg:
             F.append(Factor("라인업", f"{nm} 주전 전력 대부분 가동 ({how})", side=sgn * 0.01, w=0.4))
         lineup[side] = {
-            "how": how, "confirmed": confirmed, "formation": (ro or {}).get("f") if confirmed else (lineups[0][3] if lineups else None),
-            "xi": [{"n": q["name"], "p": q["pos"], "g": q.get("g", 0), "a": q.get("a", 0), "st": round(q.get("share", 0), 2)} for q in xi],
+            "how": how, "confirmed": confirmed, "formation": (ro.get("f") if (ro and ro.get("f") and sum(p[3] for p in ro["p"]) >= 11) else (lineups[0][3] if lineups else None)),
+            "xi": [{"n": q["name"], "p": q["pos"], "g": q.get("g", 0), "a": q.get("a", 0), "st": round(q.get("share", 0), 2),
+                    "j": q.get("j"), "fp": q.get("fp_now") if confirmed and q.get("fp_now") else q.get("lfp")} for q in xi],
+            "fexact": bool(confirmed and all(q.get("fp_now") for q in xi)),
             "abs": [{"n": x["name"], "w": x["why"], "c": x.get("chance"), "b": x.get("back"), "news": x.get("news"),
                      "src": x.get("src"), "reg": bool(x.get("q") and x["q"]["id"] in {r["id"] for r in reg}),
                      "g": (x.get("q") or {}).get("g", 0)} for x in abs_list],
