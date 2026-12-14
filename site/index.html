@@ -245,15 +245,140 @@ tr.sel td{background:var(--hl);font-weight:700}
 .sumg{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}@media(max-width:520px){.sumg{grid-template-columns:repeat(3,1fr)}}
 .sumg div{border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:center}
 .sumg b{display:block;font-size:18px}.sumg small{color:var(--mute);font-size:11px}
+/* ── 새 탭 구조: 휴대폰은 아래 탭, PC는 위 메뉴 (지금 탭은 배경색 상자) */
+.n{font-family:'Noto Sans KR',sans-serif;font-weight:800}
+.wm b{font-family:'Noto Sans KR',sans-serif;font-weight:900}
+.topnav{display:none;gap:6px;margin:0 auto}
+.topnav a{padding:7px 16px;border-radius:10px;font-size:15px;font-weight:700;color:var(--sub);text-decoration:none}
+.topnav a.on{background:var(--soft);color:var(--main);font-weight:900}
+[data-theme=dark] .topnav a.on{background:#1C2A52;color:#9DB8FF}
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px 6px calc(8px + env(safe-area-inset-bottom))}
+#tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:52px;border-radius:14px;font-size:11px;font-weight:700;color:var(--sub);text-decoration:none}
+#tabbar a svg{width:22px;height:22px}
+#tabbar a.on{background:var(--soft);color:var(--main);font-weight:900}
+[data-theme=dark] #tabbar a.on{background:#1C2A52;color:#9DB8FF}
+nav.seg{display:none!important}
+body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+#slip{bottom:calc(66px + env(safe-area-inset-bottom))!important;padding-bottom:0!important}
+body.hasslip > .wrap{padding-bottom:64px}
+@media(min-width:900px){
+  .topnav{display:flex}
+  #tabbar{display:none}
+  body{padding-bottom:0}
+  #slip{bottom:0!important;padding-bottom:env(safe-area-inset-bottom)!important}
+}
+body.hm .wrap{max-width:1440px}
+/* ── 홈 */
+.hm-sec{display:flex;flex-direction:column;gap:10px;min-height:0}
+.hm-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hm-h h2{margin:0;display:flex;align-items:center;gap:8px;font-size:18px;font-weight:900;color:var(--ink)}
+.hm-h h2:before{content:"";width:6px;height:17px;border-radius:3px;background:var(--gold)}
+.hm-h small{font-size:12px;font-weight:700;color:var(--sub)}
+.hm-card{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.hm-hero{background:#1A44A8;color:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden;box-shadow:0 8px 24px rgba(26,68,168,.18)}
+.hm-hero .t{display:flex;justify-content:space-between;align-items:center}.hm-hero .t b{font-size:15px;font-weight:900}.hm-hero .t span{font-size:11px;font-weight:700;color:#C7D3EE}
+.hm-big{display:flex;align-items:flex-end;gap:10px}.hm-big>b{font-size:80px;font-weight:900;line-height:.9;letter-spacing:-3px}.hm-big>b i{font-style:normal;font-size:36px;letter-spacing:0;color:#F5C518}
+.hm-big span{font-size:14px;font-weight:700;color:#C7D3EE;padding-bottom:6px}.hm-big span b{font-size:18px;letter-spacing:0;color:#fff}
+.hm-bar{display:grid;grid-template-columns:56px minmax(0,1fr) 44px;align-items:center;gap:8px}
+.hm-bar>span{font-size:13px;font-weight:900}.hm-bar>b{font-size:17px;font-weight:900;text-align:right}
+.hm-bar .tr{position:relative;height:14px;background:rgba(255,255,255,.18);border-radius:7px}.hm-bar .tr i{display:block;height:14px;border-radius:7px}
+.hm-bar .tr em{position:absolute;left:50%;top:-3px;width:2px;height:20px;background:#fff;opacity:.6}
+.hm-leg{display:flex;gap:12px;align-items:center;font-size:12px;font-weight:700;color:#C7D3EE;border-top:1px solid rgba(255,255,255,.18);padding-top:10px}.hm-leg b{color:#fff;font-size:13px}
+.hm-leg i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.hm-mk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hm-mk div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 11px;display:flex;flex-direction:column}
+.hm-mk span{font-size:12px;font-weight:900;color:var(--sub)}.hm-mk b{font-size:24px;font-weight:900;line-height:1.25}.hm-mk small{font-size:11px;font-weight:700;color:var(--sub)}
+.hm-row{display:grid;grid-template-columns:minmax(0,1fr) 16px;align-items:center;gap:8px;padding:11px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-decoration:none;color:var(--ink);cursor:pointer}
+.hm-row .tl{font-size:12px;font-weight:700;color:var(--sub)}.hm-row .tl b{color:var(--ink);font-weight:900}
+.hm-row .mt{font-size:15px;font-weight:900;margin:3px 0 5px}
+.hm-row .ch{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.hm-row.rec{background:#0A1A45;border-color:#0A1A45;color:#fff}.hm-row.rec .tl{color:#C7D3EE}.hm-row.rec .tl b{color:#fff}
+.hm-row.wait{border:2px solid var(--main)}
+.hm-tag{font-size:11px;font-weight:800;border-radius:5px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+.hm-tag.g{background:#F5C518;color:#0A1A45}.hm-tag.b{background:#DCE5FA;color:#10307F}.hm-tag.x{background:#F1F3F8;color:#545B6B}
+.hm-chev{width:16px;height:16px}
+.hm-dd{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:900;color:var(--sub);padding:2px}.hm-dd:after{content:"";flex:1;height:1px;background:var(--line)}
+.hm-scroll{max-height:470px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:2px}
+.hm-note{font-size:12px;font-weight:700;color:var(--sub);text-align:center}
+.hm-main{background:#0A1A45;color:#fff;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:9px;box-shadow:0 8px 24px rgba(10,26,69,.18);cursor:pointer}
+.hm-main .a{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:#F5C518}.hm-main .a span{color:#C7D3EE;font-weight:700}
+.hm-main .b{display:flex;justify-content:space-between;align-items:center;gap:8px}.hm-main .b b{font-size:19px;font-weight:900}.hm-main .b strong{font-size:30px;font-weight:900;color:#F5C518;line-height:1}
+.hm-main .c{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.hm-main .od{font-size:13px;font-weight:800;color:#F5C518}
+.hm-main button{height:44px;border:0;border-radius:12px;background:#F5C518;color:#0A1A45;font-size:14px;font-weight:900}
+.hm-main button.on{background:#fff;color:#1A44A8}
+.hm-arw{display:flex;align-items:center;justify-content:space-between}
+.hm-arw button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;padding:0;color:var(--main)}
+.hm-arw button:disabled{opacity:.35;cursor:default}
+.hm-dots{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--sub)}.hm-dots i{width:6px;height:6px;border-radius:3px;background:#C7D3EE}.hm-dots i.on{width:18px;background:var(--main)}
+.hm-list>*{display:grid;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.hm-list>*:last-child{border-bottom:0}
+.hm-fav{grid-template-columns:52px minmax(0,1fr) auto;cursor:pointer}
+.hm-fav .tm{font-size:13px;font-weight:900}.hm-fav .tm.live{color:#DC2626}
+.hm-st{font-size:12px;font-weight:800;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.hm-st.on{background:#DCFCE7;color:#166534}.hm-st.off{background:#FEE2E2;color:#991B1B}.hm-st.pre{background:#DCE5FA;color:#10307F}.hm-st.eq{background:#F1F3F8;color:#545B6B}
+.hm-empty{border:1px dashed #C7D3EE;border-radius:16px;padding:16px 14px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;background:var(--card)}
+.hm-empty .ic{width:42px;height:42px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--main)}
+.hm-empty b{font-size:14px;font-weight:800}.hm-empty span{font-size:12px;color:var(--sub)}
+.hm-wait{grid-template-columns:56px minmax(0,1fr) auto}
+.hm-wait .t b{display:block;font-size:17px;font-weight:900;color:var(--main);line-height:1.15}.hm-wait .t span{font-size:10px;font-weight:700;color:var(--sub)}
+.hm-wait button{font-size:12px;font-weight:900;color:var(--main);border:2px solid var(--main);background:transparent;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.hm-wait button.on{background:var(--main);color:#fff}
+.hm-y{grid-template-columns:28px minmax(0,1fr) auto;font-size:14px;font-weight:800;cursor:pointer}
+.hm-y .o{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.hm-y .o.h{background:#DCFCE7;color:#166534}.hm-y .o.m{background:#FEE2E2;color:#991B1B}
+.hm-y .p.h{color:#166534}.hm-y .p.m{color:#991B1B}
+[data-theme=dark] .hm-y .p.h{color:#86EFAC}[data-theme=dark] .hm-y .p.m{color:#FCA5A5}
+.hm-pill{background:#DCFCE7;color:#166534;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:800}
+.hm-lg{padding:14px;display:flex;flex-direction:column;gap:9px}
+.hm-lg>div{text-align:left;display:grid;grid-template-columns:96px minmax(0,1fr) 74px;align-items:center;gap:8px;font-size:13px;font-weight:800}
+.hm-lg .tr{height:11px;background:var(--soft);border-radius:6px;overflow:hidden}.hm-lg .tr i{display:block;height:11px;border-radius:6px}
+.hm-lg .v{text-align:right}.hm-lg .v small{font-size:11px;font-weight:500;color:var(--sub)}
+.hm-tiers{display:flex;flex-direction:column;gap:12px}
+.hm-tier{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 6px 18px rgba(26,68,168,.10)}
+.hm-tier .hd{padding:11px 14px;display:flex;justify-content:space-between;align-items:center}.hm-tier .hd b{font-size:17px;font-weight:900}.hm-tier .hd span{font-size:12px;font-weight:700;opacity:.85;display:block}
+.hm-tier.s .hd{background:#0A1A45;color:#F5C518}.hm-tier.m .hd{background:#1A44A8;color:#fff}.hm-tier.a .hd{background:#FFEDD5;color:#9A3412}
+.hm-tier .bd{padding:2px 14px 12px;display:flex;flex-direction:column}
+.hm-leg2{display:flex;flex-direction:column;gap:4px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
+.hm-leg2 .l1{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--sub)}.hm-leg2 .l1 b{color:var(--ink);font-weight:900}.hm-leg2 .l1 strong{font-size:15px;font-weight:900;color:#8A6A00}
+[data-theme=dark] .hm-leg2 .l1 strong{color:#F5C518}
+.hm-leg2 .l3{font-size:12px;font-weight:700;color:var(--sub)}
+.hm-tier .ft{display:flex;justify-content:space-between;align-items:flex-end;border-top:2px solid var(--ink);padding-top:9px;margin-top:2px;font-size:12px;font-weight:700;color:var(--sub)}
+.hm-tier .ft b{font-size:23px;font-weight:900;color:var(--ink)}
+.hm-tier .warn{background:#FFEDD5;color:#9A3412;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:800;margin-top:8px}
+.hm-tier button.add{margin-top:10px;width:100%;height:42px;border:0;border-radius:12px;background:var(--main);color:#fff;font-size:14px;font-weight:800}
+.hm-tier .pass{padding:14px;font-size:13px;font-weight:700;color:var(--sub);display:flex;gap:8px;align-items:center}
+.hm-phone{display:flex;flex-direction:column;gap:22px;padding-bottom:10px}
+/* PC: 한 화면 4칸 */
+.hm-pc{display:grid;grid-template-columns:290px minmax(0,1.1fr) minmax(0,1fr) 310px;gap:16px;height:calc(100vh - 100px);min-height:760px}
+.hm-pc>div{display:flex;flex-direction:column;gap:14px;min-height:0;overflow:hidden}
+.hm-pc .grow{flex:1;min-height:0}
+.hm-pc .grow .hm-scroll,.hm-pc .grow .hm-card.sc{flex:1;max-height:none;min-height:0;overflow-y:auto}
+.hm-pc .hm-big>b{font-size:60px}.hm-pc .hm-big>b i{font-size:28px}
+.hm-pc .hm-hero{padding:14px;gap:9px}
+.hm-pc .hm-h h2{font-size:16px}
+.hm-pc .hm-mk b{font-size:20px}
+.hm-pc .hm-row{padding:8px 10px}.hm-pc .hm-row .mt{font-size:14px;margin:1px 0 4px}
+.hm-pc .hm-list>*{padding:7px 10px}
+.hm-pc .hm-lg{padding:10px 12px;gap:6px}.hm-pc .hm-lg>div{grid-template-columns:84px minmax(0,1fr) 62px;font-size:12px}
+.hm-pc .hm-tier .hd{padding:7px 12px}.hm-pc .hm-tier .hd b{font-size:14px}.hm-pc .hm-tier .hd span{display:inline;font-size:11px;margin-left:4px}
+.hm-pc .hm-tier .bd{padding:0 12px 9px}.hm-pc .hm-leg2{padding:6px 0;gap:3px}.hm-pc .hm-leg2 .l3{display:none}
+.hm-pc .hm-tier .ft b{font-size:17px}.hm-pc .hm-tier button.add{height:32px;margin-top:6px;font-size:12px}
+.hm-pc .hm-tier .warn{display:none}
+.hm-pc .hm-main{padding:12px 14px;gap:7px}.hm-pc .hm-main .b b{font-size:17px}.hm-pc .hm-main .b strong{font-size:26px}.hm-pc .hm-main button{height:36px}
+
+@media(min-width:900px){.hrow .sp{display:none}}
+body.hm main{padding-bottom:16px}
+.hm-pc{height:calc(100vh - 136px)}
+.subtabs{display:flex;gap:6px;background:var(--soft);border-radius:12px;padding:4px;max-width:360px}.subtabs a{flex:1;text-align:center;padding:8px 0;border-radius:9px;font-size:14px;font-weight:700;color:var(--sub);text-decoration:none}.subtabs a.on{background:var(--card);color:var(--main);font-weight:900;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 </style>
 </head>
 <body>
 <script>try{if(sessionStorage.getItem("msf_ok")!=="1")document.documentElement.classList.add("locked")}catch(e){document.documentElement.classList.add("locked")}</script>
 <header><div class="wrap hd2">
-  <div class="hrow"><a class="brand" href="#/"><svg width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="MS"><defs><clipPath id="hc"><circle cx="32" cy="32" r="29"/></clipPath></defs><g clip-path="url(#hc)"><rect width="64" height="64" fill="#111214"/><rect x="11" width="10" height="64" fill="#23262E"/><rect x="31" width="10" height="64" fill="#23262E"/><rect x="51" width="10" height="64" fill="#23262E"/></g><circle cx="32" cy="32" r="29.5" fill="none" stroke="#F5C518" stroke-width="3"/><text x="32" y="41" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="24" fill="#FFFFFF">MS</text></svg><span class="wm"><b>MS</b><span>축구 경기 분석</span></span></a><span class="sp"></span><span class="live" id="live"></span><button class="tb" id="theme" aria-label="다크 모드 전환"></button></div>
-  <nav class="seg"><a href="#/" id="nv-g">경기</a><a href="#/rec" id="nv-c">추천</a><a href="#/picks" id="nv-p">그림별 픽</a><a href="#/report" id="nv-r">모델 성적</a><a href="#/my" id="nv-m">나의 배팅</a></nav>
+  <div class="hrow"><a class="brand" href="#/"><svg width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="MS"><defs><clipPath id="hc"><circle cx="32" cy="32" r="29"/></clipPath></defs><g clip-path="url(#hc)"><rect width="64" height="64" fill="#111214"/><rect x="11" width="10" height="64" fill="#23262E"/><rect x="31" width="10" height="64" fill="#23262E"/><rect x="51" width="10" height="64" fill="#23262E"/></g><circle cx="32" cy="32" r="29.5" fill="none" stroke="#F5C518" stroke-width="3"/><text x="32" y="41" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="24" fill="#FFFFFF">MS</text></svg><span class="wm"><b>MS</b><span>축구 경기 분석</span></span></a><nav class="topnav" aria-label="메뉴"><a href="#/rec" data-v="rec">추천</a><a href="#/games" data-v="list">경기</a><a href="#/" data-v="home">홈</a><a href="#/my" data-v="my">나의 배팅</a><a href="#/report" data-v="report">성적</a></nav><span class="sp"></span><span class="live" id="live"></span><button class="tb" id="theme" aria-label="다크 모드 전환"></button></div>
 </div></header>
 <div class="wrap"><main id="app"><div class="empty">불러오는 중…</div></main></div>
+<nav id="tabbar" aria-label="아래 탭"><a href="#/rec" data-v="rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>추천</a><a href="#/games" data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/></svg>경기</a><a href="#/" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>홈</a><a href="#/my" data-v="my"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>나의 배팅</a><a href="#/report" data-v="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>성적</a></nav>
 <script>
 const COMPS=[["eng.1","프리미어리그"],["eng.2","챔피언십"],["esp.1","라리가"],["ita.1","세리에A"],["ger.1","분데스리가"],["fra.1","리그1"],["ned.1","에레디비시"],["por.1","프리메이라리가"],["uefa.champions","챔피언스리그"],["uefa.europa","유로파리그"],["jpn.1","J1리그"]];
 const $=s=>document.querySelector(s), app=$("#app");
@@ -304,7 +429,7 @@ async function toggleGoal(eid,ev){
   // 아이폰은 누른 직후 바로 허용 창을 띄워야 해서 제일 먼저 요청
   const permP=on&&canPush&&Notification.permission!=="granted"?Notification.requestPermission():null;
   if(on)FOL[eid]=Date.parse(info.kick)||1; else delete FOL[eid]; saveFol();
-  paintBells(eid); if(route().v==="list") renderList();
+  paintBells(eid); if(route().v==="list") renderList(); else if(route().v==="home") paintHome();
   const say=t=>{const m=document.getElementById("gbmsg");if(m)m.textContent=t;toast(t)};
   const viaCode=async()=>{ // 이 기기는 알림을 못 받아도, 연결 코드로 묶인 폰 앱으로 알림
     try{const U=await syncUrl();const r=await fetch(U+"/follow",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({c:SYNC,eid,on,...info})});const j=await r.json();
@@ -523,7 +648,7 @@ async function pollLive(){
   }
   if(ok)lastOk=Date.now();
   liveBadge(any);
-  const r=route(); if(r.v==="list") renderListQuick(); else if(r.v==="game") updateGameScore(); else if(r.v==="picks") renderPicks(); else if(r.v==="my") renderMy();
+  const r=route(); if(r.v==="home") paintHome(); else if(r.v==="list") renderListQuick(); else if(r.v==="game") updateGameScore(); else if(r.v==="picks") renderPicks(); else if(r.v==="my") renderMy();
   }finally{polling=false}
 }
 function renderListQuick(){document.querySelectorAll(".gc").forEach(()=>{});renderList()}
@@ -812,7 +937,7 @@ async function renderGame(eid){
   const L=LIVE[eid]; const stt=an.pick_state||{};
   let DG=null; try{const k=kst(G.kick).toISOString().slice(0,10); if(IDX&&IDX.dates.includes(k)){const D=await loadDay(k); DG=(D.games||[]).find(x=>x.eid===eid)||null}}catch(e){}
   const PS=Object.assign({},p,{first:an.first,lineup:stt.lineup,ah_line:mk.ah&&mk.ah.line,ou_line:mk.ou&&mk.ou.line});
-  let h=`<div><button class="back" onclick="history.length>1?history.back():location.hash='#/'">‹ 목록</button></div>`;
+  let h=`<div><button class="back" onclick="history.length>1?history.back():location.hash='#/games'">‹ 목록</button></div>`;
   h+=`<div class="card pad"><div class="small" style="text-align:center">${esc(G.compKo)} · ${(()=>{const d=kst(G.kick);return (d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+DOW[d.getUTCDay()]+") "+hm(G.kick)})()}${G.venue?" · "+esc(G.venue):""}</div>
    <div class="mh" style="margin-top:8px"><div>${img(G.h)}<div class="nm">${esc(G.h.ko)}</div><div class="small">홈</div></div>
    <div id="gscore">${L&&L.state!=="pre"?`<div class="big n">${L.score.h} : ${L.score.a}</div><div class="small">${esc(stKo(liveDetail(L)))}</div>`:DG&&DG.score&&DG.state!=="pre"?`<div class="big n">${DG.score.h} : ${DG.score.a}</div><div class="small">${esc(stKo(DG.detail)||"종료")} · 예상 ${an.lam.h} : ${an.lam.a}</div>`:`<div class="small">예상 득점</div><div class="big n">${an.lam.h} : ${an.lam.a}</div>`}</div>
@@ -938,7 +1063,7 @@ async function renderPicks(){
   games=games.filter(g=>g.pick);
   const cnt={5:0,4:0,3:0,2:0,1:0,0:0};games.forEach(g=>{cnt[alLv((g.pick.first||g.pick).aligned)]++});
   let i=ds.indexOf(pDay);
-  let h=`<div class="dates"><button class="dar" ${pDay==="all"||i<=0?"disabled":""} onclick="pDay=IDX.dates[IDX.dates.indexOf(pDay)-1];renderPicks()">‹</button>`+
+  let h=repTabs("p")+`<div class="dates"><button class="dar" ${pDay==="all"||i<=0?"disabled":""} onclick="pDay=IDX.dates[IDX.dates.indexOf(pDay)-1];renderPicks()">‹</button>`+
     dStrip(pDay==="all"?nearDay(KT()):pDay,2,pDay,d=>`pDay='${d}';renderPicks()`)+
     `<button class="dchip ${pDay==="all"?"on":""}" onclick="pDay='all';renderPicks()"><span>모든</span><b>날짜</b></button>`+
     `<button class="dar" ${pDay==="all"||i>=ds.length-1?"disabled":""} onclick="pDay=IDX.dates[IDX.dates.indexOf(pDay)+1];renderPicks()">›</button></div>`;
@@ -967,7 +1092,7 @@ async function renderPicks(){
 async function renderReport(){
   let R; try{R=await J("data/record.json")}catch(e){app.innerHTML=`<div class="card empty">아직 채점된 경기가 없어요.</div>`;return}
   const t=(title,obj)=>`<h3>${title}</h3><table><tr><th class="l">구분</th><th>경기</th><th>적중</th><th>미적중</th><th>적특</th><th>적중률</th></tr>${Object.entries(obj).map(([k,v])=>`<tr><td class="l">${esc(k)}</td><td>${v.n}</td><td>${v.hit}</td><td>${v.miss}</td><td>${v.push}</td><td><b>${v.rate==null?"–":(v.rate*100).toFixed(1)+"%"}</b></td></tr>`).join("")}</table>`;
-  let h=`<div class="card pad"><h2>모델 성적</h2><div class="small">반적중·반미적중 포함, 적특 제외 적중률</div>`;
+  let h=repTabs("r")+`<div class="card pad"><h2>모델 성적</h2><div class="small">반적중·반미적중 포함, 적특 제외 적중률</div>`;
   const FR=R.first;
   if(FR){h+=`<h2 style="margin-top:12px">첫 픽 (고정) 성적</h2><div class="small">경기마다 처음 나온 픽을 그 라인으로 채점 — 사이트의 메인 픽</div>`+t("전체",{"첫 픽 전체":FR.all})+t("시장별",FR.mkt)+t("그림",FR.aligned)+(FR.fin?t("최종 확률 구간",FR.fin):"")+t("라인업 위험도",FR.risk)+(FR.comp?t("대회별",FR.comp):"")+t("첫 픽 vs 지금 판단",FR.vs)+(FR.rec&&FR.rec.n?t("추천 탭에 올랐던 첫 픽",{"추천 픽":FR.rec}):"")+(FR.luck?`<div class="small" style="margin-top:6px">첫 픽 미적중 ${FR.luck.miss}개 중 억까 ${FR.luck.luck}개 — 85분 이후 골로 뒤집혔거나, 기대득점(xG)·유효슈팅으로는 적중 쪽이었거나, 고른 팀이 일찍 퇴장당한 경기예요. 운이 나빴던 거라 모델은 고치지 않아요.</div>`:"")+(FR.pass?`<h3>패스 신호</h3><div class="small">라인업 발표 뒤 픽 종류가 바뀐 경기(승무패·핸디 ↔ 언오버, 라인 이동 없음). 반반 근처면 신호가 맞는 거예요. 시즌 검증: 첫 픽 51.4%, 바뀐 픽 51.9%</div>`+t("",FR.pass).replace("<h3></h3>",""):"");
     if(FR.recent&&FR.recent.length) h+=`<h3>최근 첫 픽</h3><table><tr><th>날짜</th><th>대회</th><th class="l">경기</th><th class="l">픽</th><th>스코어</th><th>결과</th></tr>${FR.recent.map(r=>`<tr><td>${kst(r.d).toISOString().slice(5,10)}</td><td>${esc(r.c)}</td><td class="l">${esc(r.m)}</td><td class="l">${esc(r.mkt)} ${esc(r.pick)}</td><td>${esc(r.s||"")}</td><td>${resTag(r.res)}${r.lk?`<span class="res lk">억까</span>`:""}</td></tr>`).join("")}</table>`;}
@@ -979,13 +1104,179 @@ async function renderReport(){
     h+=`<h2 style="margin-top:18px">시즌 검증 (백테스트)</h2><div class="small">${esc(B.from)} ~ ${esc(B.to)} 끝난 경기를, 그 경기 직전까지의 데이터만으로 다시 분석해 마감 배당으로 채점. 수익률은 배당 그대로 1씩 걸었을 때.</div>`+bt("전체",{"전체":B.all})+bt("시장별",B.mkt)+bt("최종 확률 구간",B.fin)+(B.aligned?bt("같은 방향 갈래 수",B.aligned):"")+bt("대회별",B.comp)+`<div class="small">승무패 로그손실(낮을수록 정확): 모델 ${B.logloss.model} · 배당 ${B.logloss.market}</div>`}
   app.innerHTML=h+`<div class="note" style="margin-top:6px">갱신 ${esc(R.updated)}</div></div>`;
 }
-function route(){const h=location.hash||"#/";let m;if(h.startsWith("#/rec"))return{v:"rec"};if(h.startsWith("#/my"))return{v:"my"};if(h.startsWith("#/picks"))return{v:"picks"};if(m=h.match(/^#\/g\/(\d+)/))return{v:"game",id:m[1]};if(h.startsWith("#/report"))return{v:"report"};if(m=h.match(/^#\/d\/(\d{4}-\d\d-\d\d)/))return{v:"list",d:m[1]};return{v:"list"}}
+// ── 홈: 적중률 · 즐겨찾기 · 추천 경기(넘기기) · 예정 경기 · 오늘의 조합 · 라인업 나오면 볼 경기 · 어젯밤 결과 · 리그별
+let HREC=null, HYP=0, HM=null;
+const HCHEV='<svg class="hm-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const HARW=d=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d==="l"?"M15 6l-6 6 6 6":"M9 6l6 6-6 6"}"/></svg>`;
+const HBELL='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
+const hFP=g=>g.pick.first||g.pick, hFIN=g=>{const f=hFP(g);return f.fin!=null?f.fin:f.p};
+const hGo=eid=>`onclick="location.hash='#/g/${eid}'"`;
+const hAl=g=>{const a=hFP(g).aligned;return a!=null?`<span class="${alCls(a)}">그림 ${a}/5</span>`:""};
+const hPk=g=>{const f=hFP(g);return `<span class="pk">${esc(f.mkt)} ${esc(sLab(f.label))} <b class="pc">${pct(hFIN(g))}</b></span>`};
+const hRk=g=>{const k=g.pick.lineup===true?"확정":g.pick.risk;return k&&RISK[k]?`<span class="rk ${RISK[k][0]}">${RISK[k][1]}</span>`:""};
+const hCl=g=>(!isPass(g.pick)&&g.pick.cl!=null&&g.pick.cl<0.03)?`<span class="clb">근소</span>`:"";
+const hWhen=s=>{const k=kday(s);return k===KT()?hm(s):`${DOW[kst(s).getUTCDay()]} ${hm(s)}`};
+const hNotStarted=g=>g.state==="pre"&&Date.parse(g.kick)>Date.now()&&!(LIVE[g.eid]&&LIVE[g.eid].state!=="pre");
+// 추천 경기 (추천 탭과 같은 기준)
+function hRecSplit(all){
+  const ok=g=>g.pick&&hNotStarted(g)&&Array.isArray(g.pro)&&g.pro.includes("상성")&&(g.pro.includes("흐름")||g.pro.includes("일정"));
+  const noSI=g=>!g.pro.includes("상성")&&!g.pro.includes("일정");
+  const why=g=>isPass(g.pick)||(noSI(g)&&hFIN(g)<0.6)||(noSI(g)&&hFP(g).mkt==="언오버")||(hFIN(g)>=0.55&&hFIN(g)<0.6&&hFP(g).mkt==="언오버")||(hFIN(g)>=0.6&&g.pick.cl!=null&&g.pick.cl<0.03)||(hFP(g).mkt==="언오버"&&!g.pro.includes("일정"));
+  const rec=all.filter(ok).filter(g=>!why(g)).sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
+  const shown=rec.filter(g=>g.pick.lineup===true||g.pick.risk==="무관");
+  const wait=rec.filter(g=>!shown.includes(g));
+  return {shown,wait};
+}
+async function homeData(){
+  const R=await J("data/record.json").catch(()=>null);
+  const D={}; await Promise.all(IDX.dates.map(async d=>{try{D[d]=await loadDay(d)}catch(e){}}));
+  const all=[],seen={};
+  for(const d of IDX.dates)((D[d]&&D[d].games)||[]).forEach(g=>{const k=String(g.eid);if(seen[k])return;seen[k]=1;all.push(g);GOBJ[k]=g;GINFO[k]=ginfo(g)});
+  return {R,D,all};
+}
+function hHero(R,D){
+  const F=(R&&R.first)||{}, rc=F.rec||{n:0,hit:0,miss:0}, al=F.all||{n:0,hit:0,miss:0};
+  const rate=x=>x&&x.hit+x.miss?x.hit/(x.hit+x.miss):null;
+  const rr=rate(rc), ar=rate(al);
+  const pts=IDX.dates.map(d=>{let h=0,m=0,rh=0,rm=0;((D[d]&&D[d].games)||[]).forEach(g=>{const p=g.pick,f=p&&(p.first||p);if(!f||f.res==null||f.res===0)return;f.res>0?h++:m++;if(p.rec)f.res>0?rh++:rm++});return {d,a:h+m?h/(h+m):null,r:rh+rm?rh/(rh+rm):null}}).filter(x=>x.a!=null).slice(-7);
+  const W=300,H=118,n=pts.length,X=i=>n<2?W/2:24+i*((W-48)/(n-1)),Y=p=>Math.max(16,Math.min(96,90-(p-0.4)*130));
+  const line=(k,col)=>{const q=pts.map((p,i)=>p[k]==null?null:[X(i),Y(p[k])]).filter(Boolean);return q.length?`<polyline points="${q.map(p=>p.join(",")).join(" ")}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>`+q.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${col}"/>`).join(""):""};
+  const lab=(k,col,dy)=>pts.map((p,i)=>p[k]==null?"":`<text x="${X(i)}" y="${Y(p[k])+dy}" text-anchor="middle" font-size="12" font-weight="800" fill="${col}">${Math.round(p[k]*100)}%</text>`).join("");
+  const ds=pts.map((p,i)=>`<text x="${X(i)}" y="${H-2}" text-anchor="middle" font-size="10" font-weight="700" fill="#C7D3EE">${+p.d.slice(5,7)}/${+p.d.slice(8)}</text>`).join("");
+  const chart=n?`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="날짜별 추천·통합 적중률" style="font-family:'Noto Sans KR',sans-serif"><line x1="0" y1="${Y(.5)}" x2="${W}" y2="${Y(.5)}" stroke="#C7D3EE" stroke-opacity=".5" stroke-dasharray="3 4"/>${line("a","#9AB2EC")}${line("r","#F5C518")}${lab("r","#F5C518",-9)}${lab("a","#C7D3EE",18)}${ds}</svg>`:`<div style="font-size:12px;color:#C7D3EE">채점된 날이 쌓이면 그래프가 나와요</div>`;
+  const bar=(l,p,c)=>`<div class="hm-bar"><span>${l}</span><div class="tr"><i style="width:${p==null?0:Math.round(p*100)}%;background:${c}"></i><em></em></div><b>${p==null?"–":Math.round(p*100)+"%"}</b></div>`;
+  return `<div class="hm-hero"><div class="t"><b>추천 픽 적중률</b><span>첫 픽 기준</span></div>
+    <div class="hm-big"><b>${rr==null?"–":Math.round(rr*100)}<i>%</i></b><span>${rc.hit+rc.miss}경기 중<br><b>${rc.hit}적중</b></span></div>
+    ${bar("추천 픽",rr,"#F5C518")}${bar("통합",ar,"#9AB2EC")}
+    <div style="font-size:11px;font-weight:700;color:#C7D3EE;margin-top:-4px">통합 = 모든 첫 픽 ${al.hit+al.miss}경기 중 ${al.hit}적중 · 세로줄 50%</div>
+    <div class="hm-leg"><b>날짜별</b><span><i style="background:#F5C518"></i>추천</span><span><i style="background:#9AB2EC"></i>통합</span><span>점선 50%</span></div>${chart}</div>`;
+}
+function hMk(R){const M=(R&&R.first&&R.first.mkt)||{};const c=k=>{const v=M[k]||{hit:0,miss:0};const t=v.hit+v.miss;return `<div><span>${k}</span><b ${k==="언오버"?'style="color:var(--sub)"':""}>${t?Math.round(v.hit/t*100)+"%":"–"}</b><small>${v.hit}/${t}</small></div>`};return `<div class="hm-mk">${c("승무패")}${c("핸디")}${c("언오버")}</div>`}
+function hLeague(R){
+  const C=(R&&R.first&&R.first.comp)||{};const L=Object.entries(C).filter(([k,v])=>v.hit+v.miss>0).map(([k,v])=>[k,v.hit,v.hit+v.miss]).sort((a,b)=>b[1]/b[2]-a[1]/a[2]||b[2]-a[2]);
+  if(!L.length) return "";
+  const none=Object.entries(C).filter(([k,v])=>!(v.hit+v.miss)).map(([k])=>k);
+  return `<div class="hm-sec grow"><div class="hm-h"><h2>리그별 적중률</h2><small>첫 픽 기준</small></div><div class="hm-card hm-lg sc">${L.map(([n,h,t])=>`<div><span>${esc(n)}</span><div class="tr"><i style="width:${Math.round(h/t*100)}%;background:${h/t>=0.5?"#1A44A8":"#9AB2EC"}"></i></div><span class="v">${Math.round(h/t*100)}% <small>${h}/${t}</small></span></div>`).join("")}<span style="font-size:11px;color:var(--sub)">경기 수가 적은 리그는 참고용이에요${none.length?` · ${none.map(esc).join("·")}는 아직 경기 없음`:""}</span></div></div>`;
+}
+function hFav(all){
+  const L=all.filter(g=>FOL[g.eid]).map(g=>{const Lv=LIVE[g.eid];return {g,Lv,st:Lv?Lv.state:g.state,sc:Lv&&Lv.score&&Lv.state!=="pre"?Lv.score:g.score}}).filter(x=>x.st!=="post")
+    .sort((a,b)=>(b.st==="in")-(a.st==="in")||Date.parse(a.g.kick)-Date.parse(b.g.kick));
+  const live=L.filter(x=>x.st==="in").length;
+  const head=`<div class="hm-h"><h2>즐겨찾기 경기</h2><small>${L.length?`${L.length}경기${live?` · ${live}경기 진행 중`:""}`:"종을 누른 경기"}</small></div>`;
+  if(!L.length) return `<div class="hm-sec" id="hm-fav">${head}<div class="hm-empty"><span class="ic">${HBELL}</span><b>진행 중인 즐겨찾기 경기가 없습니다</b><span>경기 카드의 종을 누르면 여기에 점수와 픽이 떠요</span></div></div>`;
+  const row=x=>{const g=x.g,f=g.pick?hFP(g):null;let tm,st;
+    if(x.st==="in"){tm=`<span class="tm live">● ${esc(stKo(liveDetail(x.Lv))||"진행 중")}</span>`;const r=f&&x.sc?settleJs(f,+x.sc.h,+x.sc.a):null;st=r==null?["eq","진행 중"]:r>0?["on","맞는 중"]:r<0?["off","틀리는 중"]:["eq","적특 중"]}
+    else{tm=`<span class="tm">${hWhen(g.kick)}</span>`;st=["pre","시작 전"]}
+    const nm=x.st==="in"&&x.sc?`${esc(sn(g.h.ko))} ${x.sc.h} : ${x.sc.a} ${esc(sn(g.a.ko))}`:`${esc(sn(g.h.ko))} - ${esc(sn(g.a.ko))}`;
+    return `<a class="hm-fav" ${hGo(g.eid)}>${tm}<div style="display:flex;flex-direction:column;gap:4px;min-width:0"><b style="font-size:14px;font-weight:900">${nm}</b><div style="display:flex;gap:4px;flex-wrap:wrap">${g.pick?hPk(g):""}</div></div><span class="hm-st ${st[0]}">${st[1]}</span></a>`};
+  return `<div class="hm-sec" id="hm-fav">${head}<div class="hm-card hm-list">${L.map(row).join("")}</div></div>`;
+}
+function hRec(shown){
+  const head=n=>`<div class="hm-h"><h2>추천 경기</h2><small>${n?`${n}경기 · 처음엔 가장 좋은 추천`:""}</small></div>`;
+  if(!shown.length) return `<div class="hm-sec">${head(0)}<div class="hm-empty"><b>지금 걸 수 있는 추천 경기가 없어요</b><span>라인업이 나오면 추천이 붙을 수 있어요</span></div></div>`;
+  const best=shown.reduce((b,g,i)=>hFIN(g)>hFIN(shown[b])?i:b,0);
+  if(HREC==null||HREC>=shown.length) HREC=best;
+  const g=shown[HREC], f=hFP(g), on=SLIP.some(L=>L.eid===String(g.eid));
+  const card=`<div class="hm-main" ${hGo(g.eid)}><div class="a">${HREC===best?"메인 · ":""}${hWhen(g.kick)} · ${esc(g.compKo)}<span>경기 상세 ›</span></div>
+    <div class="b"><b>${esc(sn(g.h.ko))} - ${esc(sn(g.a.ko))}</b><strong>${pct(hFIN(g))}</strong></div>
+    <div class="c">${hAl(g)}${hPk(g)}${f.od?`<span class="od">${(+f.od).toFixed(2)}</span>`:""}${hRk(g)}</div>
+    <div style="display:flex"><button style="flex:1" class="${on?"on":""}" data-add="${g.eid}" data-w="f" onclick="toggleLeg('${g.eid}','f',event)">${on?"✓ 담음":"＋ 담기"}</button></div></div>`;
+  const n=shown.length;
+  return `<div class="hm-sec">${head(n)}${card}<div class="hm-arw"><button aria-label="이전 추천" ${HREC<=0?"disabled":""} onclick="HREC--;paintHome()">${HARW("l")}</button><div class="hm-dots">${shown.map((_,i)=>`<i class="${i===HREC?"on":""}"></i>`).join("")}<span style="margin-left:4px">${HREC+1} / ${n}</span></div><button aria-label="다음 추천" ${HREC>=n-1?"disabled":""} onclick="HREC++;paintHome()">${HARW("r")}</button></div><div class="hm-note">왼쪽 빠른 경기 → 오른쪽 늦은 경기</div></div>`;
+}
+function hUp(all,shown,wait){
+  const up=all.filter(g=>hNotStarted(g)).sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
+  const head=`<div class="hm-h"><h2>예정 경기</h2><small>${up.length}경기 · 빠른 경기부터</small></div>`;
+  if(!up.length) return `<div class="hm-sec grow">${head}<div class="hm-empty"><b>예정된 경기가 없어요</b></div></div>`;
+  const R=new Set(shown.map(g=>String(g.eid))), Wt=new Set(wait.map(g=>String(g.eid)));
+  let h="",lastD="";
+  up.forEach(g=>{const d=kday(g.kick);if(d!==lastD){lastD=d;const x=kst(g.kick);h+=`<div class="hm-dd">${d===KT()?"오늘 · ":""}${x.getUTCMonth()+1}/${x.getUTCDate()} (${DOW[x.getUTCDay()]})</div>`}
+    const k=R.has(String(g.eid))?"rec":Wt.has(String(g.eid))?"wait":"";
+    const tag=k==="rec"?`<span class="hm-tag g">추천</span>`:k==="wait"?`<span class="hm-tag b">라인업 나오면 추천 가능</span>`:"";
+    h+=`<a class="hm-row ${k}" ${hGo(g.eid)}><div style="min-width:0"><div class="tl"><b>${hm(g.kick)}</b> · ${esc(g.compKo)}${tag}</div><div class="mt">${esc(sn(g.h.ko))} - ${esc(sn(g.a.ko))}</div><div class="ch">${g.pick?hCl(g)+hAl(g)+hPk(g)+hRk(g):""}</div></div>${HCHEV}</a>`});
+  return `<div class="hm-sec grow">${head}<div class="hm-scroll">${h}</div><div class="hm-note">밀어서 더 보기 · 경기를 누르면 상세 화면</div></div>`;
+}
+function hTierOf(g){const f=hFP(g),fin=hFIN(g),al=f.aligned||0,pro=g.pro||[];
+  if(fin>=0.7) return ["s","48경기 중 81%"]; if(fin>=0.65&&al>=4) return ["s","103경기 중 75%"];
+  if(fin>=0.6&&pro.includes("상성")&&pro.includes("흐름")&&pro.includes("일정")) return ["m","86경기 중 69%"];
+  return ["a",fin>=0.6?"131경기 중 62%":fin>=0.55?"91경기 중 57%":"39경기 중 69%"]}
+function hTiers(shown){
+  // 같은 회차 안에서만 묶음 (가장 가까운 회차)
+  const days=[...new Set(shown.map(g=>bday(g.kick)))].sort(); const day=days[0];
+  const P=shown.filter(g=>bday(g.kick)===day).map(g=>({g,t:hTierOf(g)})).sort((a,b)=>hFIN(b.g)-hFIN(a.g));
+  const S=P.filter(x=>x.t[0]==="s"), M=P.filter(x=>x.t[0]==="m"), A=P.filter(x=>x.t[0]==="a");
+  const leg=(x,sub)=>{const g=x.g,f=hFP(g);return `<div class="hm-leg2" ${hGo(g.eid)}><div class="l1"><span><b>${hWhen(g.kick)}</b> · ${esc(sn(g.h.ko))} - ${esc(sn(g.a.ko))}</span><strong>${f.od?(+f.od).toFixed(2):"–"}</strong></div><div class="ch" style="display:flex;gap:4px;flex-wrap:wrap">${sub?`<span class="hm-tag g" style="margin:0">서브 픽</span>`:""}${hAl(g)}${hPk(g)}${g.pick.lineup===true?"":hRk(g)}</div><div class="l3">비슷한 과거 픽 ${x.t[1]} 적중</div></div>`};
+  const tot=xs=>{const od=xs.every(x=>hFP(x.g).od)?xs.reduce((a,x)=>a*hFP(x.g).od,1):null,pr=xs.reduce((a,x)=>a*hFIN(x.g),1);return [od,pr]};
+  const card=(cls,name,desc,legs,sub,warn)=>{
+    const hd=`<div class="hd"><div><b>${name}</b><span>${desc}</span></div></div>`;
+    if(!legs) return `<div class="hm-tier ${cls}">${hd}<div class="pass"><span class="passb">패스</span>오늘은 조건에 맞는 경기가 모자라요</div></div>`;
+    const all=sub?[...legs,sub]:legs,[od,pr]=tot(all),[od0,pr0]=tot(legs);
+    const ids=all.map(x=>String(x.g.eid));
+    return `<div class="hm-tier ${cls}">${hd}<div class="bd">${legs.map(x=>leg(x,false)).join("")}${sub?leg(sub,true):""}${warn?`<div class="warn">${warn}</div>`:""}
+      <div class="ft"><span>모두 맞을 확률 약 <b style="font-size:13px">${Math.round(pr*100)}%</b>${sub?`<br>서브 빼면 ${od0?od0.toFixed(2):"–"}배 · ${Math.round(pr0*100)}%`:""}</span><span>합계 <b>${od?od.toFixed(2):"–"}</b>배</span></div>
+      <button class="add" onclick="hAddCombo('${ids.join(",")}',event)">＋ 선택 경기에 담기</button></div></div>`};
+  const s2=S.length>=2?S.slice(0,2):null;
+  const used=new Set((s2||[]).map(x=>x.g.eid));
+  const m2=M.length>=2?M.slice(0,2):null; (m2||[]).forEach(x=>used.add(x.g.eid));
+  const subC=m2?P.filter(x=>!used.has(x.g.eid))[0]:null; if(subC)used.add(subC.g.eid);
+  const a2=A.filter(x=>!used.has(x.g.eid)); const aa=a2.length>=2?a2.slice(0,2):null;
+  return `<div class="hm-sec"><div class="hm-h"><h2>오늘의 조합</h2><small>비슷한 과거 픽 적중률로 등급</small></div><div class="hm-tiers">
+    ${card("s","강승부","무조건 두 폴더 · 가장 믿을 만한 둘",s2)}
+    ${card("m","중승부","두 폴더 + 서브 픽 = 세 폴더",m2,subC)}
+    ${card("a","금액조절","적게 걸기 · 맞을 때가 많지만 빗나갈 수도",aa,null,"10번 중 4번쯤 빗나가는 구간이에요. 평소보다 적게 거세요.")}
+  </div></div>`;
+}
+function hAddCombo(ids,ev){if(ev){ev.stopPropagation();ev.preventDefault()}
+  ids.split(",").forEach(eid=>{const g=GOBJ[eid];if(!g||!canAdd(g))return;const L=legOf(g,"f");const i=SLIP.findIndex(x=>x.eid===eid);if(i>=0)SLIP[i]=L;else SLIP.push(L)});
+  slipOpen=true;LS.set("msf_slip",SLIP);paintSlip();paintAdds();toast("선택 경기에 담았어요. 아래 바에서 조합 만들기를 누르세요")}
+function hWait(all,wait){
+  const now=Date.now(),Wt=new Set(wait.map(g=>String(g.eid)));
+  const L=all.filter(g=>hNotStarted(g)&&g.pick&&g.pick.lineup!==true&&Date.parse(g.kick)<now+30*3600e3&&(Wt.has(String(g.eid))||(g.pick.risk&&g.pick.risk!=="무관")||(g.pick.cl!=null&&g.pick.cl<0.03&&!isPass(g.pick))))
+    .sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick)).slice(0,6);
+  if(!L.length) return "";
+  return `<div class="hm-sec"><div class="hm-h"><h2>라인업 나오면 볼 경기</h2></div><div class="hm-card hm-list">${L.map(g=>{const on=!!FOL[g.eid];const t=new Date(Date.parse(g.kick)-3600e3).toISOString();
+    return `<a class="hm-wait" ${hGo(g.eid)}><div class="t"><b>${hm(t)}</b><span>발표 예정</span></div><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><b style="font-size:14px;font-weight:900">${esc(sn(g.h.ko))} - ${esc(sn(g.a.ko))}</b><div style="display:flex;gap:4px;flex-wrap:wrap">${hCl(g)}${hAl(g)}${hPk(g)}</div></div><button class="${on?"on":""}" data-bell="${g.eid}" onclick="toggleGoal('${g.eid}',event)">${on?"알림 켬":"알림"}</button></a>`}).join("")}</div><div class="hm-note" style="text-align:left">라인업이 나온 뒤 기준을 통과하면 추천에 붙어요</div></div>`;
+}
+function hYest(all){
+  const done=all.filter(g=>g.pick&&g.pick.rec&&hFP(g).res!=null&&hFP(g).res!==0&&g.score);
+  if(!done.length) return "";
+  const last=done.map(g=>bday(g.kick)).sort().pop();
+  const L=done.filter(g=>bday(g.kick)===last).sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
+  const hit=L.filter(g=>hFP(g).res>0).length, pages=Math.ceil(L.length/3);
+  if(HYP>=pages)HYP=pages-1; if(HYP<0)HYP=0;
+  const CKs='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',XXs='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const rows=L.slice(HYP*3,HYP*3+3).map(g=>{const f=hFP(g),h=f.res>0;return `<a class="hm-y" ${hGo(g.eid)}><span class="o ${h?"h":"m"}">${h?CKs:XXs}</span><span>${esc(sn(g.h.ko))} ${g.score.h}:${g.score.a} ${esc(sn(g.a.ko))}</span><span class="p ${h?"h":"m"}">${esc(sLab(f.label))}${luckTag(f)}</span></a>`}).join("");
+  const x=new Date(last+"T00:00:00Z");
+  return `<div class="hm-sec"><div class="hm-h"><h2>${last===bday(new Date().toISOString())?"오늘":"어젯밤"} 추천 결과</h2><span class="hm-pill">${hit}/${L.length} 적중</span></div><div class="hm-card hm-list">${rows}</div>
+   ${pages>1?`<div class="hm-arw"><button aria-label="이전 결과" ${HYP<=0?"disabled":""} onclick="HYP--;paintHome()">${HARW("l")}</button><div class="hm-dots">${Array.from({length:pages},(_,i)=>`<i class="${i===HYP?"on":""}"></i>`).join("")}<span style="margin-left:4px">${HYP+1} / ${pages} · ${x.getUTCMonth()+1}/${x.getUTCDate()} 회차</span></div><button aria-label="다음 결과" ${HYP>=pages-1?"disabled":""} onclick="HYP++;paintHome()">${HARW("r")}</button></div>`:""}</div>`;
+}
+function paintHome(){
+  if(!HM||route().v!=="home") return;
+  const {R,D,all}=HM, sp=hRecSplit(all), pc=innerWidth>=1200;
+  document.body.classList.toggle("hm",pc);
+  const hero=hHero(R,D), mk=hMk(R), lg=hLeague(R), fav=hFav(all), rec=hRec(sp.shown), up=hUp(all,sp.shown,sp.wait), tiers=hTiers(sp.shown), wait=hWait(all,sp.wait), y=hYest(all);
+  const sc=document.querySelector(".hm-scroll"), st=sc?sc.scrollTop:0;
+  app.innerHTML=pc?`<div class="hm-pc"><div>${hero}${mk}${lg}</div><div>${rec}${up}</div><div>${fav}${wait}${y}</div><div style="overflow-y:auto">${tiers}</div></div>`
+    :`<div class="hm-phone">${hero}${mk}${fav}${rec}${up}${tiers}${wait}${y}${lg}</div>`;
+  const sc2=document.querySelector(".hm-scroll"); if(sc2)sc2.scrollTop=st;
+}
+async function renderHome(){
+  HM=await homeData(); cur=nearDay(KT());
+  paintHome(); startLive();
+}
+let hmW=innerWidth>=1200; addEventListener("resize",()=>{const w=innerWidth>=1200;if(w!==hmW){hmW=w;paintHome()}});
+
+const repTabs=v=>`<div class="subtabs"><a href="#/report" class="${v==="r"?"on":""}">모델 성적</a><a href="#/picks" class="${v==="p"?"on":""}">그림별 픽</a></div>`;
+function route(){const h=location.hash||"#/";let m;if(h.startsWith("#/rec"))return{v:"rec"};if(h.startsWith("#/my"))return{v:"my"};if(h.startsWith("#/picks"))return{v:"picks"};if(m=h.match(/^#\/g\/(\d+)/))return{v:"game",id:m[1]};if(h.startsWith("#/report"))return{v:"report"};if(m=h.match(/^#\/d\/(\d{4}-\d\d-\d\d)/))return{v:"list",d:m[1]};if(h.startsWith("#/games"))return{v:"list"};return{v:"home"}}
 async function render(){
   const r=route();
-  document.getElementById("nv-g").className=(r.v==="list"||r.v==="game")?"on":"";document.getElementById("nv-p").className=r.v==="picks"?"on":"";document.getElementById("nv-c").className=r.v==="rec"?"on":"";document.getElementById("nv-r").className=r.v==="report"?"on":"";document.getElementById("nv-m").className=r.v==="my"?"on":"";
+  const tabV=r.v==="game"||r.v==="list"?"list":r.v==="picks"?"report":r.v;
+  document.querySelectorAll(".topnav a,#tabbar a").forEach(a=>a.classList.toggle("on",a.dataset.v===tabV));
+  if(r.v!=="home")document.body.classList.remove("hm");
   try{
     if(!IDX) IDX=await J("data/index.json");
-    if(r.v==="list"){cur=r.d||cur||nearDay(KT()); if(!IDX.dates.includes(cur)) cur=nearDay(KT()); await renderList()}
+    if(r.v==="home") await renderHome();
+    else if(r.v==="list"){cur=r.d||cur||nearDay(KT()); if(!IDX.dates.includes(cur)) cur=nearDay(KT()); await renderList()}
     else if(r.v==="game") await renderGame(r.id);
     else if(r.v==="picks") await renderPicks();
     else if(r.v==="rec") await renderRec();
