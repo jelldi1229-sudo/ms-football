@@ -1122,6 +1122,7 @@ function wdlBar(an,small){const x=(an.markets||{}).x12||{},p=x.p||[];if(p.length
   const lab=[sn(G.h.ko)+" 승","무",sn(G.a.ko)+" 승"];
   return `<div class="pwdl${small?" sm":""}"><div class="wt">${small?"경기 전 승·무·패 확률":"승·무·패 확률"}</div><div class="wb">${v.map((z,i)=>`<i class="c${i}" style="width:${z}%"></i>`).join("")}</div><div class="wl">${v.map((z,i)=>`<span class="c${i}"><b>${z}%</b>${esc(lab[i])}</span>`).join("")}</div></div>`}
 async function renderGame(eid){
+  try{await PKO_P}catch(e){}
   G=await J("data/g/"+eid+".json"); const an=G.an, p=an.pick, mk=an.markets; if(isApp())pushPrep();
   const L=LIVE[eid]; const stt=an.pick_state||{};
   let DG=null; try{const k=kst(G.kick).toISOString().slice(0,10); if(IDX&&IDX.dates.includes(k)){const D=await loadDay(k); DG=(D.games||[]).find(x=>x.eid===eid)||null}}catch(e){}
@@ -1270,7 +1271,10 @@ function luSlots(x){
   const L=[["GK"],["DEF"],["MID"],["FWD"]].map(gs=>xi.filter(q=>gs.includes(q.p||"MID")));
   const ln=L.filter(a=>a.length);ln.forEach((a,i)=>a.forEach((q,j)=>out.push({q,x:12+96*i/Math.max(1,ln.length-1),y:80*(j+1)/(a.length+1)})));
   return out}
-const surname=n=>{const t=String(n||"").trim().split(/\s+/);return t.length>1?t.slice(1).join(" ").length>12?t[t.length-1]:t.slice(1).join(" "):t[0]};
+let PKO={};const PKO_P=J("data/player_ko.json?z="+Date.now()).then(x=>{PKO=x||{}}).catch(()=>{});
+const kn=n=>PKO[n]||n;   // 선수 한글 이름 (위키데이터, 없으면 영문)
+const surname=n=>{const k=PKO[n];if(k){const t=k.trim().split(/\s+/);return t.length>1?t[t.length-1]:k}return surname0(n)};
+const surname0=n=>{const t=String(n||"").trim().split(/\s+/);return t.length>1?t.slice(1).join(" ").length>12?t[t.length-1]:t.slice(1).join(" "):t[0]};
 function luDot(d,side,pcm){
   const cl=v=>Math.max(6,Math.min(94,v)),dep=4+(Math.max(12,Math.min(108,d.x))-12)/96*41;let L,T;   // 골키퍼 3.5% ~ 최전방 47%
   if(pcm){L=side==="h"?dep:100-dep;T=side==="h"?d.y/80*100:100-d.y/80*100;T=cl(T)}
@@ -1288,9 +1292,9 @@ function secLU(an){
   h+=pcm?`<div class="lu-top">${luBar("h",H)}${luBar("a",A)}</div>${pitch}`:`${luBar("a",A)}${pitch}${luBar("h",H)}`;
   h+=`<div class="small" style="margin:6px 0 10px">${pcm?"왼쪽 = 홈(남색), 오른쪽 = 원정(흰색)":"아래쪽 = 홈(남색), 위쪽 = 원정(흰색)"}. 원 안 숫자는 등번호, 자리는 포메이션 위치 그대로예요.</div><div class="grid2">`;
   ["h","a"].forEach(s=>{const x=an.lineup[s];h+=`<div><h3>${esc(teamName(s))} <span class="small">${esc(x.how)}</span></h3>
-   ${x.miss.length?`<div class="small" style="margin-top:4px">평소 주전 중 빠짐: ${x.miss.map(esc).join(", ")} → 공격 ${Math.round(x.att_loss*100)}%↓ · 수비 ${Math.round(x.def_loss*100)}% 약화</div>`:""}
-   <h3>결장자</h3>${x.abs.length?`<ul class="fl abs">${x.abs.map(a=>`<li><span class="tg ${a.reg?"con":""}">${esc(a.w)}</span><span>${esc(a.n)}${a.reg?" (주전)":""}${a.g?` ${a.g}골`:""}${a.c!=null?` · 출전 확률 ${a.c}%`:""}${a.b?` · 복귀 ${esc(a.b)}`:""}${a.news?` · ${esc(a.news)}`:""} <span class="small">${esc(a.src||"")}</span></span></li>`).join("")}</ul>`:`<div class="small">알려진 결장자 없음</div>`}
-   ${x.scorers.length?`<div class="small" style="margin-top:6px">득점 기여: ${x.scorers.map(q=>`${esc(q.n)} ${q.g}골 ${q.a}도움`).join(" · ")}</div>`:""}</div>`});
+   ${x.miss.length?`<div class="small" style="margin-top:4px">평소 주전 중 빠짐: ${x.miss.map(n=>esc(kn(n))).join(", ")} → 공격 ${Math.round(x.att_loss*100)}%↓ · 수비 ${Math.round(x.def_loss*100)}% 약화</div>`:""}
+   <h3>결장자</h3>${x.abs.length?`<ul class="fl abs">${x.abs.map(a=>`<li><span class="tg ${a.reg?"con":""}">${esc(a.w)}</span><span>${esc(kn(a.n))}${a.reg?" (주전)":""}${a.g?` ${a.g}골`:""}${a.c!=null?` · 출전 확률 ${a.c}%`:""}${a.b?` · 복귀 ${esc(a.b)}`:""}${a.news?` · ${esc(a.news)}`:""} <span class="small">${esc(a.src||"")}</span></span></li>`).join("")}</ul>`:`<div class="small">알려진 결장자 없음</div>`}
+   ${x.scorers.length?`<div class="small" style="margin-top:6px">득점 기여: ${x.scorers.map(q=>`${esc(kn(q.n))} ${q.g}골 ${q.a}도움`).join(" · ")}</div>`:""}</div>`});
   return h+`</div><div class="note" style="margin-top:6px">결장자: FotMob(전 대회)·FPL(프리미어리그)·ESPN 명단 추정. 예상 라인업은 최근 선발 기록과 결장자를 반영해 모델이 세워요.</div></div>`;
 }
 // ── 그림별 픽 (날짜별 3/5·4/5·5/5 필터)

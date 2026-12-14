@@ -32,6 +32,11 @@ except Exception as e:
     print("감독 기록 실패(계속):", e)
 # 눈여겨볼 기록 (참고용)
 try:
+    import player_ko
+    player_ko.run()
+except Exception as e:
+    print("선수 한글 이름 실패(계속):", e)
+try:
     import notes
     notes.run(ms, up)
 except Exception as e:
