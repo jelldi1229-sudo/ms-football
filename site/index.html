@@ -401,7 +401,10 @@ body.hm .wrap{max-width:1440px}
 .hm-pc .hm-nt{grid-template-columns:52px minmax(0,1fr) 12px;gap:9px;padding:8px 9px}.hm-pc .hm-nt .f{height:52px}.hm-pc .hm-nt .f b{font-size:17px}.hm-pc .hm-nt .f span{font-size:10px}.hm-pc .hm-nt p{font-size:12px}.hm-pc .hm-nt .a b{font-size:13px}.hm-pc .hm-nt .a img.nl{width:18px;height:18px}
 
 /* 서브 픽 · 점수 시나리오 */
-.evt{display:inline-block;margin-top:4px;font-size:12px;font-weight:800;color:#10307F;background:#DCE5FA;border-radius:999px;padding:2px 10px}
+.pwdl{width:100%;max-width:420px;margin:12px auto 0}.pwdl .wt{font-size:11px;font-weight:700;color:var(--sub);text-align:center;margin-bottom:5px}.pwdl .wb{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}.pwdl .wb i.c0{background:#1A44A8}.pwdl .wb i.c1{background:#C7D3EE}.pwdl .wb i.c2{background:#F5C518}
+.pwdl .wl{display:flex;justify-content:space-between;margin-top:6px;gap:4px}.pwdl .wl span{display:flex;flex-direction:column;font-size:11px;font-weight:700;color:var(--sub);line-height:1.25;min-width:0}.pwdl .wl span b{font-size:20px;font-weight:900;color:var(--ink)}
+.pwdl .wl span.c1{align-items:center}.pwdl .wl span.c2{align-items:flex-end;text-align:right}
+.pwdl.sm{max-width:340px}.pwdl.sm .wb{height:6px}.pwdl.sm .wl span b{font-size:14px}.pwdl .wn{font-size:10px;color:var(--mute);text-align:center;margin-top:2px}
 .sbk{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:2px 8px 2px 2px;font-size:12px;font-weight:700;color:var(--ink);background:var(--card);border:1.5px dashed #1A44A8;white-space:nowrap}
 .sbk em{font-style:normal;font-size:11px;font-weight:900;background:#F5C518;color:#0A1A45;border-radius:4px;padding:0 5px}.sbk b{color:#8A6A00;font-weight:900}
 [data-theme=dark] .sbk b{color:#F5C518}
@@ -1068,9 +1071,11 @@ function scoreBox(lam,H,A){
     <div class="small" style="margin:-4px 0 8px">점수 하나하나는 확률이 여러 점수로 나뉘어서 낮게 보여요. 골이 많은 경기는 3:1, 2:2, 4:0처럼 점수 종류가 많아 각각은 작지만 합치면 커요. 그래서 골 수·묶음 확률을 같이 보세요.</div><div class="scgs">${grp("결과",[[H+" 승",s((i,j)=>i>j)],["무승부",s((i,j)=>i==j)],[A+" 승",s((i,j)=>i<j)]])}
     ${grp("골 수",[["0~1골",s((i,j)=>i+j<=1)],["2골",s((i,j)=>i+j==2)],["3골",s((i,j)=>i+j==3)],["4골 이상",s((i,j)=>i+j>=4)]])}
     ${grp("묶음",[[H+" 승 + 3골 이상",s((i,j)=>i>j&&i+j>=3)],[H+" 안 짐 + 3골 이상",s((i,j)=>i>=j&&i+j>=3)],[A+" 안 짐 + 2골 이하",s((i,j)=>j>=i&&i+j<=2)],["양팀 득점",s((i,j)=>i>0&&j>0)],["0:0 또는 1:1",s((i,j)=>i==j&&i<=1)]])}</div></div>`}
-// 정수 스코어가 같으면 무승부 예측이 아니라 '비등' (시즌 검증: 정수 무승부 365경기 중 실제 무 26%)
-function evenTag(l){if(Math.round(l.h)!==Math.round(l.a))return "";const d=l.h-l.a;
-  return `<div class="evt">비등${Math.abs(d)>=0.15?` · ${esc(sn(d>0?G.h.ko:G.a.ko))} 조금 우세`:""}</div>`}
+// 맨 위 승·무·패 확률 (최종 확률 = 모델 50% + 배당 50%, 배당 없으면 모델만). 정수 예상 스코어는 시즌 검증에서 판단용으로 약해서 뺌
+function wdlBar(an,small){const x=(an.markets||{}).x12||{},p=x.p||[];if(p.length<3)return "";
+  const q=x.imp&&x.imp.length===3?p.map((v,i)=>(v+x.imp[i])/2):p,t=q[0]+q[1]+q[2],v=q.map(z=>Math.round(z/t*100));
+  const lab=[sn(G.h.ko)+" 승","무",sn(G.a.ko)+" 승"];
+  return `<div class="pwdl${small?" sm":""}"><div class="wt">${small?"경기 전 승·무·패 확률":"승·무·패 확률"}</div><div class="wb">${v.map((z,i)=>`<i class="c${i}" style="width:${z}%"></i>`).join("")}</div><div class="wl">${v.map((z,i)=>`<span class="c${i}"><b>${z}%</b>${esc(lab[i])}</span>`).join("")}</div></div>`}
 async function renderGame(eid){
   G=await J("data/g/"+eid+".json"); const an=G.an, p=an.pick, mk=an.markets; if(isApp())pushPrep();
   const L=LIVE[eid]; const stt=an.pick_state||{};
@@ -1079,8 +1084,9 @@ async function renderGame(eid){
   let h=`<div><button class="back" onclick="history.length>1?history.back():location.hash='#/games'">‹ 목록</button></div>`;
   h+=`<div class="card pad"><div class="small" style="text-align:center">${esc(G.compKo)} · ${(()=>{const d=kst(G.kick);return (d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+DOW[d.getUTCDay()]+") "+hm(G.kick)})()}${G.venue?" · "+esc(G.venue):""}</div>
    <div class="mh" style="margin-top:8px"><div>${img(G.h)}<div class="nm">${esc(G.h.ko)}</div><div class="small">홈</div></div>
-   <div id="gscore">${L&&L.state!=="pre"?`<div class="big n">${L.score.h} : ${L.score.a}</div><div class="small">${esc(stKo(liveDetail(L)))}</div>`:DG&&DG.score&&DG.state!=="pre"?`<div class="big n">${DG.score.h} : ${DG.score.a}</div><div class="small">${esc(stKo(DG.detail)||"종료")} · 예상 ${Math.round(an.lam.h)} : ${Math.round(an.lam.a)}${Math.round(an.lam.h)===Math.round(an.lam.a)?" (비등)":""}</div>`:`<div class="small">예상 스코어</div><div class="big n">${Math.round(an.lam.h)} : ${Math.round(an.lam.a)}</div>${evenTag(an.lam)}`}</div>
+   <div id="gscore">${L&&L.state!=="pre"?`<div class="big n">${L.score.h} : ${L.score.a}</div><div class="small">${esc(stKo(liveDetail(L)))}</div>`:DG&&DG.score&&DG.state!=="pre"?`<div class="big n">${DG.score.h} : ${DG.score.a}</div><div class="small">${esc(stKo(DG.detail)||"종료")} </div>`:`<div class="small">경기 전</div><div class="big n">${hm(G.kick)}</div>`}</div>
    <div>${img(G.a)}<div class="nm">${esc(G.a.ko)}</div><div class="small">원정</div></div></div>
+   ${wdlBar(an,(L?L.state:(DG&&DG.state)||G.state)!=="pre")}
    ${(L?L.state:(DG&&DG.state)||G.state)!=="post"?`<div style="text-align:center;margin-top:12px"><button id="gbell" aria-label="즐겨찾기·골 알림" class="gbell${FOL[String(G.eid)]?" on":""}" onclick="toggleGoal('${G.eid}',event)">${BELL}<span>${FOL[String(G.eid)]?"즐겨찾기 됨":"즐겨찾기"}</span></button></div>`:""}
    </div>`;
   if(!NOTES)NOTES=await J("data/notes.json?z="+Date.now()).catch(()=>null);
