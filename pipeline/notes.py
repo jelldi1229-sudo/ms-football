@@ -1,5 +1,5 @@
 """눈여겨볼 기록 (참고용, 모델에는 안 씀)
-- 전 구단: 12개 대회 팀마다 최근 기록 중 눈에 띄는 것을 찾아 site/data/teamrec.json
+- 전 구단: 16개 대회 팀마다 최근 기록 중 눈에 띄는 것을 찾아 site/data/teamrec.json
 - 곧 열리는 경기: 두 팀 기록 중 그 경기에 맞는 것(홈 팀은 홈 쪽, 원정 팀은 원정 쪽) + 상대 전적 → site/data/notes.json
 
 찾는 것
@@ -199,7 +199,7 @@ def run(ms, up):
     since = now - dt.timedelta(days=150)
     for tid in list(IX.by):
         rows = IX.rows(tid, now)
-        # 지금 12개 대회 리그에서 뛰는 팀만 (최근 150일 안에 리그 경기)
+        # 지금 16개 대회 리그에서 뛰는 팀만 (최근 150일 안에 리그 경기)
         lgr = [r for r in rows if r["comp"] in LEAGUES and r["d"] >= since]
         if not lgr:
             continue
