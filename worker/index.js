@@ -1,4 +1,4 @@
-// MS 축구 골 알림 서버 (클라우드플레어 무료)
+// MSF 골 알림 서버 (클라우드플레어 무료)
 // 1분마다 알림 켠 경기의 점수를 ESPN에서 확인 → 바뀌면 홈 화면 앱으로 알림
 import { makeVapid, sendPush } from "./webpush.js";
 
@@ -167,7 +167,7 @@ export default {
       for (const s of Object.values(subs)) for (const [eid, g] of Object.entries(s.games)) games[eid] = { h: g.h, a: g.a, kick: g.kick, seen: st[eid] || null };
       return json({ phones: Object.keys(subs).length, games, last_tick: await env.KV.get("tick"), pushes: (await env.KV.get("plog", { type: "json" })) || [] });
     }
-    return new Response("MS 축구 골 알림 서버", { headers: CORS });
+    return new Response("MSF 골 알림 서버", { headers: CORS });
   },
 
   async scheduled(ev, env, ctx) { ctx.waitUntil(tick(env)); },

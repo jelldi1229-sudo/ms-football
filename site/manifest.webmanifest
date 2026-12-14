@@ -1,6 +1,6 @@
 {
-  "name": "MS 축구 · 경기 분석",
-  "short_name": "MS 축구",
+  "name": "MSF",
+  "short_name": "MSF",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

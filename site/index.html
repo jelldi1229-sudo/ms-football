@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>MS 축구 · 경기 분석</title>
+<title>MSF</title>
 <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
 <link rel="icon" href="favicon.ico?v=3" sizes="any">
 <link rel="icon" href="favicon-32.png?v=3" sizes="32x32" type="image/png">
@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="MS 축구">
+<meta name="apple-mobile-web-app-title" content="MSF">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{var _t=localStorage.getItem("msf-theme");if(!_t)_t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=_t}catch(e){}</script>
 <script>(function(){var de=document.documentElement,q=matchMedia("(hover:hover) and (pointer:fine)");
@@ -41,6 +41,7 @@ header{background:var(--card);border-bottom:1px solid var(--line);position:stick
 .wm{display:flex;flex-direction:column;line-height:1.05}
 .wm b{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:19px;color:var(--ink)}
 .wm span{font-size:11px;font-weight:700;color:var(--blue)}
+.wm b{font-size:23px;letter-spacing:.6px}
 .sp{flex:1}
 .tb{width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:var(--card);display:flex;align-items:center;justify-content:center;padding:0;color:var(--sub)}
 [data-theme=dark] .tb{color:var(--gold)}
@@ -494,7 +495,7 @@ body.hasslip .hm-pc{height:calc(var(--vh,100vh) - var(--hmtop,136px) - 64px)}
 <body>
 <script>try{if(sessionStorage.getItem("msf_ok")!=="1")document.documentElement.classList.add("locked")}catch(e){document.documentElement.classList.add("locked")}</script>
 <header><div class="wrap hd2">
-  <div class="hrow"><a class="brand" href="#/"><svg width="32" height="32" role="img" aria-label="MS" viewBox="0 0 64 64"><rect width="64" height="64" rx="12.8" fill="#000"/><path fill="#fff" fill-rule="evenodd" d="M18.5 39.0 L18.5 49.8 L32.0 57.6 L45.5 49.8 L45.5 39.0 L39.8 42.2 L39.6 46.7 L32.0 51.1 L24.2 46.5 L24.2 42.2 Z M9.8 23.9 L9.8 44.8 L15.5 48.1 L15.6 33.6 L31.9 43.0 L48.4 33.6 L48.5 48.1 L54.2 44.8 L54.2 23.9 L32.0 36.5 Z M54.2 19.2 L49.3 16.5 L35.1 24.7 L40.9 27.9 L54.0 20.3 Z M32.0 6.4 L9.8 19.2 L10.0 20.3 L32.0 33.0 L37.7 29.7 L29.0 24.6 L46.3 14.6 L40.6 11.4 L23.3 21.4 L20.3 19.7 L20.6 19.3 L37.6 9.6 Z"/></svg><span class="wm"><b>MS</b><span>축구 경기 분석</span></span></a><nav class="topnav" aria-label="메뉴"><a href="#/rec" data-v="rec">추천</a><a href="#/games" data-v="list">경기</a><a href="#/" data-v="home">홈</a><a href="#/my" data-v="my">나의 배팅</a><a href="#/report" data-v="report">성적</a></nav><span class="sp"></span><span class="live" id="live"></span><button class="tb" id="theme" aria-label="다크 모드 전환"></button></div>
+  <div class="hrow"><a class="brand" href="#/"><svg width="32" height="32" role="img" aria-label="MSF" viewBox="0 0 64 64"><rect width="64" height="64" rx="12.8" fill="#000"/><path fill="#fff" fill-rule="evenodd" d="M18.5 39.0 L18.5 49.8 L32.0 57.6 L45.5 49.8 L45.5 39.0 L39.8 42.2 L39.6 46.7 L32.0 51.1 L24.2 46.5 L24.2 42.2 Z M9.8 23.9 L9.8 44.8 L15.5 48.1 L15.6 33.6 L31.9 43.0 L48.4 33.6 L48.5 48.1 L54.2 44.8 L54.2 23.9 L32.0 36.5 Z M54.2 19.2 L49.3 16.5 L35.1 24.7 L40.9 27.9 L54.0 20.3 Z M32.0 6.4 L9.8 19.2 L10.0 20.3 L32.0 33.0 L37.7 29.7 L29.0 24.6 L46.3 14.6 L40.6 11.4 L23.3 21.4 L20.3 19.7 L20.6 19.3 L37.6 9.6 Z"/></svg><span class="wm"><b>MSF</b></span></a><nav class="topnav" aria-label="메뉴"><a href="#/rec" data-v="rec">추천</a><a href="#/games" data-v="list">경기</a><a href="#/" data-v="home">홈</a><a href="#/my" data-v="my">나의 배팅</a><a href="#/report" data-v="report">성적</a></nav><span class="sp"></span><span class="live" id="live"></span><button class="tb" id="theme" aria-label="다크 모드 전환"></button></div>
 </div></header>
 <div class="wrap"><main id="app"><div class="empty">불러오는 중…</div></main></div>
 <nav id="tabbar" aria-label="아래 탭"><a href="#/rec" data-v="rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>추천</a><a href="#/games" data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/></svg>경기</a><a href="#/" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>홈</a><a href="#/my" data-v="my"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>나의 배팅</a><a href="#/report" data-v="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>성적</a></nav>
@@ -554,9 +555,9 @@ async function toggleGoal(eid,ev){
     try{const U=await syncUrl();const r=await fetch(U+"/follow",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({c:SYNC,eid,on,...info})});const j=await r.json();
       if(!j.ok)throw new Error(j.err);return say(on?(j.phones?`My게임 추가 · 연결된 폰 앱 ${j.phones}대로 골 알림이 가요`:"My게임에 추가했어요. 폰 앱에서 같은 연결 코드를 넣으면 알림이 가요"):"My게임에서 뺐어요. 연결된 폰 알림도 껐어요.")}
     catch(e){return say("My게임 저장 실패: "+e.message)}};
-  if(!canPush) return SYNC?viaCode():say(on?"My게임에 추가했어요. 골 알림은 홈 화면 MS 축구 앱에서만 돼요.":"My게임에서 뺐어요.");
+  if(!canPush) return SYNC?viaCode():say(on?"My게임에 추가했어요. 골 알림은 홈 화면 MSF 앱에서만 돼요.":"My게임에서 뺐어요.");
   try{
-    if(permP){const perm=await permP; if(perm!=="granted") return SYNC?viaCode():say("My게임에 추가했어요. 알림은 아이폰 설정 > 알림 > MS 축구에서 허용해 주세요.");}
+    if(permP){const perm=await permP; if(perm!=="granted") return SYNC?viaCode():say("My게임에 추가했어요. 알림은 아이폰 설정 > 알림 > MSF에서 허용해 주세요.");}
     await pushPrep();
     if(!PUSH||!PUSH.url||!PKEY) return say(on?"My게임에 추가했어요. (알림 서버 준비 중)":"My게임에서 뺐어요.");
     const reg=await navigator.serviceWorker.ready;
@@ -1600,7 +1601,7 @@ async function fidUnlock(){const id=LS.get("msf_fid",null);if(!id)return;const s
   try{await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:"public-key",id:unb64(id),transports:["internal"]}],userVerification:"required",timeout:60000}});unlock()}
   catch(e){if(say)say.textContent="Face ID를 못 했어요. 관리자 번호를 눌러 주세요."}}
 async function fidSetup(){const say=document.querySelector("#lock .lks");
-  try{const c=await navigator.credentials.create({publicKey:{rp:{name:"MS 축구",id:location.hostname},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:"admin",displayName:"관리자"},
+  try{const c=await navigator.credentials.create({publicKey:{rp:{name:"MSF",id:location.hostname},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:"admin",displayName:"관리자"},
     challenge:crypto.getRandomValues(new Uint8Array(32)),pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
     authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"preferred"},timeout:60000}});
     LS.set("msf_fid",b64(c.rawId));toast("다음부터 Face ID로 열 수 있어요");unlock()}
