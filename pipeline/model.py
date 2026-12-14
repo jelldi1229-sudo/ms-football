@@ -779,6 +779,15 @@ def analyze(m, book, R, absent_src, now, play=None):
     }
     out["markets"] = markets(M, lh, la, s_up.get("odds"))
     out["pick"] = choose_pick(out["markets"], F, hn, an)
+    if out["pick"]["mkt"] == "언오버":
+        try:
+            nu = ou_new(book, hid, aid, kick, lh, la, out["markets"])
+        except Exception as e:
+            print("언오버 새 계산 실패", m["id"], e); nu = None
+        if nu:
+            out["markets"]["ou"].update({k: nu[k] for k in ("p_over", "p_under", "exp")})
+            out["markets"]["ou"]["new"] = nu
+            out["pick"] = choose_pick(out["markets"], F, hn, an, only_mkt="언오버")
     out["story"] = story(out["pick"], F, hn, an)
     return out
 
@@ -906,6 +915,67 @@ def markets(M, lh, la, odds):
     return mk
 
 
+# ───────────── 언오버 새 계산 (2026-12-14) ─────────────
+# 지금 픽이 언오버로 나온 경기에만 씀. 승무패·핸디 픽은 그대로.
+# 출발점: 배당이 보는 예상 골 수. 여기에
+#   ① 두 팀 최근 8경기 평균 골 - 오늘 예상 골 (많이 났으면 오히려 줄임)
+#   ② 두 팀 최근 경기 양쪽 유효슈팅 합 평균 - 9 (많으면 늘림)
+#   ③ 배당 예상 골 - 3
+# 1,209경기 검증(절반씩 맞추고 나머지로 채점): 언오버 경기 적중 53.6% → 55.6%, 앞·뒤 절반 모두 상승.
+OU_B = (-0.1269, 0.0427, -0.0675)
+
+
+def market_total(lh, la, line, io):
+    """언오버 배당(오버 확률 io)에 맞는 총 예상 골 수. 골 비율은 모델 것을 씀."""
+    sh = lh / (lh + la) if lh + la > 0 else 0.5
+    lo, hi = 0.3, 7.0
+    for _ in range(40):
+        T = (lo + hi) / 2
+        w, p = p_over(score_matrix(T * sh, T * (1 - sh)), line)
+        q = w / (1 - p) if p < 1 else 0.5
+        if q < io:
+            lo = T
+        else:
+            hi = T
+    return (lo + hi) / 2
+
+
+def recent_ou(book, tid, kick, n=8):
+    gs, sots = [], []
+    for m in sorted(book.before(tid, kick), key=lambda m: m["date"], reverse=True):
+        s = summ(m["id"])
+        st = (s or {}).get("stats") or {}
+        if not st:
+            continue
+        gs.append(m["hs"] + m["as"])
+        a = (st.get(m["h"]["id"]) or {}).get("shotsOnTarget"); b = (st.get(m["a"]["id"]) or {}).get("shotsOnTarget")
+        if a is not None and b is not None:
+            sots.append(a + b)
+        if len(gs) >= n:
+            break
+    return len(gs), (sum(gs) / len(gs) if gs else None), (sum(sots) / len(sots) if sots else None)
+
+
+def ou_new(book, hid, aid, kick, lh, la, mk):
+    o = mk.get("ou") or {}
+    if not o.get("imp"):
+        return None
+    line = o["line"]; Tm = market_total(lh, la, line, o["imp"][0])
+    nh, gh, sh_ = recent_ou(book, hid, kick); na, ga, sa = recent_ou(book, aid, kick)
+    x = [0.0, 0.0, Tm - 3.0]
+    if nh >= 5 and na >= 5:
+        x[0] = (gh + ga) / 2 - Tm
+        if sh_ is not None and sa is not None:
+            x[1] = (sh_ + sa) / 2 - 9.0
+    T = Tm * math.exp(sum(b * v for b, v in zip(OU_B, x)))
+    sh = lh / (lh + la) if lh + la > 0 else 0.5
+    w, p = p_over(score_matrix(T * sh, T * (1 - sh)), line)
+    return {"p_over": round(w, 3), "p_under": round(1 - w - p, 3), "exp": round(T, 2), "mkt_exp": round(Tm, 2),
+            "old": {"p_over": o["p_over"], "p_under": o["p_under"], "exp": o["exp"]},
+            "recent": {"h": round(gh, 2) if gh is not None else None, "a": round(ga, 2) if ga is not None else None,
+                       "sot": round((sh_ + sa) / 2, 1) if sh_ is not None and sa is not None else None}}
+
+
 MIN_X12_DEC = 1.20
 
 
@@ -916,7 +986,7 @@ def am_to_dec(am):
     return round(1 + (am / 100 if am > 0 else 100 / -am), 2)
 
 
-def choose_pick(mk, F, hn, an):
+def choose_pick(mk, F, hn, an, only_mkt=None):
     """경기당 픽 하나.
     최종 확률 = 모델 50% + 배당 50% (배당이 없으면 모델만). 무승부를 뺀 선택지 중 최종 확률이 가장 높은 것.
     (이번 시즌 738경기 검증: '모델과 배당 차이가 가장 큰 쪽' 방식은 적중률 51.5%,
@@ -949,6 +1019,8 @@ def choose_pick(mk, F, hn, an):
     for c, am in zip(cands[:3], xo):
         c["dec"] = am_to_dec(am)
     pool = [c for c in cands if c["sel"] != "d" and not (c["mkt"] == "승무패" and c.get("dec") and c["dec"] < MIN_X12_DEC)]
+    if only_mkt:
+        pool = [c for c in pool if c["mkt"] == only_mkt] or pool
     best = dict(max(pool, key=lambda c: (c["fin"], c["align"])))
     best["alts"] = [{k: c.get(k) for k in ("mkt", "sel", "line", "label", "p", "imp", "fin", "edge", "gap")} for c in cands]
     best["has_odds"] = bool(mk["x12"].get("imp") or mk["ou"].get("imp"))
