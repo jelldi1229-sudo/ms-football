@@ -193,6 +193,9 @@ def pick_dec(pk, mk):
         return None
 
 
+MANUAL, SEEN = {}, {}
+
+
 def pick_sub(an, first):
     """서브 픽(고배당 참고): 메인(첫 픽)과 다른 픽 중 배당 1.9 이상이고 모델이 시장보다 높게 본 것 중 차이가 가장 큰 것.
     메인과 다른 종류만. 지난 시즌 시험 665경기: 적중 39%, 수익률 -1.8% (메인 63%, -2.4%). 처음 고른 걸 고정."""
@@ -266,6 +269,9 @@ def rec_ok(p):
 
 
 def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
+    global MANUAL, SEEN
+    MANUAL = load(os.path.join(MODEL, "manual_rec.json"), {}) or {}
+    SEEN = load(os.path.join(MODEL, "rec_seen.json"), {}) or {}
     now = dt.datetime.now(dt.timezone.utc)
     picks = load(PICKS, {}) or {}
     XG = load(os.path.join(CACHE, "xg.json"), {}) or {}
@@ -401,6 +407,16 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
             # 추천 여부: 경기 시작 전까지만 갱신 → 시작한 뒤에는 그날 추천했던 그대로 남음
             if pk and not started:
                 pk["rec"] = rec_ok(pk)
+                # 직접 넣은 추천 (model/manual_rec.json): 모델 추천과 성적을 따로 셈
+                if eid in MANUAL and pk.get("first"):
+                    pk["rec"] = True; pk["manual"] = True
+                elif pk.get("manual"):
+                    pk.pop("manual", None)
+                # 시작 전에 한 번이라도 추천에 떴던 경기 (떴다가 빠진 추천을 따로 셈)
+                if pk["rec"] and eid not in SEEN:
+                    SEEN[eid] = now_kst().strftime("%m-%d %H:%M")
+            if pk:
+                pk["drop"] = bool(eid in SEEN and not pk.get("rec"))
             elif pk and "rec" not in pk:
                 pk["rec"] = rec_ok(pk)   # 이 기능 이전에 시작한 경기: 고정된 상태로 한 번만 채움
             # 로또픽용 후보: 시작 전 경기의 승·무·패, 핸디 양쪽, 언오버 양쪽 (확률·배당)
@@ -443,7 +459,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 "state": m["state"], "detail": m.get("detail"), "done": m["done"],
                 "score": {"h": m.get("hs"), "a": m.get("as")} if m.get("hs") is not None and m["state"] != "pre" else None,
                 "h": team_js(m["h"]), "a": team_js(m["a"]),
-                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od", "rec", "cl", "sub")} if pk else None,
+                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od", "rec", "cl", "sub", "manual", "drop")} if pk else None,
                 "c": cands,
                 "pro": ((pk.get("first") or pk).get("pro") if pk else None),
                 "has": os.path.exists(gfile),
@@ -463,6 +479,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
         if m and not pk.get("locked") and m["state"] in ("in", "post"):
             pk["locked"] = True; pk["late"] = True
     save(PICKS, picks)
+    save(os.path.join(MODEL, "rec_seen.json"), SEEN)
     try:
         combos(picks, byid, now)
     except Exception as e:
@@ -628,7 +645,13 @@ def record(picks):
     # 패스 신호: 라인업 발표 뒤 픽 종류가 바뀐 경기(승무패·핸디 ↔ 언오버, 라인 이동 없음) — 사이트의 isPass와 같은 기준
     graded = [p for p in picks.values() if p.get("first") and p["first"].get("res") is not None]
     pas = [p for p in graded if is_pass(p)]
-    out["first"]["rec"] = agg([p["first"] for p in graded if p.get("rec")])
+    out["first"]["rec"] = agg([p["first"] for p in graded if p.get("rec") and not p.get("manual")])
+    _seen = load(os.path.join(MODEL, "rec_seen.json"), {}) or {}
+    _g = [(e, p) for e, p in picks.items() if p.get("first") and p["first"].get("res") is not None]
+    out["first"]["recx"] = {"모델 추천 (최종)": agg([p["first"] for e, p in _g if p.get("rec") and not p.get("manual")]),
+                            "직접 넣은 추천": agg([p["first"] for e, p in _g if p.get("manual")]),
+                            "떴다가 빠진 추천": agg([p["first"] for e, p in _g if e in _seen and not p.get("rec")]),
+                            "추천에 한 번이라도 뜬 전체": agg([p["first"] for e, p in _g if p.get("rec") or e in _seen])}
     subs = [p["sub"] for p in picks.values() if p.get("sub") and p["sub"].get("res") is not None]
     _pf = [((x.get("od") or 0) - 1) * x["res"] if x["res"] > 0 else x["res"] for x in subs if x["res"] != 0]
     out["sub"] = dict(agg(subs), roi=round(sum(_pf) / len(_pf), 3) if _pf else None, mkt={k: agg([x for x in subs if x["mkt"] == k]) for k in ("승무패", "핸디", "언오버")})
