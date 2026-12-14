@@ -386,6 +386,7 @@ body.hm .wrap{max-width:1440px}
 .hm-nt.l .f{background:#FFEDD5;color:#9A3412}
 .hm-nt.o .f{background:#DCE5FA;color:#10307F}
 .hm-nt .t{min-width:0;display:flex;flex-direction:column;gap:3px}
+.hm-nt .a b{display:inline-flex;align-items:center;gap:6px;min-width:0}.hm-nt .a img.nl{width:20px;height:20px;object-fit:contain;flex-shrink:0}
 .hm-nt .a{display:flex;align-items:baseline;justify-content:space-between;gap:6px}.hm-nt .a b{font-size:14px;font-weight:900}.hm-nt .a span{font-size:11px;font-weight:700;color:var(--sub);white-space:nowrap}
 .hm-nt p{margin:0;font-size:13px;font-weight:700;line-height:1.35}.hm-nt p b{color:var(--main);font-weight:900}
 [data-theme=dark] .hm-nt p b{color:#9DB8FF}
@@ -1243,7 +1244,7 @@ const NTK={"승":["w","승리"],"무패":["w","무패"],"패":["l","패배"],"�
 function ntCard(it){const k=NTK[it.kind]||["o",it.kind],r=it.n?it.k/it.n:0;
   const body=esc(it.text.replace(it.team+", ","")).replace(/(\d+)(경기)/g,'<b>$1</b>$2');
   return `<a class="hm-nt ${k[0]}" ${hGo(it.eid)}><div class="f"><b>${it.k}<i>/${it.n}</i></b><span>${k[1]}</span></div>
-    <div class="t"><div class="a"><b>${esc(sn(it.team))}</b><span>${esc(it.compKo)} · ${hWhen(it.kick)}</span></div><p>${body}</p>
+    <div class="t"><div class="a"><b>${it.logo?img({logo:it.logo},"nl"):""}${esc(sn(it.team))}</b><span>${esc(it.compKo)} · ${hWhen(it.kick)}</span></div><p>${body}</p>
     <div class="br"><i style="width:${Math.round(r*100)}%"></i></div><small>${esc(sn(it.h))} - ${esc(sn(it.a))}</small></div>${HCHEV}</a>`}
 function hNotes(N){const now=Date.now(),xs=((N&&N.items)||[]).filter(x=>Date.parse(x.kick)>now);
   if(!xs.length)return "";
