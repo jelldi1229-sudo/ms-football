@@ -1206,6 +1206,8 @@ async function renderGame(eid){
    <div class="small" style="margin-top:4px">배당 = 소수점 배당. 승무패 배당 1.20 미만은 픽에서 자동 제외.${canM?" <b>＋</b>를 누르면 그 픽을 조합에 담아요(직접 고른 픽, 한 경기에 하나). 사이트 성적에는 안 들어가고 나의 배팅에서 조합 분석만 해 드려요.":""}</div>
    <div class="small" style="margin-top:6px">기대 득점 ${an.lam.h} : ${an.lam.a} (합 ${ou.exp}골, 득실차 ${sgn(ah.exp_gd)}) · 가능성 높은 스코어 ${an.scores.map(s=>`${s[0]}-${s[1]} (${pct(s[2])})`).join(", ")}</div></div>`;
   h+=`<div class="tabs" id="tabs">${[["all","전체"],["h2h","상성"],["flow","흐름"],["sched","일정·피로"],["ha","홈·원정"],["lu","라인업"]].map(t=>`<button class="${tab===t[0]?"on":""}" onclick="tab='${t[0]}';renderGame('${eid}')">${t[1]}</button>`).join("")}</div>`;
+  // 라인업이 발표됐으면 ESPN 공식 라인업(포메이션·자리 번호·등번호)으로 덮어씀 — 경기 시작 2시간 전부터
+  if(an.lineup&&Date.now()>Date.parse(G.kick)-2*3600e3){const E=await espnLU(G);["h","a"].forEach(sd=>{const e=E[sd];if(e&&an.lineup[sd])Object.assign(an.lineup[sd],{formation:e.formation||an.lineup[sd].formation,xi:e.xi,confirmed:true,fexact:e.xi.every(q=>q.fp),how:"확정 라인업"})})}
   const S={h2h:secH2H(an),flow:secFlow(an),sched:secSched(an),ha:secHA(an),lu:secLU(an)};
   h+=tab==="all"?Object.values(S).join(""):S[tab];
   h+=`<div class="card pad"><h2>모든 요인</h2><ul class="fl">${an.factors.map(f=>`<li><span class="tg">${esc(f.g)}</span><span>${esc(f.t)}</span></li>`).join("")}</ul>
@@ -1278,12 +1280,19 @@ const kn=n=>PKO[n]||n;   // 선수 한글 이름 (위키데이터, 없으면 영
 const surname=n=>{const k=PKO[n];if(k){const t=k.trim().split(/\s+/);return t.length>1?t[t.length-1]:k}return surname0(n)};
 const surname0=n=>{const t=String(n||"").trim().split(/\s+/);return t.length>1?t.slice(1).join(" ").length>12?t[t.length-1]:t.slice(1).join(" "):t[0]};
 function luDot(d,side,pcm){
-  const cl=v=>Math.max(6,Math.min(94,v)),dep=4+(Math.max(12,Math.min(108,d.x))-12)/96*41;let L,T;   // 골키퍼 3.5% ~ 최전방 47%
+  const cl=v=>Math.max(10,Math.min(90,v)),dep=4+(Math.max(12,Math.min(108,d.x))-12)/96*41;let L,T;   // 골키퍼 3.5% ~ 최전방 47%
   if(pcm){L=side==="h"?dep:100-dep;T=side==="h"?d.y/80*100:100-d.y/80*100;T=cl(T)}
   else{T=side==="h"?100-dep:dep;L=side==="h"?d.y/80*100:100-d.y/80*100;L=cl(L)}
   return `<div class="lu-p ${side}" style="left:${L.toFixed(1)}%;top:${T.toFixed(1)}%"><span>${esc(d.q.j||"")}</span>${(()=>{const nm=surname(d.q.n),n=nm.length;return `<b class="${n>11?"s2":n>8?"s1":""}">${esc(nm)}</b>`})()}</div>`}
 function luBar(s,x){const tag=(x.confirmed?(x.fexact?"확정 라인업":"확정 · 자리는 직전 경기 기준"):"예상 · 직전 경기 포메이션")+((x.xi||[]).length<11?` · ${11-(x.xi||[]).length}명 이름 못 맞춤`:"");
   return `<div class="lu-bar"><i class="${s}"></i><b>${esc(teamName(s))}</b>${x.formation?`<em>${esc(x.formation)}</em>`:""}<small class="${x.confirmed?"on":""}">${tag}</small></div>`}
+const posG=a=>{a=String(a||"").toUpperCase();if(!a||a==="SUB")return null;if(a==="G"||a==="GK")return "GK";if(/^(D|CB|LB|RB|LWB|RWB|SW)$/.test(a)||a.startsWith("CD")||a.endsWith("B"))return "DEF";if(/^(F|ST|CF|LW|RW|LF|RF|SS)$/.test(a)||a.startsWith("CF"))return "FWD";return "MID"};
+async function espnLU(G){
+  try{const c=new AbortController();setTimeout(()=>c.abort(),5000);
+    const d=await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${G.comp}/summary?event=${G.eid}`,{signal:c.signal,cache:"no-store"})).json(),out={};
+    (d.rosters||[]).forEach(ro=>{const sd=ro.homeAway==="home"?"h":"a",st=(ro.roster||[]).filter(p=>p.starter);
+      if(st.length>=11)out[sd]={formation:ro.formation,xi:st.map(p=>({n:(p.athlete||{}).displayName,j:p.jersey,fp:+p.formationPlace||null,p:posG((p.position||{}).abbreviation)||"MID"}))}});
+    return out}catch(e){return {}}}
 function secLU(an){
   const H=an.lineup.h,A=an.lineup.a,pcm=document.documentElement.classList.contains("pc")||innerWidth>=1100;
   // 줄 간격을 고르게: 골키퍼~최전방 줄을 같은 간격으로 (가운데에서 두 팀 공격수가 겹치지 않게)
