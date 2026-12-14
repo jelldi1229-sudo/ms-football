@@ -8,7 +8,7 @@ FotMob 경기 기록에서 양 팀 감독 이름을 받아 cache/coach.json 에 
   {"m": {espn_id: [홈 감독, 홈 감독 id, 원정 감독, 원정 감독 id]},
    "no": {espn_id: 시도 횟수}, "fx": {"대회|시즌": [{id,t,h,a}, ...]}, "fxno": {"대회|시즌": 시각}}
 """
-import os, sys, time, datetime as dt
+import os, sys, time, json, datetime as dt
 from urllib.parse import quote
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import CACHE, MODEL, load, save, parse_utc
@@ -113,7 +113,7 @@ def run(ms):
             continue
         todo.append((t, m))
     todo.sort(key=lambda x: x[0], reverse=True)
-    got = tried = fxn = 0
+    got = tried = fxn = bad = 0
     for t, m in todo:
         if time.time() - t0 > BUDGET:
             break
@@ -144,6 +144,12 @@ def run(ms):
             C["m"][m["id"]] = r; got += 1
         else:
             C["no"][m["id"]] = C["no"].get(m["id"], 0) + 1
+            if bad < 3:
+                bad += 1
+                js = json.dumps(d)[:200000] if d else ""
+                i = js.find('"coach')
+                print("   감독 못 찾음:", m["comp"], m["date"][:10], m["h"]["name"], "-", m["a"]["name"],
+                      "| 기록 받음" if d else "| 기록 못 받음", "| coach 글자", i, js[max(0, i - 120):i + 160] if i >= 0 else "")
         if IJ.FAIL[0] >= 4:
             print("   감독: FotMob 연속 실패로 멈춤")
             break
