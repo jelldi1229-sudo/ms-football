@@ -453,7 +453,7 @@ function ginfo(g){const f=g.pick?(g.pick.first||g.pick):null;return {comp:g.comp
 function toast(t){let e=document.getElementById("toast");if(!e){e=document.createElement("div");e.id="toast";document.body.appendChild(e)}e.textContent=t;e.className="show";clearTimeout(e._t);e._t=setTimeout(()=>e.className="",3200)}
 function paintBells(eid){const on=!!FOL[eid];
   document.querySelectorAll(`[data-bell="${eid}"]`).forEach(b=>b.classList.toggle("on",on));
-  const b=document.getElementById("gbell"); if(b&&G&&String(G.eid)===String(eid)){b.classList.toggle("on",on);b.querySelector("span").textContent=on?"골 알림 켜짐":"골 알림 받기"}}
+  const b=document.getElementById("gbell"); if(b&&G&&String(G.eid)===String(eid)){b.classList.toggle("on",on);b.querySelector("span").textContent=on?"즐겨찾기 됨":"즐겨찾기"}}
 // 종 누르기 = 즐겨찾기(그 날짜 맨 위 My게임) + 골 알림
 async function toggleGoal(eid,ev){
   if(ev){ev.stopPropagation();ev.preventDefault()}
@@ -1010,7 +1010,7 @@ async function renderGame(eid){
    <div class="mh" style="margin-top:8px"><div>${img(G.h)}<div class="nm">${esc(G.h.ko)}</div><div class="small">홈</div></div>
    <div id="gscore">${L&&L.state!=="pre"?`<div class="big n">${L.score.h} : ${L.score.a}</div><div class="small">${esc(stKo(liveDetail(L)))}</div>`:DG&&DG.score&&DG.state!=="pre"?`<div class="big n">${DG.score.h} : ${DG.score.a}</div><div class="small">${esc(stKo(DG.detail)||"종료")} · 예상 ${an.lam.h} : ${an.lam.a}</div>`:`<div class="small">예상 득점</div><div class="big n">${an.lam.h} : ${an.lam.a}</div>`}</div>
    <div>${img(G.a)}<div class="nm">${esc(G.a.ko)}</div><div class="small">원정</div></div></div>
-   ${(L?L.state:(DG&&DG.state)||G.state)!=="post"?`<div style="text-align:center;margin-top:12px"><button id="gbell" class="gbell${FOL[String(G.eid)]?" on":""}" onclick="toggleGoal('${G.eid}',event)">${BELL}<span>${FOL[String(G.eid)]?"골 알림 켜짐":"골 알림 받기"}</span></button></div>`:""}
+   ${(L?L.state:(DG&&DG.state)||G.state)!=="post"?`<div style="text-align:center;margin-top:12px"><button id="gbell" aria-label="즐겨찾기·골 알림" class="gbell${FOL[String(G.eid)]?" on":""}" onclick="toggleGoal('${G.eid}',event)">${BELL}<span>${FOL[String(G.eid)]?"즐겨찾기 됨":"즐겨찾기"}</span></button></div>`:""}
    </div>`;
   // 픽: 첫 픽(고정)이 메인, 지금 판단은 달라졌을 때 따로
   const F=an.first||p, hasF=!!an.first, same=!hasF||pkey(F)===pkey(p), RK=an.risk||{};
