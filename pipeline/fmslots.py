@@ -135,5 +135,6 @@ def assign(pl, form, hint=None):
     if v0 != v1:
         pick = best[False] if v0 > v1 else best[True]
     else:
-        pick = min(best.values(), key=lambda r: r[0])
+        # 투표가 같으면: 실제 자료에서 FotMob 좌우는 늘 뒤집어야 맞았으므로 뒤집은 쪽을 먼저 쓴다
+        pick = best.get(True) or best[False]
     return {"fp": pick[3], "key": pick[2], "flip": pick[1], "votes": (v0, v1), "cost": round(pick[0], 1)}
