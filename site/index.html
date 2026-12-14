@@ -49,6 +49,7 @@ main{padding:14px 0 40px;display:flex;flex-direction:column;gap:12px}
 .dchip b{font-size:14px;color:var(--ink)}
 .dchip.on{background:var(--main);border-color:var(--main);color:var(--gold);flex:1.4}.dchip.on b{color:#fff}
 .dchip.today:not(.on) b{color:var(--blue)}
+.dchip:disabled{opacity:.35}
 .dar{width:32px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--card);flex:none}
 .comps{display:flex;gap:5px;flex-wrap:wrap}
 .cchip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--sub)}
@@ -400,10 +401,18 @@ function scoreCell(g){
   if(!s||state==="pre"||s.h==null) return `<div class="sc pre">vs</div>`;
   return `<div class="sc n" style="${state==="in"?"color:var(--red)":""}">${s.h} : ${s.a}</div>`;
 }
+// 한국 시간 기준 오늘 (서버가 정한 날짜 대신 기기 시계로 매번 계산)
+function KT(){return new Date(Date.now()+9*3600e3).toISOString().slice(0,10)}
+function dAdd(d,k){const x=new Date(d+"T00:00:00Z");x.setUTCDate(x.getUTCDate()+k);return x.toISOString().slice(0,10)}
+// 고른 날짜를 가운데 두고 앞뒤 n일씩 (경기 자료가 없는 날은 흐리게, 누를 수 없음)
+function dStrip(center,n,sel,act){const ds=IDX.dates,t=KT();let h="";
+  for(let k=-n;k<=n;k++){const d=dAdd(center,k),x=new Date(d+"T00:00:00Z"),has=ds.includes(d);
+    h+=`<button class="dchip ${d===sel?"on":""} ${d===t?"today":""}" ${has?`onclick="${act(d)}"`:"disabled"}><span>${d===t?"오늘":(x.getUTCMonth()+1)+"/"+x.getUTCDate()}</span><b>${DOW[x.getUTCDay()]}</b></button>`}
+  return h}
+function nearDay(d){const ds=IDX.dates;if(ds.includes(d))return d;const a=ds.find(x=>x>d);return a||ds[ds.length-1]}
 function dayChips(){
-  const ds=IDX.dates, today=IDX.today; let i=ds.indexOf(cur); if(i<0)i=ds.length-1;
-  const lo=Math.max(0,Math.min(i-3,ds.length-7)), win=ds.slice(lo,lo+7);
-  return `<div class="dates"><button class="dar" ${i<=0?"disabled":""} onclick="go(-1)">‹</button>${win.map(d=>{const x=new Date(d+"T00:00:00Z");return `<button class="dchip ${d===cur?"on":""} ${d===today?"today":""}" onclick="setDay('${d}')"><span>${d===today?"오늘":(x.getUTCMonth()+1)+"/"+x.getUTCDate()}</span><b>${DOW[x.getUTCDay()]}</b></button>`}).join("")}<button class="dar" ${i>=ds.length-1?"disabled":""} onclick="go(1)">›</button></div>`;
+  const ds=IDX.dates; let i=ds.indexOf(cur); if(i<0){cur=nearDay(KT());i=ds.indexOf(cur)}
+  return `<div class="dates"><button class="dar" ${i<=0?"disabled":""} onclick="go(-1)">‹</button>${dStrip(cur,3,cur,d=>`setDay('${d}')`)}<button class="dar" ${i>=ds.length-1?"disabled":""} onclick="go(1)">›</button></div>`;
 }
 function go(k){const ds=IDX.dates;const i=ds.indexOf(cur)+k;if(i>=0&&i<ds.length)setDay(ds[i])}
 async function setDay(d){cur=d;location.hash="#/d/"+d}
@@ -916,7 +925,7 @@ let alF="all", pDay=null;
 const alLv=a=>Math.max(0,Math.min(5,a||0));
 const alCls=a=>"alb a"+alLv(a);
 async function renderPicks(){
-  pDay=pDay||IDX.today;
+  pDay=pDay||nearDay(KT());
   const ds=IDX.dates; let games=[];
   if(pDay==="all"){for(const d of ds){try{const D=await loadDay(d);games=games.concat((D.games||[]).map(g=>Object.assign({_d:d},g)))}catch(e){}}}
   else{const D=await loadDay(pDay);games=(D.games||[]).map(g=>Object.assign({_d:pDay},g))}
@@ -924,7 +933,7 @@ async function renderPicks(){
   const cnt={5:0,4:0,3:0,2:0,1:0,0:0};games.forEach(g=>{cnt[alLv((g.pick.first||g.pick).aligned)]++});
   let i=ds.indexOf(pDay);
   let h=`<div class="dates"><button class="dar" ${pDay==="all"||i<=0?"disabled":""} onclick="pDay=IDX.dates[IDX.dates.indexOf(pDay)-1];renderPicks()">‹</button>`+
-    ds.slice(Math.max(0,Math.min((i<0?ds.length:i)-3,ds.length-6)),Math.max(0,Math.min((i<0?ds.length:i)-3,ds.length-6))+6).map(d=>{const x=new Date(d+"T00:00:00Z");return `<button class="dchip ${d===pDay?"on":""} ${d===IDX.today?"today":""}" onclick="pDay='${d}';renderPicks()"><span>${d===IDX.today?"오늘":(x.getUTCMonth()+1)+"/"+x.getUTCDate()}</span><b>${DOW[x.getUTCDay()]}</b></button>`}).join("")+
+    dStrip(pDay==="all"?nearDay(KT()):pDay,2,pDay,d=>`pDay='${d}';renderPicks()`)+
     `<button class="dchip ${pDay==="all"?"on":""}" onclick="pDay='all';renderPicks()"><span>모든</span><b>날짜</b></button>`+
     `<button class="dar" ${pDay==="all"||i>=ds.length-1?"disabled":""} onclick="pDay=IDX.dates[IDX.dates.indexOf(pDay)+1];renderPicks()">›</button></div>`;
   h+=`<div class="comps">${[["all","전체"],["5","5/5"],["4","4/5"],["3","3/5"],["2","2/5"],["1","1/5"],["0","0/5"]].map(([k,l])=>`<button class="cchip ${alF===k?"on":""}" onclick="alF='${k}';renderPicks()">${l} <small>${k==="all"?games.length:cnt[+k]}</small></button>`).join("")}</div>`;
@@ -946,7 +955,7 @@ async function renderPicks(){
         <div class="sub">${pickChip(g.pick,true,g)}</div>${nowRow(g.pick,g).replace('class="nowrow"','class="nowrow" style="justify-content:flex-start;padding-left:0"')}</div></div>`});
     h+=`</div>`;
   });
-  app.innerHTML=h; cur=pDay==="all"?IDX.today:pDay; startLive();
+  app.innerHTML=h; cur=pDay==="all"?nearDay(KT()):pDay; startLive();
 }
 // ── 모델 성적
 async function renderReport(){
@@ -970,7 +979,7 @@ async function render(){
   document.getElementById("nv-g").className=(r.v==="list"||r.v==="game")?"on":"";document.getElementById("nv-p").className=r.v==="picks"?"on":"";document.getElementById("nv-c").className=r.v==="rec"?"on":"";document.getElementById("nv-r").className=r.v==="report"?"on":"";document.getElementById("nv-m").className=r.v==="my"?"on":"";
   try{
     if(!IDX) IDX=await J("data/index.json");
-    if(r.v==="list"){cur=r.d||cur||IDX.today; if(!IDX.dates.includes(cur)) cur=IDX.today; await renderList()}
+    if(r.v==="list"){cur=r.d||cur||nearDay(KT()); if(!IDX.dates.includes(cur)) cur=nearDay(KT()); await renderList()}
     else if(r.v==="game") await renderGame(r.id);
     else if(r.v==="picks") await renderPicks();
     else if(r.v==="rec") await renderRec();
