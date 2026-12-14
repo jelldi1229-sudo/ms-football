@@ -100,6 +100,7 @@ export default {
       if (!PUSH_HOSTS.test(new URL(sub.endpoint).hostname)) return json({ ok: false, err: "알림 주소 오류" }, 400);
       const v = await vapid(env), t = Date.now(), url = SITE;
       const list = [
+        ["🟢 경기 시작", "울버햄튼 vs 밀월"],
         ["⚽ 울버햄튼 골", "울버햄튼 1 : 0 밀월 · 23'"],
         ["⚽ 밀월 득점 (자책골)", "울버햄튼 1 : 1 밀월 · 40'"],
         ["❌ 골 취소", "울버햄튼 1 : 0 밀월"],
@@ -214,7 +215,13 @@ async function tick(env) {
         const hs = +H.score || 0, as = +A.score || 0, state = c.status.type.state, nm = c.status.type.name || "";
         const prev = st[eid];
         const url = `${SITE}#/g/${eid}`;
-        if (!prev) { st[eid] = { hs, as, state, nm, sent: [], ev: nm === "STATUS_HALFTIME" || nm === "STATUS_SECOND_HALF" ? { ht: 1 } : {} }; stDirty = true; return; }
+        if (!prev) {
+          // 처음 볼 때가 이미 시작 직후(10분 이내)면 시작 알림은 보냄, 그보다 늦으면 조용히 기록만
+          const k0 = Date.parse(g.kick), early = state === "in" && k0 && now - k0 < 10 * 60e3 && nm === "STATUS_FIRST_HALF";
+          st[eid] = { hs, as, state, nm, sent: [], ev: { ...(nm === "STATUS_HALFTIME" || nm === "STATUS_SECOND_HALF" ? { ht: 1 } : {}), ...(state !== "pre" ? { ks: 1 } : {}) } };
+          if (early) msgs.push({ eid, title: "🟢 경기 시작", body: `${g.h} vs ${g.a}`, tag: `${eid}-ks`, url });
+          stDirty = true; return;
+        }
         const tot = k => String(k).split("-").reduce((x, y) => x + (+y || 0), 0);
         let sent = prev.sent || [];
         if (hs !== prev.hs || as !== prev.as) {
@@ -249,6 +256,8 @@ async function tick(env) {
         }
         // 전반 종료·후반 시작은 경기당 딱 한 번만 (자료가 잠깐 이전 상태로 돌아와도 다시 안 보냄)
         const ev = { ...(prev.ev || {}) };
+        // 경기 시작: 시작 전(pre) → 진행 중(in)으로 바뀌는 순간 한 번만
+        if (state === "in" && prev.state === "pre" && !ev.ks) { msgs.push({ eid, title: "🟢 경기 시작", body: `${g.h} vs ${g.a}`, tag: `${eid}-ks`, url }); ev.ks = 1; }
         if (nm === "STATUS_HALFTIME" && !ev.ht) { msgs.push({ eid, title: "⏸ 전반 종료", body: `${g.h} ${hs} : ${as} ${g.a}`, tag: `${eid}-ht`, url }); ev.ht = 1; }
         else if (nm === "STATUS_SECOND_HALF" && !ev.h2 && ev.ht) { msgs.push({ eid, title: "▶ 후반 시작", body: `${g.h} ${hs} : ${as} ${g.a}`, tag: `${eid}-2h`, url }); ev.h2 = 1; }
         const evChg = JSON.stringify(ev) !== JSON.stringify(prev.ev || {});
