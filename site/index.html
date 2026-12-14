@@ -17,7 +17,7 @@
 <script>try{var _t=localStorage.getItem("msf-theme");if(!_t)_t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=_t}catch(e){}</script>
 <script>(function(){var de=document.documentElement,q=matchMedia("(hover:hover) and (pointer:fine)");
 function fit(){var w=innerWidth,h=innerHeight,ow=outerWidth||w,pc=q.matches&&ow>=1100&&w>0&&h>0;
-if(pc){var s=Math.min(h/840,w/1280);s=Math.max(.88,Math.min(2.4,s));de.style.zoom=s;de.style.setProperty("--vh",(h/s)+"px");de.classList.add("pc")}
+if(pc){var s=Math.min(h/960,w/1460);s=Math.max(.8,Math.min(2.2,s));de.style.zoom=s;de.style.setProperty("--vh",(h/s)+"px");de.classList.add("pc")}
 else{de.style.zoom="";de.style.removeProperty("--vh");de.classList.remove("pc")}}
 window.fitPC=fit;fit();addEventListener("resize",fit);q.addEventListener&&q.addEventListener("change",fit)})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -375,7 +375,7 @@ html:not(.pc) .hm-pc{min-height:760px}
 @media(min-width:900px){.hrow .sp{display:none}}
 html.pc .hrow .sp{display:none}
 html.pc .topnav{display:flex}html.pc #tabbar{display:none}html.pc body{padding-bottom:0}html.pc #slip{bottom:0!important;padding-bottom:env(safe-area-inset-bottom)!important}
-html.pc body.hm .wrap{max-width:1680px}
+html.pc body.hm .wrap{max-width:1880px}
 html.pc .hm-pc .hm-tag,html.pc .hm-pc .hm-mk small,html.pc .hm-pc .hm-lg .v small,html.pc .hm-pc .hm-hero .t span,html.pc .hm-pc .hm-tier .hd span,html.pc .hm-pc .hm-wait .t span{font-size:12px}
 html.pc .hm-pc svg text{font-size:11px}
 body.hm main{padding-bottom:16px}
