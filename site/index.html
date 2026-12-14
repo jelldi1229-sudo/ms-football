@@ -353,6 +353,29 @@ body.hm .wrap{max-width:1440px}
 .hm-tier button.add{margin-top:10px;width:100%;height:42px;border:0;border-radius:12px;background:var(--main);color:#fff;font-size:14px;font-weight:800}
 .hm-tier .pass{padding:14px;font-size:13px;font-weight:700;color:var(--sub);display:flex;gap:8px;align-items:center}
 .hm-phone{display:flex;flex-direction:column;gap:22px;padding-bottom:10px}
+
+/* ── 나의 배팅 */
+.hm-pc.my-pc{grid-template-columns:310px minmax(0,1fr) minmax(0,1fr)}
+.my-pc>div{overflow-y:auto}
+.my-pc .grow{display:flex;flex-direction:column}.my-pc .grow .my-col{flex:1;min-height:0;overflow-y:auto;padding:2px}
+.my-col{display:flex;flex-direction:column;gap:12px}.my-col>*{flex-shrink:0}
+.my-sync .scode{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px}.my-sync .scode b{font-size:18px;letter-spacing:1px;color:var(--blue)}.my-sync .sjoin{margin-top:8px}
+.my-tl span{font-size:12px;font-weight:900}.my-tl.s span{color:#0A1A45}.my-tl.m span{color:#1A44A8}.my-tl.a span{color:#9A3412}
+[data-theme=dark] .my-tl.s span{color:#F5C518}[data-theme=dark] .my-tl.m span{color:#9AB2EC}[data-theme=dark] .my-tl.a span{color:#FDBA74}
+.hm-mk .my-tl{border-top:4px solid}.hm-mk .my-tl.s{border-top-color:#0A1A45}.hm-mk .my-tl.m{border-top-color:#1A44A8}.hm-mk .my-tl.a{border-top-color:#F59E0B}
+.hm-tier.l .hd{background:#F5C518;color:#0A1A45}
+.hm-tier.my .hd{gap:8px}
+.my-st{font-size:12px;font-weight:900;border-radius:999px;padding:3px 10px;white-space:nowrap;background:#fff;color:#10307F}
+.my-st.h{background:#DCFCE7;color:#166534}.my-st.m{background:#FEE2E2;color:#991B1B}.my-st.p{background:#fff;color:#1A44A8}.my-st.w{background:rgba(255,255,255,.92);color:#545B6B}
+.hm-tier.my.h{border:2px solid #86EFAC}.hm-tier.my.m{border:2px solid #FCA5A5}
+.my-tg{font-size:11px;font-weight:900;border-radius:5px;padding:1px 6px}
+.my-tg.s{background:#0A1A45;color:#F5C518}.my-tg.m{background:#1A44A8;color:#fff}.my-tg.a{background:#FFEDD5;color:#9A3412}
+.my-sc{color:var(--main);font-weight:900;margin:0 2px}
+.my-why{font-size:12px;font-weight:700;color:var(--ink);background:var(--soft);border-radius:10px;padding:8px 10px;margin:8px 0 2px;line-height:1.5}
+.my-f{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;font-weight:700;color:var(--sub)}
+.my-f button{border:1px solid var(--line);background:transparent;border-radius:8px;padding:3px 10px;font-size:11px;font-weight:800;color:var(--sub)}
+.my-sync{padding:12px 14px}.my-sync>b{font-size:14px}
+.hm-pc .hm-tier.my .l3{display:block}
 /* PC: 한 화면 4칸 */
 .hm-pc{display:grid;grid-template-columns:290px minmax(0,1.1fr) minmax(0,1fr) 310px;gap:16px;height:calc(var(--vh,100vh) - 100px)}
 html:not(.pc) .hm-pc{min-height:760px}
@@ -758,28 +781,61 @@ async function renderMy(){
   const gOf=L=>{const D=DAY[kday(L.kick)];return D&&(D.games||[]).find(g=>String(g.eid)===L.eid)};
   let changed=false;
   const lres=L=>{if(L.res!=null)return L.res;const g=gOf(L);const r=g?liveRes(g,L):null;if(r!=null&&g&&(g.state==="post"||(LIVE[g.eid]&&LIVE[g.eid].state==="post"))){L.res=r;changed=true;BETS.forEach(b=>{if(b.legs.includes(L))b.u=Date.now()})}return r};
-  let h=`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">나의 배팅</div><div class="small" style="line-height:1.55">경기 탭이나 추천 탭의 카드에서 <b>＋ 담기</b>로 픽을 담고, 아래 바에서 <b>조합 만들기</b>를 누르면 여기에 저장돼요. 아래 코드로 폰·PC를 연결하면 같이 보여요.</div></div><!--sync-->`;
-  if(!BETS.length) h+=`<div class="card empty">아직 만든 조합이 없어요.</div>`;
+  const pc=isPCHome(); document.body.classList.toggle("hm",pc);
   const stat=b=>{const rs=b.legs.map(lres);if(rs.some(r=>r!=null&&r<0))return["m","미적중"];if(rs.every(r=>r!=null))return["h","적중"];if(b.legs.some(L=>Date.parse(L.kick)<=now))return["p","진행 중"];return["w","대기"]};
-  const live=[],done=[];BETS.forEach(b=>{const s=stat(b);(s[0]==="h"||s[0]==="m"?done:live).push([b,s])});
-  const card=([b,s])=>{
+  // 조합 분석: 픽마다 홈 '오늘의 조합'과 같은 기준으로 등급을 매기고, 조합 등급은 가장 약한 픽을 따름
+  const TN={s:"강승부",m:"중승부",a:"금액조절",l:"로또"}, TS={s:"강",m:"중",a:"금"};
+  const rOf=t=>{const m=/(\d+)%/.exec(t||"");return m?+m[1]/100:null};
+  const legT=L=>{if(L.rec===false)return["a","추천 밖 픽",null];const g=gOf(L);
+    if((L.fin||0)<0.55)return["a","55% 아래 픽",null];if(g&&g.pick&&L.w!=="n"){const t=hTierOf(g);return[t[0],"비슷한 과거 "+t[1],rOf(t[1])]}
+    const f=L.fin||0;if(f<0.55)return["a","55% 아래 픽",null];const t=f>=0.7?["s","48경기 중 81%"]:f>=0.6?["a","131경기 중 62%"]:["a","91경기 중 57%"];return[t[0],"비슷한 과거 "+t[1],rOf(t[1])]};
+  const ana=b=>{if(b.lotto)return{gr:"l",T:b.legs.map(()=>null),hist:null,model:b.pr||null};
+    const T=b.legs.map(legT),gr=T.every(t=>t[0]==="s")?"s":T.every(t=>t[0]!=="a")?"m":"a";
+    const hist=T.every(t=>t[2]!=null)?T.reduce((a,t)=>a*t[2],1):null, model=b.legs.every(L=>L.fin!=null)?b.legs.reduce((a,L)=>a*L.fin,1):(b.pr||null);
+    return{gr,T,hist,model}};
+  const why=(b,A)=>{if(A.gr==="l")return "역배·무승부가 섞인 큰 배당 조합이에요. 재미로 아주 적게 거세요.";
+    const n=b.legs.length,weak=A.T.filter(t=>t[0]==="a").length,out=A.T.filter(t=>t[1]==="추천 밖 픽").length,low=A.T.filter(t=>t[1]==="55% 아래 픽").length;
+    let t=A.gr==="s"?"가장 믿을 만한 픽끼리 묶었어요.":A.gr==="m"?"믿을 만한 픽에 상성·흐름·일정이 받쳐주는 픽이 섞였어요.":`빗나갈 수도 있는 픽이 ${weak}개 섞였어요${out||low?` (${[out?`추천 밖 ${out}개`:"",low?`55% 아래 ${low}개`:""].filter(Boolean).join(", ")})`:""}. 평소보다 적게 거세요.`;
+    if(n>=4)t+=` 폴더가 ${n}개라 모두 맞기는 어려워요.`;return t};
+  const all=BETS.map(b=>{const s=stat(b);return{b,s,A:ana(b)}});
+  const live=all.filter(x=>x.s[0]==="p"||x.s[0]==="w"), done=all.filter(x=>x.s[0]==="h"||x.s[0]==="m");
+  // 요약
+  const dn=done.length, dh=done.filter(x=>x.s[0]==="h").length;
+  let lh=0,lm=0;BETS.forEach(b=>b.legs.forEach(L=>{const r=lres(L);if(r==null||r===0)return;r>0?lh++:lm++}));
+  const odn=done.filter(x=>x.b.od), roi=odn.length?odn.reduce((a,x)=>a+(x.s[0]==="h"?x.b.od:0),0)/odn.length:null;
+  const rate=dn?dh/dn:null, lr=lh+lm?lh/(lh+lm):null;
+  const bar=(l,p,c,txt)=>`<div class="hm-bar"><span>${l}</span><div class="tr"><i style="width:${p==null?0:Math.min(100,Math.round(p*100))}%;background:${c}"></i><em></em></div><b>${txt!=null?txt:p==null?"–":Math.round(p*100)+"%"}</b></div>`;
+  const lot=done.filter(x=>x.A.gr==="l");
+  const hero=`<div class="hm-hero"><div class="t"><b>나의 조합 적중률</b><span>끝난 조합 기준</span></div>
+    <div class="hm-big"><b>${rate==null?"–":Math.round(rate*100)}<i>%</i></b><span>${dn}개 중<br><b>${dh}적중</b></span></div>
+    ${bar("낱개 픽",lr,"#F5C518")}${bar("회수율",roi==null?null:roi/2,"#9AB2EC",roi==null?"–":Math.round(roi*100)+"%")}
+    <div style="font-size:11px;font-weight:700;color:#C7D3EE;margin-top:-4px">낱개 픽 ${lh+lm}개 중 ${lh}적중 · 회수율은 모든 조합에 같은 돈을 걸었을 때 돌려받는 비율, 세로줄이 100%(본전)${lot.length?` · 로또 ${lot.length}개 포함`:""}</div></div>`;
+  const tile=k=>{const xs=done.filter(x=>x.A.gr===k),h=xs.filter(x=>x.s[0]==="h").length;return `<div class="my-tl ${k}"><span>${TN[k]}</span><b>${xs.length?Math.round(h/xs.length*100)+"%":"–"}</b><small>${h}/${xs.length} 적중</small></div>`};
+  const tiles=`<div class="hm-mk">${tile("s")}${tile("m")}${tile("a")}</div>`;
+  const card=({b,s,A})=>{
     const rs=b.legs.map(lres), hit=rs.filter(r=>r!=null&&r>0).length, left=rs.filter(r=>r==null).length;
-    const first=b.legs.reduce((a,L)=>Math.min(a,Date.parse(L.kick)),Infinity), fd=kst(new Date(first).toISOString());
-    const head=s[0]==="h"?"조합 적중":s[0]==="m"?"조합 미적중":s[0]==="p"?`진행 중 · ${left}경기 남음`:`대기 · ${fd.getUTCMonth()+1}/${fd.getUTCDate()} ${hm(new Date(first).toISOString())} 시작`;
-    return `<div class="mbc ${s[0]}"><div class="mbh"><span class="mbt">${b.lotto?`<span class="mblt">로또</span>`:""}${head}</span><span class="mbp">${hit}/${b.legs.length} · ${b.od?b.od.toFixed(2)+"배":"–"}</span></div>
-    ${b.legs.map((L,k)=>{const g=gOf(L);if(g){MYG.push(g);GINFO[String(g.eid)]=ginfo(g)}const r=rs[k],lv=LIVE[L.eid];
+    const first=b.legs.reduce((a,L)=>Math.min(a,Date.parse(L.kick)),Infinity);
+    const st=s[0]==="h"?`<span class="my-st h">조합 적중</span>`:s[0]==="m"?`<span class="my-st m">조합 미적중</span>`:s[0]==="p"?`<span class="my-st p">진행 중 · ${left}경기 남음</span>`:`<span class="my-st w">${hWhen(new Date(first).toISOString())} 시작</span>`;
+    const legs=b.legs.map((L,k)=>{const g=gOf(L);if(g){MYG.push(g);GINFO[String(g.eid)]=ginfo(g)}const r=rs[k],lv=LIVE[L.eid],T=A.T[k];
       const sc=lv&&lv.state!=="pre"&&lv.score?`${lv.score.h} : ${lv.score.a}`:(g&&g.score&&g.score.h!=null?`${g.score.h} : ${g.score.a}`:"");
       const clk=lv&&lv.state==="in"&&lv.disp?` <small class="mbm">${esc(lv.short||lv.disp)}</small>`:"";
-      const tag=r!=null?(r>0?`<span class="mbr h">${r===1?"적중":"반적중"}</span>`:r<0?`<span class="mbr m">${r===-1?"미적중":"반미적중"}</span>`:`<span class="mbr p">적특</span>`)
-        :(sc?`<span class="mbr p">진행 중</span>`:`<span class="mbm">${kst(L.kick).getUTCMonth()+1}/${kst(L.kick).getUTCDate()} ${hm(L.kick)}</span>`);
-      return `<div class="mbl" onclick="location.hash='#/g/${L.eid}'"><div><div class="mbn">${sc?`${esc(sn(L.h))}<span class="mbs">${sc}</span>${esc(sn(L.a))}${clk}`:`${esc(sn(L.h))} - ${esc(sn(L.a))}`}</div><div class="mbk">${esc(L.mkt)} ${esc(sLab(L.label))} · ${L.od?(+L.od).toFixed(2):"–"}</div></div>${tag}</div>`}).join("")}
-    <div class="mbf"><span>${esc(b.at)} ${b.src==="betman"?"베트맨 구매":"만듦"}</span><button onclick="delBet(${b.id})">지우기</button></div></div>`};
-  if(live.length) h+=`<div class="rsec"><b>진행 중·대기</b><span>${live.length}개</span></div>`+live.map(card).join("");
-  if(done.length) h+=`<div class="rsec"><b>끝난 조합</b><span>${done.length}개</span></div><div class="small rsub">적중 <b>${done.filter(x=>x[1][0]==="h").length}</b> · 미적중 <b>${done.filter(x=>x[1][0]==="m").length}</b></div>`+done.map(card).join("");
+      const tag=r!=null?(r>0?`<span class="hm-st on">${r===1?"적중":"반적중"}</span>`:r<0?`<span class="hm-st off">${r===-1?"미적중":"반미적중"}</span>`:`<span class="hm-st eq">적특</span>`):(sc?`<span class="hm-st pre">진행 중</span>`:"");
+      return `<div class="hm-leg2" onclick="location.hash='#/g/${L.eid}'"><div class="l1"><span><b>${hWhen(L.kick)}</b> · ${esc(sn(L.h))}${sc?` <b class="my-sc">${sc}</b> `:" - "}${esc(sn(L.a))}${clk}</span><strong>${L.od?(+L.od).toFixed(2):"–"}</strong></div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">${T?`<span class="my-tg ${T[0]}">${TS[T[0]]}</span>`:""}<span class="pk">${esc(L.mkt)} ${esc(sLab(L.label))} <b class="pc">${pct(L.fin)}</b></span>${tag}</div>${T?`<div class="l3">${esc(T[1])}${T[2]!=null?" 적중":""}</div>`:""}</div>`}).join("");
+    return `<div class="hm-tier my ${A.gr} ${s[0]}"><div class="hd"><div><b>${TN[A.gr]}</b><span>${b.legs.length}폴더 · ${hit}/${b.legs.length} 적중</span></div>${st}</div><div class="bd">${legs}
+      <div class="my-why">${why(b,A)}</div>
+      <div class="ft"><span>모두 맞을 확률<br>모델 약 <b style="font-size:13px">${A.model!=null?Math.round(A.model*100)+"%":"–"}</b>${A.hist!=null?` · 비슷한 과거 약 <b style="font-size:13px">${Math.round(A.hist*100)}%</b>`:""}</span><span>합계 <b>${b.od?b.od.toFixed(2):"–"}</b>배</span></div>
+      <div class="my-f"><span>${esc(b.at)} ${b.src==="betman"?"베트맨 구매":"만듦"}</span><button onclick="delBet(${b.id})">지우기</button></div></div></div>`};
+  const hd=(t,n)=>`<div class="hm-h"><h2>${t}</h2><small>${n}</small></div>`;
+  const how=`<div class="hm-note" style="text-align:left">경기·추천 탭이나 홈의 <b>＋ 담기</b>로 픽을 담고, 아래 바에서 <b>조합 만들기</b>를 누르면 여기에 저장되고 등급을 매겨 드려요.</div>`;
+  const liveS=`<div class="hm-sec grow">${hd("진행 중·대기",live.length+"개")}<div class="my-col">${live.length?live.map(card).join(""):`<div class="hm-empty"><b>진행 중인 조합이 없어요</b><span>홈의 '오늘의 조합'에서 바로 담을 수도 있어요</span></div>`}${how}</div></div>`;
+  const doneS=`<div class="hm-sec grow">${hd("끝난 조합",`적중 ${dh} · 미적중 ${dn-dh}`)}<div class="my-col">${done.length?done.map(card).join(""):`<div class="hm-empty"><b>아직 끝난 조합이 없어요</b></div>`}</div></div>`;
+  const SBOX=`<div class="hm-card my-sync"><div class="small" style="margin:0 0 8px;line-height:1.5">폰과 PC에서 같은 코드를 쓰면 나의 배팅과 즐겨찾기(종)가 같이 보여요. PC에서 종을 눌러도 연결된 폰 앱으로 골 알림이 가요.</div>${SYNC?`<div class="scode"><span>이 기기 코드</span><b>${SYNC.slice(0,4)}-${SYNC.slice(4)}</b><button class="sb2 sm" onclick="copyCode()">복사</button></div>`:`<div class="small" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">아직 코드가 없어요. 처음 쓰는 기기면 만들고, 다른 기기 코드가 있으면 아래에 넣어 주세요. <button class="sb2 sm" onclick="makeCode()">이 기기 코드 만들기</button></div>`}<div class="sjoin"><input id="syncin" placeholder="다른 기기 코드 8자리" maxlength="9" autocapitalize="characters"><button class="sb1 sm" onclick="joinCode()">연결</button></div><div class="sjoin"><input id="impin" placeholder="가져오기 코드" maxlength="16" autocapitalize="off"><button class="sb2 sm" onclick="(()=>{const v=(document.getElementById('impin').value||'').trim().toLowerCase();if(/^[a-f0-9]{6,16}$/.test(v)){location.hash='#/my?imp='+v}else toast('가져오기 코드를 확인해 주세요')})()">가져오기</button></div></div>`;
+  const syncS=`<div class="hm-sec">${hd("기기 연결","폰·PC 같이 보기")}${SBOX}</div>`;
+  app.innerHTML=pc?`<div class="hm-pc my-pc"><div>${hero}${tiles}${syncS}</div><div>${liveS}</div><div>${doneS}</div></div>`
+    :`<div class="hm-phone">${hero}${tiles}${liveS}${doneS}${syncS}</div>`;
   if(changed){LS.set("msf_bets",BETS);syncPush()}
-  const SBOX=`<div class="card pad sync"><b>기기 연결</b><div class="small" style="margin:4px 0 8px;line-height:1.5">폰과 PC에서 같은 코드를 쓰면 나의 배팅과 즐겨찾기(종)가 같이 보여요. PC에서 종을 눌러도 연결된 폰 앱으로 골 알림이 가요.</div>${SYNC?`<div class="scode"><span>이 기기 코드</span><b>${SYNC.slice(0,4)}-${SYNC.slice(4)}</b><button class="sb2 sm" onclick="copyCode()">복사</button></div>`:`<div class="small" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">아직 코드가 없어요. 처음 쓰는 기기면 만들고, 다른 기기 코드가 있으면 아래에 넣어 주세요. <button class="sb2 sm" onclick="makeCode()">이 기기 코드 만들기</button></div>`}<div class="sjoin"><input id="syncin" placeholder="다른 기기 코드 8자리" maxlength="9" autocapitalize="characters"><button class="sb1 sm" onclick="joinCode()">연결</button></div><div class="sjoin"><input id="impin" placeholder="가져오기 코드" maxlength="16" autocapitalize="off"><button class="sb2 sm" onclick="(()=>{const v=(document.getElementById('impin').value||'').trim().toLowerCase();if(/^[a-f0-9]{6,16}$/.test(v)){location.hash='#/my?imp='+v}else toast('가져오기 코드를 확인해 주세요')})()">가져오기</button></div></div>`;
-  h=h.replace("<!--sync-->",SBOX);
-  app.innerHTML=h;
+  hmFitH();
 }
 // ── 추천: 첫 픽 중 상성·흐름이 둘 다 그 픽을 받쳐주는 경기만 모아 보기
 // ── 로또픽: 한 회차 경기들의 모든 후보(승·무·패, 핸디, 언오버)로 목표 배당 이상 다폴더(최대 10)를 만들고, 맞을 확률이 높은 순으로
@@ -1280,7 +1336,7 @@ async function renderHome(){
 function isPCHome(){return document.documentElement.classList.contains("pc")||innerWidth>=1200}
 function hmFitH(){const e=document.querySelector(".hm-pc");if(!e)return;let t=0,x=e;while(x){t+=x.offsetTop;x=x.offsetParent}document.documentElement.style.setProperty("--hmtop",(t+16)+"px")}
 addEventListener("resize",hmFitH);
-let hmW=isPCHome(); addEventListener("resize",()=>{const w=isPCHome();if(w!==hmW){hmW=w;paintHome()}});
+let hmW=isPCHome(); addEventListener("resize",()=>{const w=isPCHome();if(w!==hmW){hmW=w;paintHome();if(route().v==="my")renderMy()}});
 
 const repTabs=v=>`<div class="subtabs"><a href="#/report" class="${v==="r"?"on":""}">모델 성적</a><a href="#/picks" class="${v==="p"?"on":""}">그림별 픽</a></div>`;
 function route(){const h=location.hash||"#/";let m;if(h.startsWith("#/rec"))return{v:"rec"};if(h.startsWith("#/my"))return{v:"my"};if(h.startsWith("#/picks"))return{v:"picks"};if(m=h.match(/^#\/g\/(\d+)/))return{v:"game",id:m[1]};if(h.startsWith("#/report"))return{v:"report"};if(m=h.match(/^#\/d\/(\d{4}-\d\d-\d\d)/))return{v:"list",d:m[1]};if(h.startsWith("#/games"))return{v:"list"};return{v:"home"}}
@@ -1288,7 +1344,7 @@ async function render(){
   const r=route();
   const tabV=r.v==="game"||r.v==="list"?"list":r.v==="picks"?"report":r.v;
   document.querySelectorAll(".topnav a,#tabbar a").forEach(a=>a.classList.toggle("on",a.dataset.v===tabV));
-  if(r.v!=="home")document.body.classList.remove("hm");
+  if(r.v!=="home"&&r.v!=="my")document.body.classList.remove("hm");
   try{
     if(!IDX) IDX=await J("data/index.json");
     if(r.v==="home") await renderHome();
