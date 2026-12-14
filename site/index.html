@@ -401,6 +401,7 @@ body.hm .wrap{max-width:1440px}
 .hm-pc .hm-nt{grid-template-columns:52px minmax(0,1fr) 12px;gap:9px;padding:8px 9px}.hm-pc .hm-nt .f{height:52px}.hm-pc .hm-nt .f b{font-size:17px}.hm-pc .hm-nt .f span{font-size:10px}.hm-pc .hm-nt p{font-size:12px}.hm-pc .hm-nt .a b{font-size:13px}.hm-pc .hm-nt .a img.nl{width:18px;height:18px}
 
 /* 서브 픽 · 점수 시나리오 */
+.madd{width:30px;height:26px;border-radius:8px;border:1.5px solid #1A44A8;background:var(--card);color:#1A44A8;font-weight:900;font-size:14px;line-height:1;cursor:pointer}.madd.on{background:#1A44A8;color:#fff}td.mc{text-align:center}
 .uwb{display:inline-flex;align-items:center;font-size:11px;font-weight:800;border-radius:5px;padding:1px 7px;background:#FFEDD5;color:#9A3412;white-space:nowrap}
 .pwdl{width:100%;max-width:420px;margin:12px auto 0}.pwdl .wt{font-size:11px;font-weight:700;color:var(--sub);text-align:center;margin-bottom:5px}.pwdl .wb{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}.pwdl .wb i.c0{background:#1A44A8}.pwdl .wb i.c1{background:#C7D3EE}.pwdl .wb i.c2{background:#F5C518}
 .pwdl .wl{display:flex;justify-content:space-between;margin-top:6px;gap:4px}.pwdl .wl span{display:flex;flex-direction:column;font-size:11px;font-weight:700;color:var(--sub);line-height:1.25;min-width:0}.pwdl .wl span b{font-size:20px;font-weight:900;color:var(--ink)}
@@ -745,14 +746,15 @@ const GOBJ={}; let SLIP=LS.get("msf_slip",[]), BETS=LS.get("msf_bets",[]), slipO
 const kday=s=>{const d=kst(s);return d.toISOString().slice(0,10)};
 const bday=s=>new Date(Date.parse(s)+9*3600e3-10*3600e3).toISOString().slice(0,10); // 회차(한국 시간 오전 10시 기준)
 const canAdd=g=>g.pick&&g.state==="pre"&&Date.parse(g.kick)>Date.now()&&!(LIVE[g.eid]&&LIVE[g.eid].state!=="pre");
-const legOf=(g,w)=>{const p=g.pick,f=w==="n"?p:(p.first||p);return {eid:String(g.eid),w,comp:g.comp,compKo:g.compKo,kick:g.kick,h:g.h.ko,a:g.a.ko,mkt:f.mkt,sel:f.sel,label:f.label,line:f.line,od:f.od||null,fin:f.fin!=null?f.fin:f.p,rec:!!p.rec}};
+const MKLEG={}; // 경기 상세 시장별 확률에서 직접 고른 픽
+const legOf=(g,w)=>{if(w&&w.startsWith("m:")){const m=(MKLEG[String(g.eid)]||{})[w];if(m)return {eid:String(g.eid),w,comp:g.comp,compKo:g.compKo,kick:g.kick,h:g.h.ko,a:g.a.ko,mkt:m.mkt,sel:m.sel,label:m.label,line:m.line,od:m.od,fin:m.fin,rec:false,custom:true}}const p=g.pick,f=w==="n"?p:(p.first||p);return {eid:String(g.eid),w,comp:g.comp,compKo:g.compKo,kick:g.kick,h:g.h.ko,a:g.a.ko,mkt:f.mkt,sel:f.sel,label:f.label,line:f.line,od:f.od||null,fin:f.fin!=null?f.fin:f.p,rec:!!p.rec}};
 function addRow(g){
   if(!canAdd(g)) return "";
   const p=g.pick, two=p.first&&pkey(p.first)!==pkey(p);
   const b=(w,t)=>`<button class="addb" data-add="${g.eid}" data-w="${w}" onclick="toggleLeg('${g.eid}','${w}',event)">${t}</button>`;
   return `<div class="addrow" onclick="event.stopPropagation()">${b("f",two?"＋ 고정 픽 담기":"＋ 담기")}${two?b("n","＋ 지금 판단 담기"):""}</div>`;
 }
-function paintAdds(){document.querySelectorAll("[data-add]").forEach(b=>{const x=SLIP.find(L=>L.eid===b.dataset.add);const on=!!x&&x.w===b.dataset.w;b.classList.toggle("on",on);b.textContent=on?"✓ 담음":(b.dataset.w==="n"?"＋ 지금 판단 담기":(b.parentElement.children.length>1?"＋ 고정 픽 담기":"＋ 담기"))})}
+function paintAdds(){document.querySelectorAll("[data-madd]").forEach(b=>{const x=SLIP.find(L=>L.eid===b.dataset.madd);const on=!!x&&x.w===b.dataset.w;b.classList.toggle("on",on);b.textContent=on?"✓":"＋"});document.querySelectorAll("[data-add]").forEach(b=>{const x=SLIP.find(L=>L.eid===b.dataset.add);const on=!!x&&x.w===b.dataset.w;b.classList.toggle("on",on);b.textContent=on?"✓ 담음":(b.dataset.w==="n"?"＋ 지금 판단 담기":(b.parentElement.children.length>1?"＋ 고정 픽 담기":"＋ 담기"))})}
 function toggleLeg(eid,w,ev){
   if(ev){ev.stopPropagation();ev.preventDefault()}
   const g=GOBJ[eid]; if(!g) return;
@@ -850,11 +852,12 @@ async function renderMy(){
   const ana=b=>{const T=b.legs.map(legT),gr=b.lotto?"l":T.every(t=>t[0]==="s")?"s":T.every(t=>t[0]!=="a")?"m":"a";
     const hist=T.every(t=>t[2]!=null)?T.reduce((a,t)=>a*t[2],1):null, model=b.legs.every(L=>L.fin!=null)?b.legs.reduce((a,L)=>a*L.fin,1):(b.pr||null);
     return{gr,T,hist,model}};
-  const why=(b,A)=>{const n=b.legs.length,out=b.legs.filter(L=>L.rec===false).length;
+  const why=(b,A)=>{const n=b.legs.length,out=b.legs.filter(L=>L.rec===false&&!L.custom).length,cu=b.legs.filter(L=>L.custom).length;
     let k=-1;A.T.forEach((t,i)=>{if(t[2]!=null&&(k<0||t[2]<A.T[k][2]))k=i});
     const wk=k>=0?`${sn(b.legs[k].h)} - ${sn(b.legs[k].a)} 픽(${Math.round(A.T[k][2]*100)}%)`:"";
     let t=A.gr==="l"?"역배·무승부가 섞인 큰 배당 조합이에요. 재미로 아주 적게 거세요.":A.gr==="s"?`모든 픽이 적중률 높은 구도예요. 가장 약한 건 ${wk}이에요.`:A.gr==="m"?`높은 구도에 중간 구도가 섞였어요. 가장 약한 건 ${wk}이에요.`:`가장 약한 ${wk}은 비슷한 구도 적중률이 낮은 편이라 빗나갈 수 있어요. 평소보다 적게 거세요.`;
     if(out)t+=` 추천 밖 픽 ${out}개도 같은 방식으로 구도만 봤어요.`;
+    if(cu)t+=` 직접 고른 픽 ${cu}개도 같은 방식으로 봤어요.`;
     if(n>=4)t+=` 폴더가 ${n}개라 모두 맞기는 어려워요.`;return t};
   const all=BETS.map(b=>{const s=stat(b);return{b,s,A:ana(b)}});
   const live=all.filter(x=>x.s[0]==="p"||x.s[0]==="w"), done=all.filter(x=>x.s[0]==="h"||x.s[0]==="m");
@@ -880,7 +883,7 @@ async function renderMy(){
       const clk=lv&&lv.state==="in"&&lv.disp?` <small class="mbm">${esc(lv.short||lv.disp)}</small>`:"";
       const tag=r!=null?(r>0?`<span class="hm-st on">${r===1?"적중":"반적중"}</span>`:r<0?`<span class="hm-st off">${r===-1?"미적중":"반미적중"}</span>`:`<span class="hm-st eq">적특</span>`):(sc?`<span class="hm-st pre">진행 중</span>`:"");
       return `<div class="hm-leg2" onclick="location.hash='#/g/${L.eid}'"><div class="l1"><span><b>${hWhen(L.kick)}</b> · ${esc(sn(L.h))}${sc?` <b class="my-sc">${sc}</b> `:" - "}${esc(sn(L.a))}${clk}</span><strong>${L.od?(+L.od).toFixed(2):"–"}</strong></div>
-        <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">${T?`<span class="my-tg ${T[0]}">${TS[T[0]]}</span>`:""}<span class="pk">${esc(L.mkt)} ${esc(sLab(L.label))} <b class="pc">${pct(L.fin)}</b></span>${L.rec===false?`<span class="hm-tag x" style="margin:0">추천 밖</span>`:""}${tag}</div>${T?`<div class="l3">${esc(T[1])}</div>`:""}</div>`}).join("");
+        <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">${T?`<span class="my-tg ${T[0]}">${TS[T[0]]}</span>`:""}<span class="pk">${esc(L.mkt)} ${esc(sLab(L.label))} <b class="pc">${pct(L.fin)}</b></span>${L.custom?`<span class="hm-tag b" style="margin:0">직접 고름</span>`:L.rec===false?`<span class="hm-tag x" style="margin:0">추천 밖</span>`:""}${tag}</div>${T?`<div class="l3">${esc(T[1])}</div>`:""}</div>`}).join("");
     return `<div class="hm-tier my ${A.gr} ${s[0]}"><div class="hd"><div><b>${TN[A.gr]}</b><span>${b.legs.length}폴더 · ${hit}/${b.legs.length} 적중</span></div>${st}</div><div class="bd">${legs}
       <div class="my-why">${why(b,A)}</div>
       <div class="ft"><span>모두 맞을 확률<br>모델 약 <b style="font-size:13px">${A.model!=null?Math.round(A.model*100)+"%":"–"}</b>${A.hist!=null?` · 비슷한 과거 약 <b style="font-size:13px">${Math.round(A.hist*100)}%</b>`:""}</span><span>합계 <b>${b.od?b.od.toFixed(2):"–"}</b>배</span></div>
@@ -1143,12 +1146,16 @@ async function renderGame(eid){
   const x=mk.x12, ou=mk.ou, ah=mk.ah;
   const dec=am=>{if(am==null||!+am)return null;am=+am;return 1+(am>0?am/100:100/-am)};
   const od=(arr,i)=>arr&&arr.odds?dec(arr.odds[i]):null;
-  const row=(lab,pm,pi,sel,o,low)=>`<tr class="${sel?"sel":""}"><td class="l">${lab}</td><td>${pct(pm)}</td><td>${pi!=null?pct(pi):"–"}</td><td>${pi!=null?sgn(Math.round((pm-pi)*1000)/10)+"%p":"–"}</td><td><b>${pct(pi!=null?(pm+pi)/2:pm)}</b></td><td class="n">${o?`<b>${o.toFixed(2)}</b>${low?' <span class="small">픽 제외</span>':""}`:"–"}</td></tr>`;
-  h+=`<div class="card pad"><h2>시장별 확률 <span class="small">모델 vs 배당${mk.prov?" ("+esc(mk.prov)+")":""}</span></h2><table><tr><th class="l">선택</th><th>모델</th><th>배당 확률</th><th>차이</th><th>최종</th><th>배당</th></tr>
-   ${row(G.h.ko+" 승",x.p[0],x.imp&&x.imp[0],p.mkt==="승무패"&&p.sel==="h",od(x,0),od(x,0)&&od(x,0)<1.2)}${row("무승부",x.p[1],x.imp&&x.imp[1],p.mkt==="승무패"&&p.sel==="d",od(x,1))}${row(G.a.ko+" 승",x.p[2],x.imp&&x.imp[2],p.mkt==="승무패"&&p.sel==="a",od(x,2),od(x,2)&&od(x,2)<1.2)}
-   ${row(`${G.h.ko} 핸디 ${sgn(ah.line)}`,ah.p_h,ah.imp&&ah.imp[0],p.mkt==="핸디"&&p.sel==="h",od(ah,0))}${row(`${G.a.ko} 핸디 ${sgn(-ah.line)}`,ah.p_a,ah.imp&&ah.imp[1],p.mkt==="핸디"&&p.sel==="a",od(ah,1))}
-   ${row(`오버 ${ou.line}`,ou.p_over,ou.imp&&ou.imp[0],p.mkt==="언오버"&&p.sel==="over",od(ou,0))}${row(`언더 ${ou.line}`,ou.p_under,ou.imp&&ou.imp[1],p.mkt==="언오버"&&p.sel==="under",od(ou,1))}</table>
-   <div class="small" style="margin-top:4px">배당 = 소수점 배당. 승무패 배당 1.20 미만은 픽에서 자동 제외.</div>
+  const eidS=String(G.eid), DGo=DG||GOBJ[eidS]; if(DG)GOBJ[eidS]=DG; MKLEG[eidS]={};
+  const canM=!!(DGo&&canAdd(DGo));
+  const row=(lab,pm,pi,sel,o,low,mi)=>{const f=pi!=null?(pm+pi)/2:pm;let btn="";
+    if(canM&&mi&&o){const w=`m:${mi[0]}:${mi[1]}`;MKLEG[eidS][w]={mkt:mi[0],sel:mi[1],label:mi[2],line:mi[3],od:Math.round(o*100)/100,fin:f};const on=SLIP.some(L=>L.eid===eidS&&L.w===w);btn=`<button class="madd${on?" on":""}" data-madd="${eidS}" data-w="${w}" onclick="toggleLeg('${eidS}','${w}',event)">${on?"✓":"＋"}</button>`}
+    return `<tr class="${sel?"sel":""}"><td class="l">${lab}</td><td>${pct(pm)}</td><td>${pi!=null?pct(pi):"–"}</td><td>${pi!=null?sgn(Math.round((pm-pi)*1000)/10)+"%p":"–"}</td><td><b>${pct(f)}</b></td><td class="n">${o?`<b>${o.toFixed(2)}</b>${low?' <span class="small">픽 제외</span>':""}`:"–"}</td>${canM?`<td class="mc">${btn}</td>`:""}</tr>`};
+  h+=`<div class="card pad"><h2>시장별 확률 <span class="small">모델 vs 배당${mk.prov?" ("+esc(mk.prov)+")":""}</span></h2><table><tr><th class="l">선택</th><th>모델</th><th>배당 확률</th><th>차이</th><th>최종</th><th>배당</th>${canM?"<th>담기</th>":""}</tr>
+   ${row(G.h.ko+" 승",x.p[0],x.imp&&x.imp[0],p.mkt==="승무패"&&p.sel==="h",od(x,0),od(x,0)&&od(x,0)<1.2,["승무패","h",G.h.ko+" 승",null])}${row("무승부",x.p[1],x.imp&&x.imp[1],p.mkt==="승무패"&&p.sel==="d",od(x,1),false,["승무패","d","무승부",null])}${row(G.a.ko+" 승",x.p[2],x.imp&&x.imp[2],p.mkt==="승무패"&&p.sel==="a",od(x,2),od(x,2)&&od(x,2)<1.2,["승무패","a",G.a.ko+" 승",null])}
+   ${row(`${G.h.ko} 핸디 ${sgn(ah.line)}`,ah.p_h,ah.imp&&ah.imp[0],p.mkt==="핸디"&&p.sel==="h",od(ah,0),false,["핸디","h",`${G.h.ko} ${sgn(ah.line)}`,ah.line])}${row(`${G.a.ko} 핸디 ${sgn(-ah.line)}`,ah.p_a,ah.imp&&ah.imp[1],p.mkt==="핸디"&&p.sel==="a",od(ah,1),false,["핸디","a",`${G.a.ko} ${sgn(-ah.line)}`,ah.line])}
+   ${row(`오버 ${ou.line}`,ou.p_over,ou.imp&&ou.imp[0],p.mkt==="언오버"&&p.sel==="over",od(ou,0),false,["언오버","over",`오버 ${ou.line}`,ou.line])}${row(`언더 ${ou.line}`,ou.p_under,ou.imp&&ou.imp[1],p.mkt==="언오버"&&p.sel==="under",od(ou,1),false,["언오버","under",`언더 ${ou.line}`,ou.line])}</table>
+   <div class="small" style="margin-top:4px">배당 = 소수점 배당. 승무패 배당 1.20 미만은 픽에서 자동 제외.${canM?" <b>＋</b>를 누르면 그 픽을 조합에 담아요(직접 고른 픽, 한 경기에 하나). 사이트 성적에는 안 들어가고 나의 배팅에서 조합 분석만 해 드려요.":""}</div>
    <div class="small" style="margin-top:6px">기대 득점 ${an.lam.h} : ${an.lam.a} (합 ${ou.exp}골, 득실차 ${sgn(ah.exp_gd)}) · 가능성 높은 스코어 ${an.scores.map(s=>`${s[0]}-${s[1]} (${pct(s[2])})`).join(", ")}</div></div>`;
   h+=`<div class="tabs" id="tabs">${[["all","전체"],["h2h","상성"],["flow","흐름"],["sched","일정·피로"],["ha","홈·원정"],["lu","라인업"]].map(t=>`<button class="${tab===t[0]?"on":""}" onclick="tab='${t[0]}';renderGame('${eid}')">${t[1]}</button>`).join("")}</div>`;
   const S={h2h:secH2H(an),flow:secFlow(an),sched:secSched(an),ha:secHA(an),lu:secLU(an)};
