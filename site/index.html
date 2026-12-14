@@ -102,7 +102,7 @@ nav.seg a{font-size:13px}
 .mbc.p{border-color:#85B7EB}.mbc.p .mbh{background:#B5D4F4;color:#042C53}.mbc.p .mbp{background:#fff;color:#0C447C}
 [data-theme=dark] .mbc.h .mbh{background:#085041;color:#E1F5EE}[data-theme=dark] .mbc.m .mbh{background:#712B13;color:#FAECE7}[data-theme=dark] .mbc.p .mbh{background:#0C447C;color:#E6F1FB}
 [data-theme=dark] .mbr.h{background:#085041;color:#E1F5EE}[data-theme=dark] .mbr.m{background:#712B13;color:#FAECE7}[data-theme=dark] .mbr.p{background:#0C447C;color:#E6F1FB}
-.ltbox{margin-top:10px;border:2px solid #F5C518}.lth{font-family:'Jua','Noto Sans KR',sans-serif;font-size:20px;color:#7A5B00}
+.ltbox{margin-top:10px;border:2px solid #F5C518}.lthb{display:flex;width:100%;align-items:center;justify-content:space-between;background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit}.ltar{font-size:13px;font-weight:700;color:#7A5B00}.lth{font-family:'Jua','Noto Sans KR',sans-serif;font-size:20px;color:#7A5B00}
 .ltrow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.ltc{border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:999px;padding:4px 11px;font-size:12.5px;cursor:pointer}
 .ltc.on{background:#F5C518;border-color:#F5C518;color:#111214;font-weight:800}
 .ltgo{width:100%;margin-top:6px;border:0;border-radius:12px;padding:12px;font-size:16px;font-family:'Jua','Noto Sans KR',sans-serif;background:#1A44A8;color:#fff;cursor:pointer}
@@ -687,7 +687,10 @@ function ltBox(){
   if(!LT.day||!days.includes(LT.day)) LT.day=days[0];
   const n=ltPool().length;
   const chip=(on,t,f)=>`<button class="ltc${on?" on":""}" onclick="${f}">${t}</button>`;
-  let h=`<div class="card pad ltbox"><div class="lth">로또픽</div><div class="small" style="margin:2px 0 8px;line-height:1.5">한 회차 경기들의 승·무·패, 핸디, 언오버, 3way 핸디(핸무 포함) 후보를 모두 써서 (역배·무승부는 픽이 플핸인 경기에서만) 목표 배당을 넘기는 다폴더(최대 10개)를 만들어요. 그중 맞을 확률이 가장 높은 3개를 보여줘요. 누를 때마다 새로 만들어요.</div>
+  let ltOpen=false; try{ltOpen=localStorage.getItem("msf_lt_open")==="1"}catch(e){}
+  const head=`<button class="lthb" onclick="try{localStorage.setItem('msf_lt_open','${ltOpen?"0":"1"}')}catch(e){};renderRec()"><span class="lth">로또픽</span><span class="ltar">${ltOpen?"접기 ▲":"펼치기 ▼"}</span></button>`;
+  if(!ltOpen) return `<div class="card pad ltbox">${head}<div class="small" style="color:var(--mute);margin-top:2px">${LT.res.length?`만든 로또픽 ${LT.res.length}개 · `:""}이 회차 후보 경기 ${n}개</div></div>`;
+  let h=`<div class="card pad ltbox">${head}<div class="small" style="margin:2px 0 8px;line-height:1.5">한 회차 경기들의 승·무·패, 핸디, 언오버, 3way 핸디(핸무 포함) 후보를 모두 써서 (역배·무승부는 픽이 플핸인 경기에서만) 목표 배당을 넘기는 다폴더(최대 10개)를 만들어요. 그중 맞을 확률이 가장 높은 3개를 보여줘요. 누를 때마다 새로 만들어요.</div>
    <div class="ltrow">${days.map(d=>{const [y,m,dd]=d.split("-").map(Number);return chip(d===LT.day,`${m}/${dd} 회차`,`LT.day='${d}';LT.res=[];renderRec()`)}).join("")}</div>
    <div class="ltrow">${LTARGETS.map(x=>chip(x===LT.target,`${x}배 이상`,`LT.target=${x};LT.res=[];renderRec()`)).join("")}</div>
    <button class="ltgo" onclick="genLotto();LT.tried=1;renderRec()">로또픽 생성</button><div class="small" style="color:var(--mute);margin-top:4px">이 회차 후보 경기 ${n}개</div>`;
