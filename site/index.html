@@ -1304,7 +1304,7 @@ async function homeData(){
   return {R,D,all,N:NOTES};
 }
 // 눈여겨볼 기록 (참고용): 곧 열리는 경기 두 팀의 최근 기록 중 눈에 띄는 것
-const NTK={"승":["w","승리"],"무패":["w","무패"],"패":["l","패배"],"무승":["l","무승"],"오버":["o","2.5 오버"],"언더":["o","2.5 언더"],"양팀득점":["o","양팀 득점"]};
+const NTK={"승":["w","승리"],"무패":["w","무패"],"패":["l","패배"],"무승":["l","무승"],"오버":["o","2.5 오버"],"언더":["o","2.5 언더"],"양팀득점":["o","양팀 득점"],"마핸":["w","2골 차+"],"플핸":["w","1골 차"],"무실점":["w","무실점"],"무득점":["l","무득점"],"크게짐":["l","크게 짐"]};
 function ntCard(it){const k=NTK[it.kind]||["o",it.kind],r=it.n?it.k/it.n:0;
   const body=esc(it.text.replace(it.team+", ","")).replace(/(\d+)(경기)/g,'<b>$1</b>$2');
   return `<a class="hm-nt ${k[0]}" ${hGo(it.eid)}><div class="f"><b>${it.k}<i>/${it.n}</i></b><span>${k[1]}</span></div>
