@@ -1064,7 +1064,7 @@ function scoreBox(lam,H,A){
   const grp=(t,rows)=>`<div class="scg"><div class="sct">${t}</div>${rows.map(r=>bar(r[0],r[1])).join("")}</div>`;
   return `<div class="card pad scbox"><h2 style="margin:0 0 4px">점수 시나리오 <span class="small">모델 기대 득점 ${lam.h} : ${lam.a} 기준 · 대략값</span></h2>
     <div class="scs">${top.map(([i,j,v])=>`<span><b>${i}:${j}</b>${Math.round(v*1000)/10}%</span>`).join("")}</div>
-    <div class="scgs">${grp("결과",[[H+" 승",s((i,j)=>i>j)],["무승부",s((i,j)=>i==j)],[A+" 승",s((i,j)=>i<j)]])}
+    <div class="small" style="margin:-4px 0 8px">점수 하나하나는 확률이 여러 점수로 나뉘어서 낮게 보여요. 골이 많은 경기는 3:1, 2:2, 4:0처럼 점수 종류가 많아 각각은 작지만 합치면 커요. 그래서 골 수·묶음 확률을 같이 보세요.</div><div class="scgs">${grp("결과",[[H+" 승",s((i,j)=>i>j)],["무승부",s((i,j)=>i==j)],[A+" 승",s((i,j)=>i<j)]])}
     ${grp("골 수",[["0~1골",s((i,j)=>i+j<=1)],["2골",s((i,j)=>i+j==2)],["3골",s((i,j)=>i+j==3)],["4골 이상",s((i,j)=>i+j>=4)]])}
     ${grp("묶음",[[H+" 승 + 3골 이상",s((i,j)=>i>j&&i+j>=3)],[H+" 안 짐 + 3골 이상",s((i,j)=>i>=j&&i+j>=3)],[A+" 안 짐 + 2골 이하",s((i,j)=>j>=i&&i+j<=2)],["양팀 득점",s((i,j)=>i>0&&j>0)],["0:0 또는 1:1",s((i,j)=>i==j&&i<=1)]])}</div></div>`}
 async function renderGame(eid){
@@ -1075,7 +1075,7 @@ async function renderGame(eid){
   let h=`<div><button class="back" onclick="history.length>1?history.back():location.hash='#/games'">‹ 목록</button></div>`;
   h+=`<div class="card pad"><div class="small" style="text-align:center">${esc(G.compKo)} · ${(()=>{const d=kst(G.kick);return (d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+DOW[d.getUTCDay()]+") "+hm(G.kick)})()}${G.venue?" · "+esc(G.venue):""}</div>
    <div class="mh" style="margin-top:8px"><div>${img(G.h)}<div class="nm">${esc(G.h.ko)}</div><div class="small">홈</div></div>
-   <div id="gscore">${L&&L.state!=="pre"?`<div class="big n">${L.score.h} : ${L.score.a}</div><div class="small">${esc(stKo(liveDetail(L)))}</div>`:DG&&DG.score&&DG.state!=="pre"?`<div class="big n">${DG.score.h} : ${DG.score.a}</div><div class="small">${esc(stKo(DG.detail)||"종료")} · 예상 ${an.lam.h} : ${an.lam.a}</div>`:`<div class="small">예상 득점</div><div class="big n">${an.lam.h} : ${an.lam.a}</div>`}</div>
+   <div id="gscore">${L&&L.state!=="pre"?`<div class="big n">${L.score.h} : ${L.score.a}</div><div class="small">${esc(stKo(liveDetail(L)))}</div>`:DG&&DG.score&&DG.state!=="pre"?`<div class="big n">${DG.score.h} : ${DG.score.a}</div><div class="small">${esc(stKo(DG.detail)||"종료")} · 예상 ${Math.round(an.lam.h)} : ${Math.round(an.lam.a)}</div>`:`<div class="small">예상 스코어</div><div class="big n">${Math.round(an.lam.h)} : ${Math.round(an.lam.a)}</div>`}</div>
    <div>${img(G.a)}<div class="nm">${esc(G.a.ko)}</div><div class="small">원정</div></div></div>
    ${(L?L.state:(DG&&DG.state)||G.state)!=="post"?`<div style="text-align:center;margin-top:12px"><button id="gbell" aria-label="즐겨찾기·골 알림" class="gbell${FOL[String(G.eid)]?" on":""}" onclick="toggleGoal('${G.eid}',event)">${BELL}<span>${FOL[String(G.eid)]?"즐겨찾기 됨":"즐겨찾기"}</span></button></div>`:""}
    </div>`;
