@@ -426,7 +426,8 @@ body.hm .wrap{max-width:1440px}
 .nr:first-child{border-top:0}
 .nr em{font-style:normal;text-align:center;border-radius:8px;padding:4px 2px;font-size:11px;font-weight:800}.nr em b{font-size:15px;font-weight:900}
 .nr.w em{background:#0A1A45;color:#C7D3EE}.nr.w em b{color:#F5C518}.nr.l em{background:#FFEDD5;color:#9A3412}.nr.o em{background:#DCE5FA;color:#10307F}
-.nr span{font-size:13px;font-weight:700;line-height:1.4}.nr span b{color:var(--main);font-weight:900}.nr span small{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:var(--mute)}
+.nr span{font-size:13px;font-weight:700;line-height:1.4}.nr span b{color:var(--main);font-weight:900}.nr span i.nh{font-style:normal;display:inline-block;margin-left:6px;font-size:10px;font-weight:800;color:#166534;background:#DCFCE7;border-radius:4px;padding:0 5px}
+.nr span small{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:var(--mute)}
 [data-theme=dark] .nr span b{color:#9DB8FF}
 .tr-top .tr-q{width:100%;margin:10px 0 8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;background:var(--card);color:var(--ink)}
 .tr-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.tr-chips button{flex-shrink:0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:12px;font-weight:800}
@@ -1119,7 +1120,11 @@ async function renderGame(eid){
    </div>`;
   if(!NOTES)NOTES=await J("data/notes.json?z="+Date.now()).catch(()=>null);
   {const T=await loadTrec(), tm=T&&T.teams||{};
-   const pickT=(id,v)=>{const x=tm[String(id)];if(!x)return [];return x.items.filter(it=>!(v==="h"?/원정/.test(it.scope):/홈/.test(it.scope))).slice(0,6)};
+   // 상황 기록(직전 결과·휴식·상대 강도)은 이 경기에 해당할 때만
+   const pickT=(id,v)=>{const x=tm[String(id)];if(!x)return [];const nx=x.next&&String(x.next.eid)===String(G.eid)?x.next.ctx||[]:[];
+     const ns=((NOTES&&NOTES.items)||[]).filter(n=>String(n.eid)===String(G.eid)&&String(n.tid)===String(id)&&n.scope!=="상대 전적");
+     const all=[...ns,...x.items.filter(it=>!(v==="h"?/원정/.test(it.scope):/홈/.test(it.scope))&&(!it.ctx||nx.includes(it.ctx)))],seen=new Set();
+     return all.filter(it=>!seen.has(it.text)&&seen.add(it.text)).sort((a,b)=>b.s-a.s).slice(0,6)};
    const hs=pickT(G.h.id,"h"),as=pickT(G.a.id,"a"),h2=((NOTES&&NOTES.items)||[]).filter(x=>String(x.eid)===String(G.eid)&&x.scope==="상대 전적");
    const col=(t,xs,v)=>`<div class="tr-col"><div class="tr-ch">${t.logo?img(t,"nl"):""}<b>${esc(t.ko)}</b><span>${v}</span></div>${xs.map(nrow).join("")||'<div class="small">눈에 띄는 기록 없음</div>'}</div>`;
    if(hs.length||as.length||h2.length)h+=`<div class="card pad"><h2 style="margin:0 0 8px">눈여겨볼 기록 <span class="small">참고용 · 모델과 별개 · <a href="#/notes">전 구단 기록 ›</a></span></h2><div class="tr-two">${col(G.h,hs,"홈 쪽 기록")}${col(G.a,as,"원정 쪽 기록")}</div>${h2.length?`<div class="tr-col" style="margin-top:10px">${h2.map(nrow).join("")}</div>`:""}</div>`}
@@ -1330,8 +1335,8 @@ async function homeData(){
 // ── 구단 기록 (전 구단, 참고용)
 let TREC=null;
 async function loadTrec(){if(!TREC)TREC=await J("data/teamrec.json?z="+Date.now()).catch(()=>null);return TREC}
-function nrow(it){const k=NTK[it.kind]||["o",it.kind];const tx=esc(it.text.replace(/^[^,]+, /,"")).replace(/(\d+)(경기)/g,'<b>$1</b>$2');
-  return `<div class="nr ${k[0]}"><em><b>${it.k}</b>/${it.n}</em><span>${tx}${it.since?`<small>${esc(it.since)}~</small>`:""}</span></div>`}
+function nrow(it,nx){const k=NTK[it.kind]||["o",it.kind];const hit=nx&&it.ctx&&(nx.ctx||[]).includes(it.ctx)&&(!/홈|원정/.test(it.scope)||it.scope.includes(nx.v));const tx=esc(it.text.replace(/^[^,]+, /,"")).replace(/(\d+)(경기)/g,'<b>$1</b>$2');
+  return `<div class="nr ${k[0]}"><em><b>${it.k}</b>/${it.n}</em><span>${tx}${it.since?`<small>${esc(it.since)}~</small>`:""}${hit?`<i class="nh">다음 경기 해당</i>`:""}</span></div>`}
 let NQ="",NC="",NSOON=false,NMAX=30;
 async function renderNotes(){
   const T=await loadTrec(); if(!T){app.innerHTML=`<div class="card empty">기록을 아직 못 불러왔어요. 다음 갱신 뒤에 다시 봐 주세요.</div>`;return}
@@ -1344,8 +1349,8 @@ async function renderNotes(){
   const chip=(v,t)=>`<button class="${NC===v?"on":""}" onclick="NC='${v}';NMAX=30;renderNotes()">${esc(t)}</button>`;
   const card=x=>`<div class="tr-card"><div class="tr-h">${x.logo?img({logo:x.logo},"nl"):""}<div><b>${esc(x.ko)}</b><span>${esc(x.compKo)}</span></div>
       ${x.next?`<a class="tr-nx" ${hGo(x.next.eid)}>다음 ${hWhen(x.next.kick)} · ${x.next.v} · ${esc(sn(x.next.opp))} ›</a>`:""}</div>
-      <div class="tr-l">${x.items.slice(0,6).map(nrow).join("")}${x.items.length>6?`<details><summary>${x.items.length-6}개 더 보기</summary>${x.items.slice(6).map(nrow).join("")}</details>`:""}</div></div>`;
-  app.innerHTML=`<div class="card pad tr-top"><h2 style="margin:0 0 4px">구단 기록</h2><div class="small">11개 대회 ${Object.keys(T.teams).length}개 구단의 최근 기록 중 눈에 띄는 것을 매 갱신마다 찾아요. 홈·원정·리그 홈·리그 원정, 이긴·진 경기의 점수 차, 패배·승리 다음 경기, 3일 이내 휴식, 상위권·하위권 상대까지 봐요. 표본이 적으면 깎아서 두드러지는 것만 남겨요. 참고용이고 모델과는 별개예요. (${esc(T.at)} 기준)</div>
+      <div class="tr-l">${x.items.slice(0,6).map(it=>nrow(it,x.next)).join("")}${x.items.length>6?`<details><summary>${x.items.length-6}개 더 보기</summary>${x.items.slice(6).map(it=>nrow(it,x.next)).join("")}</details>`:""}</div></div>`;
+  app.innerHTML=`<div class="card pad tr-top"><h2 style="margin:0 0 4px">구단 기록</h2><div class="small">11개 대회 ${Object.keys(T.teams).length}개 구단의 최근 기록 중 눈에 띄는 것을 매 갱신마다 찾아요. 홈·원정·리그 홈·리그 원정, 이긴·진 경기의 점수 차, 직전 경기 결과(예: '직전 패배 뒤' = 바로 앞 경기를 홈·원정 상관없이 진 뒤의 경기), 3일 이내 휴식, 상위권·하위권 상대까지 봐요. 경기 상세에는 그 경기 상황에 맞는 기록만 나와요. 표본이 적으면 깎아서 두드러지는 것만 남겨요. 참고용이고 모델과는 별개예요. (${esc(T.at)} 기준)</div>
     <input class="tr-q" placeholder="구단 이름 찾기" value="${esc(NQ)}" oninput="NQ=this.value;NMAX=30;clearTimeout(window._nq);window._nq=setTimeout(()=>{renderNotes();const e=document.querySelector('.tr-q');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)">
     <div class="tr-chips">${chip("","전체")}${comps.map(c=>chip(c,(xs.find(x=>x.comp===c)||Object.values(T.teams).find(x=>x.comp===c)).compKo)).join("")}</div>
     <label class="tr-soon"><input type="checkbox" ${NSOON?"checked":""} onchange="NSOON=this.checked;NMAX=30;renderNotes()"> 3일 안에 경기 있는 구단만</label></div>

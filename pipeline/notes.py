@@ -108,19 +108,32 @@ class Index:
 
 
 SCOPES = [("", None, False), ("홈 ", "h", False), ("원정 ", "a", False), ("리그 ", None, True), ("리그 홈 ", "h", True), ("리그 원정 ", "a", True)]
-CTX = [("패배 다음 경기", lambda r: r["prev"] == -1), ("승리 다음 경기", lambda r: r["prev"] == 1),
-       ("3일 이내 휴식", lambda r: r["gap"] is not None and r["gap"] <= 3),
-       ("상위권 상대", lambda r: r["oppg"] is not None and r["oppg"] >= 1.8),
-       ("하위권 상대", lambda r: r["oppg"] is not None and r["oppg"] < 1.1)]
+# 상황: (키, 이름, 판정). '직전 패배 뒤' = 바로 앞 경기(홈·원정 상관없이)를 진 뒤의 경기
+CTX = [("L", "직전 패배 뒤", lambda r: r["prev"] == -1), ("W", "직전 승리 뒤", lambda r: r["prev"] == 1),
+       ("D", "직전 무승부 뒤", lambda r: r["prev"] == 0),
+       ("R3", "3일 이내 휴식 뒤", lambda r: r["gap"] is not None and r["gap"] <= 3),
+       ("TOP", "상위권 상대", lambda r: r["oppg"] is not None and r["oppg"] >= 1.8),
+       ("BOT", "하위권 상대", lambda r: r["oppg"] is not None and r["oppg"] < 1.1)]
 
 
-def find(rows, comp, tk, venue=None, cut=0.12):
+def ctx_now(IX, tid, kick, opp):
+    """곧 열릴 경기의 상황 키 (직전 결과, 휴식일, 상대 강도)"""
+    rows = IX.rows(tid, kick)
+    if not rows:
+        return []
+    last = rows[0]
+    r = {"prev": 1 if last["f"] > last["a"] else 0 if last["f"] == last["a"] else -1,
+         "gap": (kick - last["d"]).days, "oppg": IX.ppg(opp, kick)}
+    return [k for k, _, f in CTX if f(r)]
+
+
+def find(rows, comp, tk, venue=None, cut=0.12, now_ctx=None):
     """한 팀의 눈에 띄는 기록 후보. venue='h'/'a'면 그쪽 범위만(곧 열릴 경기용)."""
     out = []
 
-    def add(s, kind, k, n, scope, text, src):
+    def add(s, kind, k, n, scope, text, src, ctx=None):
         d0 = src[n - 1]["d"].strftime("%Y.%m") if len(src) >= n else None
-        out.append(dict(s=round(s, 3), kind=kind, k=k, n=n, scope=scope.strip(), text=f"{tk}, 최근 {text}", since=d0))
+        out.append(dict(s=round(s, 3), kind=kind, k=k, n=n, scope=scope.strip(), text=f"{tk}, 최근 {text}", since=d0, ctx=ctx))
 
     def many(k, n):
         return "모두" if k == n else f"중 {k}경기"
@@ -141,14 +154,17 @@ def find(rows, comp, tk, venue=None, cut=0.12):
                 add(r[0], key, r[1], r[2], sname + lab, f"{sname}{lab} {r[2]}경기 {many(r[1], r[2])} {word}", xs)
         if league:
             continue
-        for cname, cf in CTX:
+        for ck, cname, cf in CTX:
+            if now_ctx is not None and ck not in now_ctx:
+                continue
             xs = [x for x in rs if cf(x)]
             if len(xs) < 6:
                 continue
+            pre = (sname.strip() + " · ") if sname else ""
             for key, fn, base, word in KINDS:
                 r = best_n([fn(x["f"], x["a"]) for x in xs], base, 6, 20, 0.8)
                 if r and r[0] > cut + 0.05:
-                    add(r[0] - 0.03, key, r[1], r[2], sname + cname, f"{sname}{cname} {r[2]}경기 {many(r[1], r[2])} {word}", xs)
+                    add(r[0] - 0.03, key, r[1], r[2], sname + cname, f"{pre}{cname} {r[2]}경기 {many(r[1], r[2])} {word}", xs, ck)
     for key, fn, lo, word in STREAK:
         n = 0
         for x in rows:
@@ -202,7 +218,8 @@ def run(ms, up):
         for t, o, v in ((m["h"], m["a"], "홈"), (m["a"], m["h"], "원정")):
             x = teams.get(str(t["id"]))
             if x and "next" not in x:
-                x["next"] = dict(eid=m["id"], kick=m["date"], opp=MD.tko(o), v=v, compKo=COMP_KO.get(m["comp"], m["comp"]))
+                x["next"] = dict(eid=m["id"], kick=m["date"], opp=MD.tko(o), v=v, compKo=COMP_KO.get(m["comp"], m["comp"]),
+                                 ctx=ctx_now(IX, t["id"], parse_utc(m["date"]), o["id"]))
     save(os.path.join(DATA, "teamrec.json"), {"at": now_kst().strftime("%Y-%m-%d %H:%M"), "teams": teams})
     items = []
     for m in up:
@@ -217,7 +234,7 @@ def run(ms, up):
         for t, tk, side in ((m["h"], hk, "h"), (m["a"], ak, "a")):
             rows = IX.rows(t["id"], k)
             comp = m["comp"] if m["comp"] in LEAGUES else team_comp(rows)
-            for x in find(rows, comp, tk, venue=side):
+            for x in find(rows, comp, tk, venue=side, now_ctx=ctx_now(IX, t["id"], k, (m["a"] if side == "h" else m["h"])["id"])):
                 cand.append(dict(base, team=tk, tid=t["id"], logo=t.get("logo"), **x))
         h2h = [r for r in IX.rows(m["h"]["id"], k) if r["opp"] == m["a"]["id"]][:10]
         if len(h2h) >= 5:
