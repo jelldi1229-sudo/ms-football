@@ -456,6 +456,8 @@ body.hm .wrap{max-width:1440px}
 .lu-p.h span{background:#0A1A45;color:#F5C518;border:2px solid #F5C518}.lu-p.a span{background:#fff;color:#0A1A45;border:2px solid #0A1A45}
 .lu-p b{font-size:11px;font-weight:800;color:#fff;background:rgba(10,26,69,.72);border-radius:4px;padding:1px 5px;white-space:nowrap;max-width:88px;overflow:hidden;text-overflow:ellipsis}
 .lu-pitch.wide .lu-p span{width:36px;height:36px;font-size:14px}.lu-pitch.wide .lu-p b{font-size:12px}
+.lu-p b.s1{font-size:10px;padding:1px 4px}.lu-p b.s2{font-size:9.5px;white-space:normal;line-height:1.15;text-align:center;max-width:80px;overflow:visible;overflow-wrap:anywhere;padding:1px 4px}
+.lu-pitch.wide .lu-p b.s1{font-size:11px}.lu-pitch.wide .lu-p b.s2{font-size:10.5px;max-width:96px}
 @media(max-width:380px){.lu-pitch{height:660px}.lu-p span{width:28px;height:28px;font-size:12px}.lu-p b{font-size:10px}}
 /* PC: 한 화면 4칸 */
 .hm-pc{display:grid;grid-template-columns:290px minmax(0,1.1fr) minmax(0,1fr) 310px;gap:16px;height:calc(var(--vh,100vh) - 100px)}
@@ -1279,7 +1281,7 @@ function luDot(d,side,pcm){
   const cl=v=>Math.max(6,Math.min(94,v)),dep=4+(Math.max(12,Math.min(108,d.x))-12)/96*41;let L,T;   // 골키퍼 3.5% ~ 최전방 47%
   if(pcm){L=side==="h"?dep:100-dep;T=side==="h"?d.y/80*100:100-d.y/80*100;T=cl(T)}
   else{T=side==="h"?100-dep:dep;L=side==="h"?d.y/80*100:100-d.y/80*100;L=cl(L)}
-  return `<div class="lu-p ${side}" style="left:${L.toFixed(1)}%;top:${T.toFixed(1)}%"><span>${esc(d.q.j||"")}</span><b>${esc(surname(d.q.n))}</b></div>`}
+  return `<div class="lu-p ${side}" style="left:${L.toFixed(1)}%;top:${T.toFixed(1)}%"><span>${esc(d.q.j||"")}</span>${(()=>{const nm=surname(d.q.n),n=nm.length;return `<b class="${n>11?"s2":n>8?"s1":""}">${esc(nm)}</b>`})()}</div>`}
 function luBar(s,x){const tag=(x.confirmed?(x.fexact?"확정 라인업":"확정 · 자리는 직전 경기 기준"):"예상 · 직전 경기 포메이션")+((x.xi||[]).length<11?` · ${11-(x.xi||[]).length}명 이름 못 맞춤`:"");
   return `<div class="lu-bar"><i class="${s}"></i><b>${esc(teamName(s))}</b>${x.formation?`<em>${esc(x.formation)}</em>`:""}<small class="${x.confirmed?"on":""}">${tag}</small></div>`}
 function secLU(an){
