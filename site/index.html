@@ -401,6 +401,7 @@ body.hm .wrap{max-width:1440px}
 .hm-pc .hm-nt{grid-template-columns:52px minmax(0,1fr) 12px;gap:9px;padding:8px 9px}.hm-pc .hm-nt .f{height:52px}.hm-pc .hm-nt .f b{font-size:17px}.hm-pc .hm-nt .f span{font-size:10px}.hm-pc .hm-nt p{font-size:12px}.hm-pc .hm-nt .a b{font-size:13px}.hm-pc .hm-nt .a img.nl{width:18px;height:18px}
 
 /* 서브 픽 · 점수 시나리오 */
+.uwb{display:inline-flex;align-items:center;font-size:11px;font-weight:800;border-radius:5px;padding:1px 7px;background:#FFEDD5;color:#9A3412;white-space:nowrap}
 .pwdl{width:100%;max-width:420px;margin:12px auto 0}.pwdl .wt{font-size:11px;font-weight:700;color:var(--sub);text-align:center;margin-bottom:5px}.pwdl .wb{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}.pwdl .wb i.c0{background:#1A44A8}.pwdl .wb i.c1{background:#C7D3EE}.pwdl .wb i.c2{background:#F5C518}
 .pwdl .wl{display:flex;justify-content:space-between;margin-top:6px;gap:4px}.pwdl .wl span{display:flex;flex-direction:column;font-size:11px;font-weight:700;color:var(--sub);line-height:1.25;min-width:0}.pwdl .wl span b{font-size:20px;font-weight:900;color:var(--ink)}
 .pwdl .wl span.c1{align-items:center}.pwdl .wl span.c2{align-items:flex-end;text-align:right}
@@ -620,6 +621,9 @@ async function setDay(d){cur=d;location.hash="#/d/"+d}
 async function loadDay(d){if(!DAY[d]||Date.now()-DAY[d]._t>60e3){DAY[d]=await J("data/"+d+".json");DAY[d]._t=Date.now()}return DAY[d]}
 let BT=null;
 // 서브 픽(고배당 참고): 메인과 다른 픽 중 배당 1.9 이상 · 모델이 시장보다 높게 본 것, 처음 고른 것 고정
+// 언더 주의: 언더 픽인데 점수 시나리오상 4골 이상이 33% 넘음 (시즌 85경기 49.4%, 실제 7경기 14%) → 추천에서 거름
+const isUW=p=>{const f=(p&&(p.first||p))||{};return f.mkt==="언오버"&&f.sel==="under"&&(p.g4||0)>=0.33};
+const uwTag=p=>isUW(p)?`<span class="uwb">언더 주의 · 4골+ ${Math.round(p.g4*100)}%</span>`:"";
 function subTag(x){return x&&x.res!=null?(x.res>0?`<span class="res h">적중</span>`:x.res<0?`<span class="res m">미적중</span>`:`<span class="res p">적특</span>`):""}
 function subRow(p){const x=p&&p.sub;if(!x)return "";return `<div class="pkrow"><span class="sbk"><em>서브</em>${esc(x.mkt)} ${esc(sLab(x.label))} <b>${(+x.od).toFixed(2)}</b></span>${subTag(x)}</div>`}
 function gameCard(g,my){
@@ -627,7 +631,7 @@ function gameCard(g,my){
   return `<div class="gc${my?" mygc":""}" role="button" tabindex="0" onclick="location.hash='#/g/${g.eid}'"><button class="cbell${on?" on":""}" data-bell="${g.eid}" aria-label="골 알림·My게임" onclick="toggleGoal('${g.eid}',event)">${BELL}</button><div class="row">${statusCell(g)}
         <div class="tm l"><div class="tmn"><b>${esc(sn(g.h.ko))}</b></div>${img(g.h)}</div>${scoreCell(g)}
         <div class="tm">${img(g.a)}<div class="tmn"><b>${esc(sn(g.a.ko))}</b></div></div></div>
-        ${g.pick?`<div class="pkrow">${pickChip(g.pick,false,g)}</div>${subRow(g.pick)}${nowRow(g.pick,g)}${addRow(g)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
+        ${g.pick?`<div class="pkrow">${pickChip(g.pick,false,g)}${uwTag(g.pick)}</div>${subRow(g.pick)}${nowRow(g.pick,g)}${addRow(g)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
 }
 // 리그 묶음 안에서 진행 중인 경기를 맨 위로(여러 개면 시작 시간 순), 나머지는 원래 순서
 const isLiveG=g=>{const L=LIVE[g.eid];return L?L.state==="in":g.state==="in"};
@@ -961,7 +965,7 @@ async function renderRec(){
   const FP=g=>g.pick.first||g.pick, FIN=g=>{const f=FP(g);return f.fin!=null?f.fin:f.p};
   // 걸러내는 기준 (시즌 검증: 거르고 남은 329경기 68.4%, 앞 절반 68.9% / 뒤 절반 67.9%)
   const noSI=g=>!g.pro.includes("상성")&&!g.pro.includes("일정");
-  const why=g=>isPass(g.pick)?"패스":(noSI(g)&&FIN(g)<0.6)?"상성·일정 없음 60% 미만":(noSI(g)&&FP(g).mkt==="언오버")?"상성·일정 없는 언오버":(FIN(g)>=0.55&&FIN(g)<0.6&&FP(g).mkt==="언오버")?"확률 55~60% 언오버":(FIN(g)>=0.6&&g.pick.cl!=null&&g.pick.cl<0.03)?"근소 (다른 종류 픽과 3%p 미만)":(FP(g).mkt==="언오버"&&!g.pro.includes("일정"))?"일정 없는 언오버":"";
+  const why=g=>isPass(g.pick)?"패스":isUW(g.pick)?"언더인데 4골+ 33% 이상":(noSI(g)&&FIN(g)<0.6)?"상성·일정 없음 60% 미만":(noSI(g)&&FP(g).mkt==="언오버")?"상성·일정 없는 언오버":(FIN(g)>=0.55&&FIN(g)<0.6&&FP(g).mkt==="언오버")?"확률 55~60% 언오버":(FIN(g)>=0.6&&g.pick.cl!=null&&g.pick.cl<0.03)?"근소 (다른 종류 픽과 3%p 미만)":(FP(g).mkt==="언오버"&&!g.pro.includes("일정"))?"일정 없는 언오버":"";
   const cand=all.filter(base).sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
   const upG=g=>g.pick&&(!LIVE[g.eid]||LIVE[g.eid].state==="pre")&&g.state==="pre"&&Date.parse(g.kick)>now;
   const rec=all.filter(g=>upG(g)&&(g.pick.manual||(base(g)&&!why(g)))).sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
@@ -972,7 +976,7 @@ async function renderRec(){
   const wait=rec.length-conf.length-pre.length;
   let h=`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">추천 픽</div>
     <div class="small" style="line-height:1.55">고정된 첫 픽 중 <b>상성이 그 픽 쪽이고, 흐름이나 일정도 같은 쪽</b>인 경기에서, 아래 기준으로 걸렀어요.</div>
-    <ul class="small" style="margin:6px 0 6px 18px;padding:0;line-height:1.6"><li>패스 (라인업 뒤 승무패·핸디 ↔ 언오버로 바뀐 픽)</li><li>근소 픽: 확률 60% 이상인데 종류가 다른 픽(승무패·핸디 ↔ 언오버)과 3%p 안쪽 (검증 51.6%, 나머지 66.6%) · 확정 전후로 뒤집혀 패스가 되기 쉬움</li><li>최종 확률 55~60% 언오버 픽 (검증 52%) · 같은 구간 핸디·승무패는 넣음 (검증 57%, 전체 적중률은 2~3%p 낮아질 수 있어요)</li><li>일정이 받쳐주지 않는 언오버 픽 (검증 50% 안팎)</li></ul>
+    <ul class="small" style="margin:6px 0 6px 18px;padding:0;line-height:1.6"><li>패스 (라인업 뒤 승무패·핸디 ↔ 언오버로 바뀐 픽)</li><li>언더 주의: 언더 픽인데 점수 시나리오상 4골 이상이 33% 넘는 경기 (시즌 검증 85경기 49.4%, 실제 7경기 중 1적중)</li><li>근소 픽: 확률 60% 이상인데 종류가 다른 픽(승무패·핸디 ↔ 언오버)과 3%p 안쪽 (검증 51.6%, 나머지 66.6%) · 확정 전후로 뒤집혀 패스가 되기 쉬움</li><li>최종 확률 55~60% 언오버 픽 (검증 52%) · 같은 구간 핸디·승무패는 넣음 (검증 57%, 전체 적중률은 2~3%p 낮아질 수 있어요)</li><li>일정이 받쳐주지 않는 언오버 픽 (검증 50% 안팎)</li></ul>
     <div class="rstat"><div><span>거르고 남은 픽 (시즌 검증)</span><b>408경기 67.2%</b></div><div><span>상성·흐름 / 상성·일정(흐름 없음)</span><b>68.4% / 62.0%</b></div></div>
     <div class="small" style="color:var(--mute)">같은 지난 경기로 기준을 골라서 실제 성적은 이보다 조금 낮을 수 있어요.${Object.keys(cut).length?` 이번에 거른 픽: ${Object.entries(cut).map(([k,v])=>`${k} ${v}`).join(", ")}`:""}</div></div>`;
   LT.all=all; h+=ltBox();
@@ -1268,7 +1272,7 @@ const HBELL='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke=
 const hFP=g=>g.pick.first||g.pick, hFIN=g=>{const f=hFP(g);return f.fin!=null?f.fin:f.p};
 const hGo=eid=>`onclick="location.hash='#/g/${eid}'"`;
 const hAl=g=>{const a=hFP(g).aligned;return a!=null?`<span class="${alCls(a)}">그림 ${a}/5</span>`:""};
-const hPk=g=>{const f=hFP(g);return `<span class="pk">${esc(f.mkt)} ${esc(sLab(f.label))} <b class="pc">${pct(hFIN(g))}</b></span>`};
+const hPk=g=>{const f=hFP(g);return `<span class="pk">${esc(f.mkt)} ${esc(sLab(f.label))} <b class="pc">${pct(hFIN(g))}</b></span>${uwTag(g.pick)}`};
 const hRk=g=>{const k=g.pick.lineup===true?"확정":g.pick.risk;return k&&RISK[k]?`<span class="rk ${RISK[k][0]}">${RISK[k][1]}</span>`:""};
 const hCl=g=>(!isPass(g.pick)&&g.pick.cl!=null&&g.pick.cl<0.03)?`<span class="clb">근소</span>`:"";
 const hWhen=s=>{const k=kday(s);return k===KT()?hm(s):`${DOW[kst(s).getUTCDay()]} ${hm(s)}`};
@@ -1277,7 +1281,7 @@ const hNotStarted=g=>g.state==="pre"&&Date.parse(g.kick)>Date.now()&&!(LIVE[g.ei
 function hRecSplit(all){
   const ok=g=>g.pick&&hNotStarted(g)&&Array.isArray(g.pro)&&g.pro.includes("상성")&&(g.pro.includes("흐름")||g.pro.includes("일정"));
   const noSI=g=>!g.pro.includes("상성")&&!g.pro.includes("일정");
-  const why=g=>isPass(g.pick)||(noSI(g)&&hFIN(g)<0.6)||(noSI(g)&&hFP(g).mkt==="언오버")||(hFIN(g)>=0.55&&hFIN(g)<0.6&&hFP(g).mkt==="언오버")||(hFIN(g)>=0.6&&g.pick.cl!=null&&g.pick.cl<0.03)||(hFP(g).mkt==="언오버"&&!g.pro.includes("일정"));
+  const why=g=>isPass(g.pick)||isUW(g.pick)||(noSI(g)&&hFIN(g)<0.6)||(noSI(g)&&hFP(g).mkt==="언오버")||(hFIN(g)>=0.55&&hFIN(g)<0.6&&hFP(g).mkt==="언오버")||(hFIN(g)>=0.6&&g.pick.cl!=null&&g.pick.cl<0.03)||(hFP(g).mkt==="언오버"&&!g.pro.includes("일정"));
   const rec=all.filter(g=>g.pick&&hNotStarted(g)&&(g.pick.manual||(ok(g)&&!why(g)))).sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
   const shown=rec.filter(g=>g.pick.manual||g.pick.lineup===true||g.pick.risk==="무관");
   const wait=rec.filter(g=>!shown.includes(g));

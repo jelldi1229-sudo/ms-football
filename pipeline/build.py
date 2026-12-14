@@ -248,6 +248,23 @@ def close_gap(f, ap):
     return round(mine - max(oth), 3)
 
 
+def goals4(lam):
+    """점수 시나리오(기대 득점 포아송)로 본 4골 이상 확률. 언더 주의 신호용."""
+    try:
+        import math
+        lh, la = float(lam["h"]), float(lam["a"])
+        P = lambda l, k: math.exp(-l) * l ** k / math.factorial(k)
+        return round(1 - sum(P(lh, i) * P(la, j) for i in range(4) for j in range(4) if i + j <= 3), 3)
+    except Exception:
+        return None
+
+
+def under_warn(p):
+    """언더 픽인데 4골 이상이 33% 넘는 경기 (시즌 85경기 49.4%, 실제 7경기 14%) → 추천에서 거름"""
+    f = p.get("first") or p
+    return f.get("mkt") == "언오버" and f.get("sel") == "under" and (p.get("g4") or 0) >= 0.33
+
+
 def rec_ok(p):
     """추천 탭 기준 (사이트 renderRec과 같게). 경기 시작 전까지 매번 다시 보고, 시작 뒤에는 그대로 둔다."""
     f = p.get("first") or p
@@ -260,6 +277,8 @@ def rec_ok(p):
     if 0.55 <= fin < 0.6 and f["mkt"] == "언오버":
         return False
     if fin >= 0.6 and p.get("cl") is not None and p["cl"] < 0.03:
+        return False
+    if under_warn(p):
         return False
     if f["mkt"] == "언오버" and "일정" not in pro:
         return False
@@ -402,6 +421,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
             if pk and pk.get("first") and not started and os.path.exists(gfile):
                 try:
                     pk["cl"] = close_gap(pk["first"], ((load(gfile, {}) or {}).get("an") or {}).get("pick") or {})
+                    pk["g4"] = goals4((((load(gfile, {}) or {}).get("an") or {}).get("lam")))
                 except Exception as e:
                     print("근소 계산 실패", eid, e)
             # 추천 여부: 경기 시작 전까지만 갱신 → 시작한 뒤에는 그날 추천했던 그대로 남음
@@ -459,7 +479,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 "state": m["state"], "detail": m.get("detail"), "done": m["done"],
                 "score": {"h": m.get("hs"), "a": m.get("as")} if m.get("hs") is not None and m["state"] != "pre" else None,
                 "h": team_js(m["h"]), "a": team_js(m["a"]),
-                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od", "rec", "cl", "sub", "manual", "drop")} if pk else None,
+                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od", "rec", "cl", "sub", "manual", "drop", "g4")} if pk else None,
                 "c": cands,
                 "pro": ((pk.get("first") or pk).get("pro") if pk else None),
                 "has": os.path.exists(gfile),
