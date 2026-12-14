@@ -399,6 +399,20 @@ body.hm .wrap{max-width:1440px}
 .hm-c4 .c4t{flex:0 1 auto;min-height:0;overflow-y:auto}
 .hm-c4 .nt{flex:1 1 240px;min-height:200px}
 .hm-pc .hm-nt{grid-template-columns:52px minmax(0,1fr) 12px;gap:9px;padding:8px 9px}.hm-pc .hm-nt .f{height:52px}.hm-pc .hm-nt .f b{font-size:17px}.hm-pc .hm-nt .f span{font-size:10px}.hm-pc .hm-nt p{font-size:12px}.hm-pc .hm-nt .a b{font-size:13px}.hm-pc .hm-nt .a img.nl{width:18px;height:18px}
+
+/* 서브 픽 · 점수 시나리오 */
+.sbk{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:2px 8px 2px 2px;font-size:12px;font-weight:700;color:var(--ink);background:var(--card);border:1.5px dashed #1A44A8;white-space:nowrap}
+.sbk em{font-style:normal;font-size:11px;font-weight:900;background:#F5C518;color:#0A1A45;border-radius:4px;padding:0 5px}.sbk b{color:#8A6A00;font-weight:900}
+[data-theme=dark] .sbk b{color:#F5C518}
+.subcard .sbh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.subcard .sbl{font-size:18px;font-weight:900;margin:8px 0 4px}.subcard .sbl b{color:#8A6A00;margin-left:6px}
+[data-theme=dark] .subcard .sbl b{color:#F5C518}
+.scs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 10px;max-width:520px}.scs span{display:flex;flex-direction:column;align-items:center;background:var(--soft);border-radius:10px;padding:5px 6px;font-size:11px;font-weight:700;color:var(--sub)}.scs span b{font-size:16px;font-weight:900;color:var(--ink)}
+.scs span:first-child{background:#0A1A45;color:#C7D3EE}.scs span:first-child b{color:#F5C518}
+.scgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.scg{display:flex;flex-direction:column;gap:6px}.sct{font-size:12px;font-weight:900;color:var(--main)}
+.scg>div:not(.sct){display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 38px;gap:8px;align-items:center;font-size:12px;font-weight:700}
+.scg .tr{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}.scg .tr i{display:block;height:8px;background:#1A44A8;border-radius:4px}
+.scg>div>b{text-align:right;font-weight:900}
 /* PC: 한 화면 4칸 */
 .hm-pc{display:grid;grid-template-columns:290px minmax(0,1.1fr) minmax(0,1fr) 310px;gap:16px;height:calc(var(--vh,100vh) - 100px)}
 html:not(.pc) .hm-pc{min-height:760px}
@@ -601,12 +615,15 @@ function go(k){const ds=IDX.dates;const i=ds.indexOf(cur)+k;if(i>=0&&i<ds.length
 async function setDay(d){cur=d;location.hash="#/d/"+d}
 async function loadDay(d){if(!DAY[d]||Date.now()-DAY[d]._t>60e3){DAY[d]=await J("data/"+d+".json");DAY[d]._t=Date.now()}return DAY[d]}
 let BT=null;
+// 서브 픽(고배당 참고): 메인과 다른 픽 중 배당 1.9 이상 · 모델이 시장보다 높게 본 것, 처음 고른 것 고정
+function subTag(x){return x&&x.res!=null?(x.res>0?`<span class="res h">적중</span>`:x.res<0?`<span class="res m">미적중</span>`:`<span class="res p">적특</span>`):""}
+function subRow(p){const x=p&&p.sub;if(!x)return "";return `<div class="pkrow"><span class="sbk"><em>서브</em>${esc(x.mkt)} ${esc(sLab(x.label))} <b>${(+x.od).toFixed(2)}</b></span>${subTag(x)}</div>`}
 function gameCard(g,my){
   const on=!!FOL[g.eid]; GOBJ[String(g.eid)]=g;
   return `<div class="gc${my?" mygc":""}" role="button" tabindex="0" onclick="location.hash='#/g/${g.eid}'"><button class="cbell${on?" on":""}" data-bell="${g.eid}" aria-label="골 알림·My게임" onclick="toggleGoal('${g.eid}',event)">${BELL}</button><div class="row">${statusCell(g)}
         <div class="tm l"><div class="tmn"><b>${esc(sn(g.h.ko))}</b></div>${img(g.h)}</div>${scoreCell(g)}
         <div class="tm">${img(g.a)}<div class="tmn"><b>${esc(sn(g.a.ko))}</b></div></div></div>
-        ${g.pick?`<div class="pkrow">${pickChip(g.pick,false,g)}</div>${nowRow(g.pick,g)}${addRow(g)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
+        ${g.pick?`<div class="pkrow">${pickChip(g.pick,false,g)}</div>${subRow(g.pick)}${nowRow(g.pick,g)}${addRow(g)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
 }
 // 리그 묶음 안에서 진행 중인 경기를 맨 위로(여러 개면 시작 시간 순), 나머지는 원래 순서
 const isLiveG=g=>{const L=LIVE[g.eid];return L?L.state==="in":g.state==="in"};
@@ -1034,6 +1051,18 @@ let G=null, tab="all";
 function teamName(s){return s==="h"?G.h.ko:G.a.ko}
 function wdlChip(r){return `<span class="wdl ${r}">${r==="W"?"승":r==="D"?"무":"패"}</span>`}
 function recStr(x){return x&&x.n?`${x.w}승 ${x.d}무 ${x.l}패`:"기록 없음"}
+// 점수 시나리오: 모델 기대 득점으로 점수별 확률(대략)과 묶음 확률
+function scoreBox(lam,H,A){
+  const P=(l,k)=>{let f=1;for(let i=2;i<=k;i++)f*=i;return Math.exp(-l)*Math.pow(l,k)/f},M=[];
+  for(let i=0;i<=9;i++)for(let j=0;j<=9;j++)M.push([i,j,P(lam.h,i)*P(lam.a,j)]);
+  const s=f=>M.reduce((a,[i,j,v])=>a+(f(i,j)?v:0),0),top=M.slice().sort((a,b)=>b[2]-a[2]).slice(0,8);
+  const bar=(l,p)=>`<div><span>${esc(l)}</span><div class="tr"><i style="width:${Math.round(p*100)}%"></i></div><b>${Math.round(p*100)}%</b></div>`;
+  const grp=(t,rows)=>`<div class="scg"><div class="sct">${t}</div>${rows.map(r=>bar(r[0],r[1])).join("")}</div>`;
+  return `<div class="card pad scbox"><h2 style="margin:0 0 4px">점수 시나리오 <span class="small">모델 기대 득점 ${lam.h} : ${lam.a} 기준 · 대략값</span></h2>
+    <div class="scs">${top.map(([i,j,v])=>`<span><b>${i}:${j}</b>${Math.round(v*1000)/10}%</span>`).join("")}</div>
+    <div class="scgs">${grp("결과",[[H+" 승",s((i,j)=>i>j)],["무승부",s((i,j)=>i==j)],[A+" 승",s((i,j)=>i<j)]])}
+    ${grp("골 수",[["0~1골",s((i,j)=>i+j<=1)],["2골",s((i,j)=>i+j==2)],["3골",s((i,j)=>i+j==3)],["4골 이상",s((i,j)=>i+j>=4)]])}
+    ${grp("묶음",[[H+" 승 + 3골 이상",s((i,j)=>i>j&&i+j>=3)],[H+" 안 짐 + 3골 이상",s((i,j)=>i>=j&&i+j>=3)],[A+" 안 짐 + 2골 이하",s((i,j)=>j>=i&&i+j<=2)],["양팀 득점",s((i,j)=>i>0&&j>0)],["0:0 또는 1:1",s((i,j)=>i==j&&i<=1)]])}</div></div>`}
 async function renderGame(eid){
   G=await J("data/g/"+eid+".json"); const an=G.an, p=an.pick, mk=an.markets; if(isApp())pushPrep();
   const L=LIVE[eid]; const stt=an.pick_state||{};
@@ -1058,6 +1087,11 @@ async function renderGame(eid){
    ${same?`<div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"gon":"goff"}">${g}</span>`).join("")}<span class="gcnt">그림 ${F.aligned!=null?F.aligned:an.story.aligned}/5</span>${hasF?chgTag(F.aligned,an.story.aligned,stt.at,true):""}</div>`:`<div class="grps"><span class="gcnt">그림 ${F.aligned}/5</span></div>`}
    ${same&&hasF?`<div style="font-size:11px;color:#DCE5FA">${stt.lineup?"라인업 반영 후에도":"지금 데이터로 다시 봐도"} 같은 픽 · 지금 최종 확률 ${pct(p.fin)}</div>`:""}
    <div style="font-size:11px;opacity:.8">최종 확률 = 모델 분석 50% + 배당 50%. 이번 시즌 검증에서 같은 방향 갈래 3개 이상인 픽 적중률 65%대, 2개 이하는 51%대.</div></div>`;
+  {const SB=(DG&&DG.pick&&DG.pick.sub)||an.sub;
+   if(SB)h+=`<div class="card pad subcard"><div class="sbh"><span class="sbk"><em>서브</em>고배당 참고</span><span class="small">${esc(SB.at||"")} 고정 · 추천·조합 기준엔 안 들어가요</span>${subTag(SB)}</div>
+     <div class="sbl">${esc(SB.mkt)} · ${esc(SB.label)} <b>${(+SB.od).toFixed(2)}배</b></div>
+     <div class="small">모델 ${pct(SB.p)} · 배당이 본 확률 ${pct(SB.imp)} → 모델이 <b>${Math.round((SB.p-SB.imp)*1000)/10}%p</b> 더 높게 봤어요. 메인과 다른 종류에서만 골라요. 메인보다 덜 맞지만 맞으면 배당이 커요. (지난 시즌 시험 665경기: 적중 39%, 같은 돈씩 걸면 메인과 비슷하게 조금 손해)</div></div>`;
+   if(an.lam&&an.lam.h!=null)h+=scoreBox(an.lam,sn(G.h.ko),sn(G.a.ko));}
   // ── 결과 복기: 미적중이면 운 탓(억까)이었는지, 경기 기록과 함께
   if(F.luck&&F.res!=null&&F.res<0){
     const L=F.luck, H=esc(G.h.ko), A=esc(G.a.ko);
@@ -1200,6 +1234,8 @@ async function renderReport(){
   const t=(title,obj)=>`<h3>${title}</h3><table><tr><th class="l">구분</th><th>경기</th><th>적중</th><th>미적중</th><th>적특</th><th>적중률</th></tr>${Object.entries(obj).map(([k,v])=>`<tr><td class="l">${esc(k)}</td><td>${v.n}</td><td>${v.hit}</td><td>${v.miss}</td><td>${v.push}</td><td><b>${v.rate==null?"–":(v.rate*100).toFixed(1)+"%"}</b></td></tr>`).join("")}</table>`;
   let h=repTabs("r")+`<div class="card pad"><h2>모델 성적</h2><div class="small">반적중·반미적중 포함, 적특 제외 적중률</div>`;
   const FR=R.first;
+  const SR=R.sub;
+  if(SR&&SR.n){h+=`<h2 style="margin-top:12px">서브 픽 (고배당 참고) 성적</h2><div class="small">메인과 다른 종류 중 배당 1.9 이상 · 모델이 시장보다 가장 높게 본 것. 같은 돈씩 걸었을 때 수익률 ${SR.roi!=null?(SR.roi>0?"+":"")+Math.round(SR.roi*1000)/10+"%":"–"}</div>`+t("전체",{"서브 픽 전체":SR})+t("종류별",SR.mkt)}
   if(FR){h+=`<h2 style="margin-top:12px">첫 픽 (고정) 성적</h2><div class="small">경기마다 처음 나온 픽을 그 라인으로 채점 — 사이트의 메인 픽</div>`+t("전체",{"첫 픽 전체":FR.all})+t("시장별",FR.mkt)+t("그림",FR.aligned)+(FR.fin?t("최종 확률 구간",FR.fin):"")+t("라인업 위험도",FR.risk)+(FR.comp?t("대회별",FR.comp):"")+t("첫 픽 vs 지금 판단",FR.vs)+(FR.rec&&FR.rec.n?t("추천 탭에 올랐던 첫 픽",{"추천 픽":FR.rec}):"")+(FR.luck?`<div class="small" style="margin-top:6px">첫 픽 미적중 ${FR.luck.miss}개 중 억까 ${FR.luck.luck}개 — 85분 이후 골로 뒤집혔거나, 기대득점(xG)·유효슈팅으로는 적중 쪽이었거나, 고른 팀이 일찍 퇴장당한 경기예요. 운이 나빴던 거라 모델은 고치지 않아요.</div>`:"")+(FR.pass?`<h3>패스 신호</h3><div class="small">라인업 발표 뒤 픽 종류가 바뀐 경기(승무패·핸디 ↔ 언오버, 라인 이동 없음). 반반 근처면 신호가 맞는 거예요. 시즌 검증: 첫 픽 51.4%, 바뀐 픽 51.9%</div>`+t("",FR.pass).replace("<h3></h3>",""):"");
     if(FR.recent&&FR.recent.length) h+=`<h3>최근 첫 픽</h3><table><tr><th>날짜</th><th>대회</th><th class="l">경기</th><th class="l">픽</th><th>스코어</th><th>결과</th></tr>${FR.recent.map(r=>`<tr><td>${kst(r.d).toISOString().slice(5,10)}</td><td>${esc(r.c)}</td><td class="l">${esc(r.m)}</td><td class="l">${esc(r.mkt)} ${esc(r.pick)}</td><td>${esc(r.s||"")}</td><td>${resTag(r.res)}${r.lk?`<span class="res lk">억까</span>`:""}</td></tr>`).join("")}</table>`;}
   h+=`<h2 style="margin-top:18px">라인업 반영 판단 성적</h2><div class="small">라인업 발표(또는 킥오프 40분 전) 시점 판단으로 채점</div>`;

@@ -193,6 +193,29 @@ def pick_dec(pk, mk):
         return None
 
 
+def pick_sub(an, first):
+    """서브 픽(고배당 참고): 메인(첫 픽)과 다른 픽 중 배당 1.9 이상이고 모델이 시장보다 높게 본 것 중 차이가 가장 큰 것.
+    메인과 다른 종류만. 지난 시즌 시험 665경기: 적중 39%, 수익률 -1.8% (메인 63%, -2.4%). 처음 고른 걸 고정."""
+    mk = an.get("markets") or {}
+    best = None
+    for a in (an.get("pick") or {}).get("alts") or []:
+        if "sel" not in a or a.get("p") is None or a.get("imp") is None:
+            continue
+        if a["mkt"] == first.get("mkt"):   # 같은 종류(반대쪽 포함)는 메인과 부딪혀서 뺌
+            continue
+        od = pick_dec(a, mk)
+        if not od or od < 1.9:
+            continue
+        d = a["p"] - a["imp"]
+        if d > 0 and (best is None or d > best[0]):
+            best = (d, a, od)
+    if not best:
+        return None
+    d, a, od = best
+    return {"mkt": a["mkt"], "sel": a["sel"], "label": a["label"], "line": a.get("line"), "p": a["p"], "imp": a["imp"],
+            "fin": a.get("fin"), "od": round(od, 2), "at": now_kst().strftime("%m-%d %H:%M")}
+
+
 def is_pass(p):
     """패스: 라인업 발표 뒤 픽 종류가 바뀐 경기 (승무패·핸디 ↔ 언오버, 라인 이동 없음). 사이트의 isPass와 같은 기준."""
     f = p.get("first")
@@ -300,11 +323,19 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                     # 첫 픽이 지금 픽과 같으면 그 픽을 받쳐준 갈래를 최신으로 맞춰 둠 (추천 탭용, 표시 전용)
                     if first and pick_key(first) == pick_key(cur):
                         first["pro"] = pro
+                    # 서브 픽: 첫 픽이 생긴 뒤 처음 고른 것을 고정
+                    sub = old.get("sub")
+                    if first and not sub:
+                        try:
+                            sub = pick_sub(an, first)
+                        except Exception:
+                            sub = None
                     picks[eid] = dict(cur, comp=m["comp"], date=m["date"], h=m["h"]["name"], a=m["a"]["name"],
                                       locked=bool(lock), lineup=bool(lu), has_odds=p.get("has_odds"),
-                                      al_prev=al_prev, al_chg=al_chg, first=first)
+                                      al_prev=al_prev, al_chg=al_chg, first=first, sub=sub)
                     an["pick_state"] = {"locked": bool(lock), "lineup": bool(lu), "at": cur["at"], "al_prev": al_prev, "al_chg": al_chg}
                     an["first"] = first
+                    an["sub"] = sub
                     an["line_chg"] = line_change(first, an)
                     save(gfile, {"eid": eid, "comp": m["comp"], "compKo": COMP_KO[m["comp"]], "kick": m["date"],
                                  "h": team_js(m["h"]), "a": team_js(m["a"]), "venue": m.get("venue"), "an": an,
@@ -328,6 +359,8 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 pk["res"] = settle(pk, m["hs"], m["as"]); pk["score"] = f"{m['hs']}-{m['as']}"
             if pk and pk.get("first") and m["done"] and m.get("hs") is not None and "res" not in pk["first"]:
                 pk["first"]["res"] = settle(pk["first"], m["hs"], m["as"])
+            if pk and pk.get("sub") and m["done"] and m.get("hs") is not None and "res" not in pk["sub"]:
+                pk["sub"]["res"] = settle(pk["sub"], m["hs"], m["as"])
             # 첫 픽 배당이 없으면 저장된 분석의 시장에서 채움 (조합 계산용)
             if pk and pk.get("first") and pk["first"].get("od") is None and os.path.exists(gfile):
                 g0 = load(gfile, {}) or {}
@@ -410,7 +443,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 "state": m["state"], "detail": m.get("detail"), "done": m["done"],
                 "score": {"h": m.get("hs"), "a": m.get("as")} if m.get("hs") is not None and m["state"] != "pre" else None,
                 "h": team_js(m["h"]), "a": team_js(m["a"]),
-                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od", "rec", "cl")} if pk else None,
+                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od", "rec", "cl", "sub")} if pk else None,
                 "c": cands,
                 "pro": ((pk.get("first") or pk).get("pro") if pk else None),
                 "has": os.path.exists(gfile),
@@ -425,6 +458,8 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
             pk["res"] = settle(pk, m["hs"], m["as"]); pk["score"] = f"{m['hs']}-{m['as']}"
         if m and pk.get("first") and "res" not in pk["first"] and m["done"] and m.get("hs") is not None:
             pk["first"]["res"] = settle(pk["first"], m["hs"], m["as"])
+        if m and pk.get("sub") and "res" not in pk["sub"] and m["done"] and m.get("hs") is not None:
+            pk["sub"]["res"] = settle(pk["sub"], m["hs"], m["as"])
         if m and not pk.get("locked") and m["state"] in ("in", "post"):
             pk["locked"] = True; pk["late"] = True
     save(PICKS, picks)
@@ -594,6 +629,9 @@ def record(picks):
     graded = [p for p in picks.values() if p.get("first") and p["first"].get("res") is not None]
     pas = [p for p in graded if is_pass(p)]
     out["first"]["rec"] = agg([p["first"] for p in graded if p.get("rec")])
+    subs = [p["sub"] for p in picks.values() if p.get("sub") and p["sub"].get("res") is not None]
+    _pf = [((x.get("od") or 0) - 1) * x["res"] if x["res"] > 0 else x["res"] for x in subs if x["res"] != 0]
+    out["sub"] = dict(agg(subs), roi=round(sum(_pf) / len(_pf), 3) if _pf else None, mkt={k: agg([x for x in subs if x["mkt"] == k]) for k in ("승무패", "핸디", "언오버")})
     out["first"]["pass"] = {"패스 붙은 첫 픽": agg([p["first"] for p in pas]),
                             "패스 붙은 바뀐 새 픽": agg([p for p in pas if p.get("res") is not None]),
                             "패스 아닌 첫 픽 (라인업 확정 경기)": agg([p["first"] for p in graded if p.get("lineup") and not is_pass(p)])}
