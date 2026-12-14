@@ -386,19 +386,19 @@ body.hm .wrap{max-width:1440px}
 .hm-nt.l .f{background:#FFEDD5;color:#9A3412}
 .hm-nt.o .f{background:#DCE5FA;color:#10307F}
 .hm-nt .t{min-width:0;display:flex;flex-direction:column;gap:3px}
-.hm-nt .a b{display:inline-flex;align-items:center;gap:6px;min-width:0}.hm-nt .a img.nl{width:20px;height:20px;object-fit:contain;flex-shrink:0}
+.hm-nt .a b{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}.hm-nt .a b span{overflow:hidden;text-overflow:ellipsis;font-size:inherit;font-weight:inherit;color:inherit}.hm-nt .a img.nl{width:20px;height:20px;object-fit:contain;flex-shrink:0}
 .hm-nt .a{display:flex;align-items:baseline;justify-content:space-between;gap:6px}.hm-nt .a b{font-size:14px;font-weight:900}.hm-nt .a span{font-size:11px;font-weight:700;color:var(--sub);white-space:nowrap}
 .hm-nt p{margin:0;font-size:13px;font-weight:700;line-height:1.35}.hm-nt p b{color:var(--main);font-weight:900}
 [data-theme=dark] .hm-nt p b{color:#9DB8FF}
 .hm-nt .br{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.hm-nt .br i{display:block;height:6px;border-radius:3px}
 .hm-nt.w .br i{background:#1A44A8}.hm-nt.l .br i{background:#F59E0B}.hm-nt.o .br i{background:#9AB2EC}
-.hm-nt small{font-size:11px;font-weight:700;color:var(--sub)}
+.hm-nt small{font-size:11px;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hm-nt svg{color:var(--sub)}
 .hm-phone .nt .hm-scroll{max-height:440px}
 .hm-c4{display:flex;flex-direction:column;gap:14px;min-height:0}
 .hm-c4 .c4t{flex:0 1 auto;min-height:0;overflow-y:auto}
 .hm-c4 .nt{flex:1 1 240px;min-height:200px}
-.hm-pc .hm-nt{grid-template-columns:56px minmax(0,1fr) 14px;gap:10px;padding:8px 10px}.hm-pc .hm-nt .f{height:54px}.hm-pc .hm-nt .f b{font-size:18px}
+.hm-pc .hm-nt{grid-template-columns:52px minmax(0,1fr) 12px;gap:9px;padding:8px 9px}.hm-pc .hm-nt .f{height:52px}.hm-pc .hm-nt .f b{font-size:17px}.hm-pc .hm-nt .f span{font-size:10px}.hm-pc .hm-nt p{font-size:12px}.hm-pc .hm-nt .a b{font-size:13px}.hm-pc .hm-nt .a img.nl{width:18px;height:18px}
 /* PC: 한 화면 4칸 */
 .hm-pc{display:grid;grid-template-columns:290px minmax(0,1.1fr) minmax(0,1fr) 310px;gap:16px;height:calc(var(--vh,100vh) - 100px)}
 html:not(.pc) .hm-pc{min-height:760px}
@@ -1247,8 +1247,8 @@ const NTK={"승":["w","승리"],"무패":["w","무패"],"패":["l","패배"],"�
 function ntCard(it){const k=NTK[it.kind]||["o",it.kind],r=it.n?it.k/it.n:0;
   const body=esc(it.text.replace(it.team+", ","")).replace(/(\d+)(경기)/g,'<b>$1</b>$2');
   return `<a class="hm-nt ${k[0]}" ${hGo(it.eid)}><div class="f"><b>${it.k}<i>/${it.n}</i></b><span>${k[1]}</span></div>
-    <div class="t"><div class="a"><b>${it.logo?img({logo:it.logo},"nl"):""}${esc(sn(it.team))}</b><span>${esc(it.compKo)} · ${hWhen(it.kick)}</span></div><p>${body}</p>
-    <div class="br"><i style="width:${Math.round(r*100)}%"></i></div><small>${esc(sn(it.h))} - ${esc(sn(it.a))}</small></div>${HCHEV}</a>`}
+    <div class="t"><div class="a"><b>${it.logo?img({logo:it.logo},"nl"):""}<span>${esc(sn(it.team))}</span></b></div><p>${body}</p>
+    <div class="br"><i style="width:${Math.round(r*100)}%"></i></div><small>${esc(sn(it.h))} - ${esc(sn(it.a))} · ${esc(it.compKo)} · ${hWhen(it.kick)}</small></div>${HCHEV}</a>`}
 function hNotes(N){const now=Date.now(),xs=((N&&N.items)||[]).filter(x=>Date.parse(x.kick)>now);
   if(!xs.length)return "";
   return `<div class="hm-sec grow nt"><div class="hm-h"><h2>눈여겨볼 기록</h2><small>참고용 · 모델과 별개</small></div><div class="hm-scroll">${xs.map(ntCard).join("")}</div></div>`}
