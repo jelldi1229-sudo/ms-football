@@ -41,7 +41,7 @@ def main(hi=0.65, lo=0.35):
         la = r["bl"][1] * math.exp(sum(v[1] for v in r["mg"].values()))
         M = MD.score_matrix(lh, la, draw_boost=r.get("db") or 0)
         p_odd = float(sum(M[i, j] for i in range(M.shape[0]) for j in range(M.shape[1]) if (i + j) % 2 == 1))
-        sig = {"모델": 1 if p_odd >= 0.5 else -1}
+        sig = {"모델": 1 if p_odd >= 0.5 else -1} if abs(p_odd - 0.5) >= 0.03 else {}   # 모델은 반반에서 3%p 넘게 멀 때만
         h2h = [x for x in book.by_pair[frozenset((hid, aid))] if x["done"] and x.get("hs") is not None
                and parse_utc(x["date"]) < t and parse_utc(x["date"]) > t - dt.timedelta(days=3650)]
         ss = MD.season_start(t) - dt.timedelta(days=365)
@@ -103,4 +103,8 @@ def main(hi=0.65, lo=0.35):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    main(*(float(x) for x in a[:2]))
+    if a:
+        main(*(float(x) for x in a[:2]))
+    else:
+        for hi, lo in ((0.65, 0.35), (0.7, 0.3), (0.75, 0.25)):
+            print("\n==========", hi, lo); main(hi, lo)
