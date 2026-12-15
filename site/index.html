@@ -842,8 +842,14 @@ async function pollLive(){
 }
 // ── 점수 새로고침 버튼: 누르면 바로 모든 대회(컵 포함) 실시간 점수를 다시 받아옴
 let refreshing=false, lastAllAt="";
-async function refreshAll(btn){
+let rfSeen=0, rfMine=0;
+// 다른 기기에서 새로고침을 눌렀는지 확인 (기기 연결 코드가 있을 때만)
+async function rfCheck(){if(!SYNC||refreshing)return;try{const U=await syncUrl();if(!U)return;
+  const j=await (await fetch(U+"/rf?c="+SYNC+"&_="+Date.now(),{cache:"no-store"})).json();const t=+j.t||0;
+  if(!rfSeen){rfSeen=t||1;return} if(t>rfSeen){rfSeen=t;if(t!==rfMine)refreshAll(null,true)}}catch(e){}}
+async function refreshAll(btn,remote){
   if(refreshing)return; refreshing=true;
+  if(!remote&&SYNC){try{const U=await syncUrl();if(U){const j=await (await fetch(U+"/rf",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({c:SYNC})})).json();if(j.t){rfMine=j.t;rfSeen=Math.max(rfSeen,j.t)}}}catch(e){}}
   if(btn){btn.classList.add("on");btn.querySelector(".rft").textContent="새로고침 중…"}
   try{
     const now=Date.now(), f=x=>new Date(x).toISOString().slice(0,10).replace(/-/g,"");
@@ -861,11 +867,12 @@ async function refreshAll(btn){
     if(ok){lastOk=Date.now();const d=new Date(Date.now()+9*3600e3);lastAllAt=d.toISOString().slice(11,19)}
     liveBadge(any);
     const r=route(); if(r.v==="home") paintHome(); else if(r.v==="list") renderListQuick(); else if(r.v==="game") updateGameScore(); else if(r.v==="picks") renderPicks(); else if(r.v==="my") renderMy();
-    const at=document.getElementById("rfat"); if(at)at.textContent=ok?"마지막 "+lastAllAt+" · 전체 대회":"받아오지 못했어요 · 다시 눌러 주세요";
+    if(ok)lastAllAt+=(remote?" · 다른 기기에서 누름":SYNC?" · 연결된 기기도 함께":" · 이 기기만");
+    const at=document.getElementById("rfat"); if(at)at.textContent=ok?"마지막 "+lastAllAt:"받아오지 못했어요 · 다시 눌러 주세요";
   }finally{refreshing=false; const b=document.getElementById("rfbtn"); if(b){b.classList.remove("on");b.querySelector(".rft").textContent="점수 새로고침"}}
 }
 function renderListQuick(){document.querySelectorAll(".gc").forEach(()=>{});renderList()}
-function startLive(){if(liveTimer)return;pollLive();liveTimer=setInterval(()=>{if(document.visibilityState==="visible")pollLive()},15e3);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pollLive()})}
+function startLive(){if(liveTimer)return;pollLive();liveTimer=setInterval(()=>{if(document.visibilityState==="visible"){pollLive();rfCheck()}},10e3);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){pollLive();rfCheck()}})}
 // ── 나의 배팅: 경기 카드에서 픽 담기 → 아래 바에서 조합 → 이 기기에 저장 (다른 기기와는 공유 안 됨)
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const GOBJ={}; let SLIP=LS.get("msf_slip",[]), BETS=LS.get("msf_bets",[]), slipOpen=false;

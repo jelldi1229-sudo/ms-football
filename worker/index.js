@@ -161,6 +161,19 @@ export default {
       }
     }
 
+    // 점수 새로고침 연동: 같은 연결 코드 기기 중 하나가 누르면 시각을 남기고, 다른 기기들이 10초마다 확인해서 따라 새로고침
+    if (u.pathname === "/rf") {
+      let code = u.searchParams.get("c");
+      if (req.method === "POST") { const b = await req.json().catch(() => ({})); code = b.c; }
+      if (!/^[A-Z2-9]{8}$/.test(code || "")) return json({ ok: false, err: "코드 오류" }, 400);
+      if (req.method === "POST") {
+        const t = Date.now(); await env.KV.put("rf:" + code, String(t), { expirationTtl: 86400 });
+        return json({ ok: true, t });
+      }
+      const t = +(await env.KV.get("rf:" + code)) || 0;
+      return new Response(JSON.stringify({ ok: true, t }), { headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
+    }
+
     if (u.pathname === "/status") {
       const subs = await getSubs(env); const st = (await env.KV.get("st", "json")) || {};
       const games = {};
