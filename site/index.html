@@ -448,6 +448,12 @@ body.hm .wrap{max-width:1440px}
 .hm-nt small{font-size:11px;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hm-nt svg{color:var(--sub)}
 .hm-phone .nt .hm-scroll{max-height:440px}
+/* 휴대폰 예정 경기: 세로 스크롤 대신 옆으로 넘기기 (페이지 스크롤과 안 겹치게) */
+.hm-row .dd2{display:none}
+.hm-phone .hm-scroll.up{flex-direction:row;overflow-x:auto;overflow-y:hidden;max-height:none;padding:2px 2px 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
+.hm-phone .hm-scroll.up::-webkit-scrollbar{display:none}
+.hm-phone .hm-scroll.up .hm-row{flex:0 0 80%;scroll-snap-align:start}
+.hm-phone .hm-scroll.up .hm-dd{display:none}.hm-phone .hm-scroll.up .dd2{display:inline}
 .hm-c4{display:flex;flex-direction:column;gap:14px;min-height:0}
 .hm-c4 .c4t{flex:0 1 auto;min-height:0;overflow-y:auto}
 .hm-c4 .nt{flex:1 1 240px;min-height:200px}
@@ -828,7 +834,7 @@ async function pollLive(){
   if(r0.v==="game"&&G){const k=Date.parse(G.kick);if(Date.now()>k-20*60e3&&Date.now()<k+4*3600e3) await pollGame(); return;}
   const D=r0.v==="my"?{games:MYG}:DAY[cur]; const now=Date.now();
   // 진행 중이거나 곧 시작하는 경기
-  const GG=D?(D.games||[]).concat(r0.v==="list"&&kindF==="cup"?(D.cups||[]):[]):[];
+  const GG=D?(D.games||[]).concat(r0.v==="list"&&kindF==="cup"?(D.cups||[]):(D.cups||[]).filter(g=>FOL[g.eid])):[];
   const hotG=D?GG.filter(g=>{const k=Date.parse(g.kick);const L=LIVE[g.eid];return (L?L.state==="in":false)||(now>k-20*60e3&&(now<k+3*3600e3||(g.state==="in"&&now<k+12*3600e3))&&!(L&&L.state==="post"))}):[];
   let any=false, ok=0;
   if(D&&hotG.length&&hotG.length<=12){
@@ -1600,9 +1606,10 @@ async function homeData(){
   const R=await J("data/record.json").catch(()=>null);
   NOTES=await J("data/notes.json?z="+Date.now()).catch(()=>null);
   const D={}; await Promise.all(IDX.dates.map(async d=>{try{D[d]=await loadDay(d)}catch(e){}}));
-  const all=[],seen={};
+  const all=[],cups=[],seen={};
   for(const d of IDX.dates)((D[d]&&D[d].games)||[]).forEach(g=>{const k=String(g.eid);if(seen[k])return;seen[k]=1;all.push(g);GOBJ[k]=g;GINFO[k]=ginfo(g)});
-  return {R,D,all,N:NOTES};
+  for(const d of IDX.dates)((D[d]&&D[d].cups)||[]).forEach(g=>{const k=String(g.eid);if(seen[k])return;seen[k]=1;cups.push(g);GOBJ[k]=g;GINFO[k]=ginfo(g)});
+  return {R,D,all,cups,N:NOTES};
 }
 // ── 구단 기록 (전 구단, 참고용)
 let TREC=null;
@@ -1697,11 +1704,11 @@ function hUp(all,shown,wait){
   if(!up.length) return `<div class="hm-sec grow">${head}<div class="hm-empty"><b>예정된 경기가 없어요</b></div></div>`;
   const R=new Set(shown.map(g=>String(g.eid))), Wt=new Set(wait.map(g=>String(g.eid)));
   let h="",lastD="";
-  up.forEach(g=>{const d=kday(g.kick);if(d!==lastD){lastD=d;const x=kst(g.kick);h+=`<div class="hm-dd">${d===KT()?"오늘 · ":""}${x.getUTCMonth()+1}/${x.getUTCDate()} (${DOW[x.getUTCDay()]})</div>`}
+  up.forEach(g=>{const d=kday(g.kick),x0=kst(g.kick),dLab=d===KT()?"오늘":`${x0.getUTCMonth()+1}/${x0.getUTCDate()}(${DOW[x0.getUTCDay()]})`;if(d!==lastD){lastD=d;const x=kst(g.kick);h+=`<div class="hm-dd">${d===KT()?"오늘 · ":""}${x.getUTCMonth()+1}/${x.getUTCDate()} (${DOW[x.getUTCDay()]})</div>`}
     const k=R.has(String(g.eid))?"rec":Wt.has(String(g.eid))?"wait":"";
     const tag=k==="rec"?`<span class="hm-tag g">추천</span>`:k==="wait"?`<span class="hm-tag b">라인업 나오면 추천 가능</span>`:"";
-    h+=`<a class="hm-row ${k}" ${hGo(g.eid)}><div style="min-width:0"><div class="tl"><b>${hm(g.kick)}</b> · ${esc(g.compKo)}${tag}</div><div class="mt">${esc(sn(g.h.ko))} - ${esc(sn(g.a.ko))}</div><div class="ch">${g.pick?hCl(g)+hAl(g)+hPk(g)+hRk(g):""}</div></div>${HCHEV}</a>`});
-  return `<div class="hm-sec grow">${head}<div class="hm-scroll">${h}</div><div class="hm-note">밀어서 더 보기 · 경기를 누르면 상세 화면</div></div>`;
+    h+=`<a class="hm-row ${k}" ${hGo(g.eid)}><div style="min-width:0"><div class="tl"><b><span class="dd2">${dLab} </span>${hm(g.kick)}</b> · ${esc(g.compKo)}${tag}</div><div class="mt">${esc(sn(g.h.ko))} - ${esc(sn(g.a.ko))}</div><div class="ch">${g.pick?hCl(g)+hAl(g)+hPk(g)+hRk(g):""}</div></div>${HCHEV}</a>`});
+  return `<div class="hm-sec grow">${head}<div class="hm-scroll up">${h}</div><div class="hm-note">${isPCHome()?"밀어서 더 보기":"옆으로 넘겨서 더 보기"} · 경기를 누르면 상세 화면</div></div>`;
 }
 function hTierOf(g){const f=hFP(g),fin=hFIN(g),al=f.aligned||0,pro=g.pro||[];
   if(fin>=0.7) return ["s","48경기 중 81%"]; if(fin>=0.65&&al>=4) return ["s","103경기 중 75%"];
@@ -1759,13 +1766,13 @@ function hYest(all){
 }
 function paintHome(){
   if(!HM||route().v!=="home") return;
-  const {R,D,all,N}=HM, sp=hRecSplit(all), pc=isPCHome(), nt=hNotes(N);
+  const {R,D,all,cups,N}=HM, sp=hRecSplit(all), pc=isPCHome(), nt=hNotes(N);
   document.body.classList.toggle("hm",pc);
-  const hero=hHero(R,D), mk=hMk(R), lg=hLeague(R), fav=hFav(all), rec=hRec(sp.shown), up=hUp(all,sp.shown,sp.wait), tiers=hTiers(sp.shown), wait=hWait(all,sp.wait), y=hYest(all);
-  const sc=document.querySelector(".hm-scroll"), st=sc?sc.scrollTop:0;
+  const hero=hHero(R,D), mk=hMk(R), lg=hLeague(R), fav=hFav(all.concat(cups||[])), rec=hRec(sp.shown), up=hUp(all,sp.shown,sp.wait), tiers=hTiers(sp.shown), wait=hWait(all,sp.wait), y=hYest(all);
+  const sc=document.querySelector(".hm-scroll.up"), st=sc?sc.scrollTop:0, sl=sc?sc.scrollLeft:0;
   app.innerHTML=pc?`<div class="hm-pc"><div>${hero}${mk}${lg}</div><div>${rec}${up}</div><div>${fav}${wait}${y}</div><div class="hm-c4"><div class="c4t">${tiers}</div>${nt}</div></div>`
     :`<div class="hm-phone">${hero}${mk}${fav}${rec}${up}${nt}${tiers}${wait}${y}${lg}</div>`;
-  const sc2=document.querySelector(".hm-scroll"); if(sc2)sc2.scrollTop=st;
+  const sc2=document.querySelector(".hm-scroll.up"); if(sc2){sc2.scrollTop=st;sc2.scrollLeft=sl}
   hmFitH();
 }
 async function renderHome(){
