@@ -49,10 +49,10 @@ def probe():
 
 
 # ───────────── 3way 핸디(유럽식 핸디) 배당: 로또픽 후보 전용 ─────────────
-# 우리 16개 대회 → API-Football 리그 번호 (시즌은 시작 연도)
+# 우리 17개 대회 → API-Football 리그 번호 (시즌은 시작 연도)
 LEAGUES = {"eng.1": 39, "eng.2": 40, "esp.1": 140, "fra.1": 61, "ita.1": 135, "ger.1": 78,
            "ned.1": 88, "por.1": 94, "uefa.champions": 2, "uefa.europa": 3, "jpn.1": 98, "ksa.1": 307,
-           "sco.1": 179, "bel.1": 144, "tur.1": 203, "ita.2": 136}
+           "sco.1": 179, "bel.1": 144, "tur.1": 203, "ita.2": 136, "esp.2": 141}
 EH = os.path.join(CACHE, "eh.json")
 USE = os.path.join(CACHE, "apisports_use.json")
 BET365 = 8

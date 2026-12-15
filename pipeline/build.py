@@ -265,7 +265,11 @@ def under_warn(p):
     return f.get("mkt") == "언오버" and f.get("sel") == "under" and (p.get("g4") or 0) >= 0.33
 
 
-def rec_ok(p):
+# 리그별 추가 조건: 스페인 2부는 확률 65% 이상 픽이 오히려 덜 맞음 (시험 63경기 57.1%, 수익률 -15%) → 추천 제외
+REC_MAXFIN = {"esp.2": 0.65}
+
+
+def rec_ok(p, comp=None):
     """추천 탭 기준 (사이트 renderRec과 같게). 경기 시작 전까지 매번 다시 보고, 시작 뒤에는 그대로 둔다."""
     f = p.get("first") or p
     pro = f.get("pro")
@@ -279,6 +283,8 @@ def rec_ok(p):
     if fin >= 0.6 and p.get("cl") is not None and p["cl"] < 0.03:
         return False
     if under_warn(p):
+        return False
+    if comp in REC_MAXFIN and fin >= REC_MAXFIN[comp]:
         return False
     if f["mkt"] == "언오버" and "일정" not in pro:
         return False
@@ -426,7 +432,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                     print("근소 계산 실패", eid, e)
             # 추천 여부: 경기 시작 전까지만 갱신 → 시작한 뒤에는 그날 추천했던 그대로 남음
             if pk and not started:
-                pk["rec"] = rec_ok(pk)
+                pk["rec"] = rec_ok(pk, m["comp"])
                 # 직접 넣은 추천 (model/manual_rec.json): 모델 추천과 성적을 따로 셈
                 if eid in MANUAL and pk.get("first"):
                     pk["rec"] = True; pk["manual"] = True
@@ -438,7 +444,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
             if pk:
                 pk["drop"] = bool(eid in SEEN and not pk.get("rec"))
             elif pk and "rec" not in pk:
-                pk["rec"] = rec_ok(pk)   # 이 기능 이전에 시작한 경기: 고정된 상태로 한 번만 채움
+                pk["rec"] = rec_ok(pk, m["comp"])   # 이 기능 이전에 시작한 경기: 고정된 상태로 한 번만 채움
             # 로또픽용 후보: 시작 전 경기의 승·무·패, 핸디 양쪽, 언오버 양쪽 (확률·배당)
             cands = None
             if not started and os.path.exists(gfile):

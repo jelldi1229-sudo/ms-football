@@ -28,7 +28,7 @@ FM_LEAGUE = {"eng.1": (47, "premier-league"), "eng.2": (48, "championship"), "es
              "ger.1": (54, "bundesliga"), "fra.1": (53, "ligue-1"), "ned.1": (57, "eredivisie"),
              "por.1": (61, "liga-portugal"), "uefa.champions": (42, "champions-league"),
              "uefa.europa": (73, "europa-league"), "jpn.1": (223, "j-league"), "ksa.1": (536, "saudi-pro-league"),
-             "sco.1": (64, "premiership"), "bel.1": (40, "first-division-a"), "tur.1": (71, "super-lig"), "ita.2": (86, "serie-b")}
+             "sco.1": (64, "premiership"), "bel.1": (40, "first-division-a"), "tur.1": (71, "super-lig"), "ita.2": (86, "serie-b"), "esp.2": (140, "laliga2")}
 OUT = os.path.join(CACHE, "absences.json")
 
 

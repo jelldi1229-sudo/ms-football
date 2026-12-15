@@ -12,12 +12,13 @@ for _d in (CACHE, MODEL, DATA):
 KST = dt.timezone(dt.timedelta(hours=9))
 ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer"
 
-# 분석 대상 16개 대회 (ESPN 코드, 한글 이름, 종류)
+# 분석 대상 17개 대회 (ESPN 코드, 한글 이름, 종류)
 COMPS = [
     ("eng.1", "프리미어리그", "league"),
     ("eng.2", "챔피언십", "league"),
     ("sco.1", "스코틀랜드 리그", "league"),
     ("esp.1", "라리가", "league"),
+    ("esp.2", "라리가2", "league"),
     ("ita.1", "세리에A", "league"),
     ("ita.2", "세리에B", "league"),
     ("ger.1", "분데스리가", "league"),
