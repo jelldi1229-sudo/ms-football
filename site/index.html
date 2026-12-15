@@ -199,19 +199,21 @@ html.locked body>:not(#lock):not(script){display:none!important}
 .lkwhy{margin-top:6px;font-size:12px;color:#5b21b6;background:#f5f3ff;border-radius:8px;padding:6px 8px}[data-theme=dark] .lkwhy{background:#2e1065;color:#ddd6fe}
 .res.h{background:#dcfce7;color:#166534}.res.m{background:#fee2e2;color:#991b1b}.res.p{background:var(--soft);color:var(--sub)}
 [data-theme=dark] .res.h{background:#14532d;color:#bbf7d0}[data-theme=dark] .res.m{background:#7f1d1d;color:#fecaca}
-.rdl{margin-top:6px}
-.rdh,.rdc summary{display:grid;grid-template-columns:1.15fr 1fr .8fr;align-items:center;text-align:center}
-.rdh{font-size:12px;color:var(--sub);padding:0 14px 5px}
-.rdc{border:1.5px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:8px;overflow:hidden}
-.rdc summary{padding:12px 14px;cursor:pointer;list-style:none;font-size:14px;position:relative}
+.rdl{margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+.rdh,.rdc summary{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;text-align:center}
+.rdh{font-size:12px;color:var(--sub);padding:11px 14px;border-bottom:1px solid var(--line)}
+.rdc{border-top:1px solid var(--line)}.rdh+.rdc{border-top:0}
+.rdc summary{padding:11px 14px;cursor:pointer;list-style:none;font-size:14px;position:relative}
 .rdc summary::-webkit-details-marker{display:none}
 .rdc summary:after{content:"▾";position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:11px;transition:transform .15s}
 .rdc[open] summary:after{transform:translateY(-50%) rotate(180deg)}
-.rdc[open] summary{background:var(--hl);border-bottom:1px solid var(--line)}
-.rdc .dd{font-weight:700}.rdc .dn b{font-size:16px}.rdc .dn small{color:var(--mute);font-size:11px}
-.rdc .dr{font-weight:800;color:var(--main);font-size:16px}[data-theme=dark] .rdc .dr{color:var(--blue)}
-.rdg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 96px;gap:2px 8px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);font-size:12.5px}
-.rdg:first-child{border-top:0}.rdg .c{display:block;font-size:11px;color:var(--mute)}.rdg .k{font-weight:700}.rdg .k small{display:block;font-weight:400;font-size:11px;color:var(--mute)}
+.rdc[open] summary{background:var(--hl)}
+.rdc .dd{font-weight:800}.rdc .dn b{display:block;font-size:15px;line-height:1.2}.rdc .dn small{color:var(--mute);font-size:11px}
+.rp{display:inline-block;min-width:52px;padding:4px 10px;border-radius:999px;font-weight:800;font-size:13px}
+.rp.g{background:#DCFCE7;color:#166534}.rp.y{background:#F59E0B;color:#111214}.rp.r{background:#FEE2E2;color:#991B1B}.rp.n{background:var(--soft);color:var(--sub)}
+[data-theme=dark] .rp.g{background:#14532d;color:#bbf7d0}[data-theme=dark] .rp.r{background:#7f1d1d;color:#fecaca}
+.rdc[open] .rdg{background:var(--soft)}[data-theme=dark] .rdc[open] .rdg{background:var(--bg)}
+.rdg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 96px;gap:2px 8px;align-items:center;padding:8px 14px;border-top:1px solid var(--line);font-size:12.5px}.rdg .c{display:block;font-size:11px;color:var(--mute)}.rdg .k{font-weight:700}.rdg .k small{display:block;font-weight:400;font-size:11px;color:var(--mute)}
 .rdg .r{text-align:right;white-space:nowrap}.rdg .r .s{display:block;font-size:11px;color:var(--sub);margin-bottom:2px}
 .small{font-size:12px;color:var(--mute)}
 .empty{padding:30px;text-align:center;color:var(--mute)}
@@ -605,8 +607,8 @@ const luckTag=o=>o&&o.luck&&o.luck.y&&o.res!=null&&o.res<0?`<span class="res lk"
 function dayList(list,luck){const by={};(list||[]).forEach(r=>{const k=kst(r.d).toISOString().slice(0,10);(by[k]=by[k]||[]).push(r)});
   const days=Object.keys(by).sort().reverse();if(!days.length)return `<div class="small">아직 채점된 경기가 없어요.</div>`;
   const wd=k=>"일월화수목금토"[new Date(k+"T00:00:00Z").getUTCDay()];
-  return `<div class="rdl"><div class="rdh"><span>날짜</span><span>적중 경기 수</span><span>적중률</span></div>${days.map(k=>{const L=by[k],hit=L.filter(r=>r.res>0).length,miss=L.filter(r=>r.res<0).length,rt=hit+miss?Math.round(hit/(hit+miss)*1000)/10:null;
-    return `<details class="rdc"><summary><span class="dd">${k.slice(5,7)*1}/${k.slice(8)*1} (${wd(k)})</span><span class="dn"><b>${hit}</b><small> / ${L.length}경기</small></span><span class="dr">${rt==null?"–":rt+"%"}</span></summary>${L.map(r=>`<div class="rdg"><div><span class="c">${esc(r.c)}</span>${esc(r.m)}</div><div class="k">${esc(r.pick)}<small>${esc(r.mkt)}</small></div><div class="r"><span class="s">${esc(r.s||"")}</span>${resTag(r.res)}${luck&&r.lk?`<span class="res lk">억까</span>`:""}</div></div>`).join("")}</details>`}).join("")}</div>`}
+  return `<div class="rdl"><div class="rdh"><span>날짜</span><span>경기 수</span><span>적중률</span></div>${days.map(k=>{const L=by[k],hit=L.filter(r=>r.res>0).length,miss=L.filter(r=>r.res<0).length,rt=hit+miss?Math.round(hit/(hit+miss)*1000)/10:null;
+    return `<details class="rdc"><summary><span class="dd">${k.slice(5,7)*1}/${k.slice(8)*1} (${wd(k)})</span><span class="dn"><b>${L.length}</b><small>(${hit} 적중)</small></span><span><span class="rp ${rt==null?"n":rt>=65?"g":rt>=50?"y":"r"}">${rt==null?"–":Math.round(rt)+"%"}</span></span></summary>${L.map(r=>`<div class="rdg"><div><span class="c">${esc(r.c)}</span>${esc(r.m)}</div><div class="k">${esc(r.pick)}<small>${esc(r.mkt)}</small></div><div class="r"><span class="s">${esc(r.s||"")}</span>${resTag(r.res)}${luck&&r.lk?`<span class="res lk">억까</span>`:""}</div></div>`).join("")}</details>`}).join("")}</div>`}
 function resTag(res){if(res==null)return "";return res>0?`<span class="res h">${res===1?"적중":"반적중"}</span>`:res<0?`<span class="res m">${res===-1?"미적중":"반미적중"}</span>`:`<span class="res p">적특</span>`}
 const ahL=p=>p.ah_line!=null?p.ah_line:(p.mkt==="핸디"?p.line:null), ouL=p=>p.ou_line!=null?p.ou_line:(p.mkt==="언오버"?p.line:null);
 function lineChanged(f,p){const a1=ahL(f),a2=ahL(p),o1=ouL(f),o2=ouL(p);return (a1!=null&&a2!=null&&a1!==a2)||(o1!=null&&o2!=null&&o1!==o2)}
