@@ -49,7 +49,8 @@ worker/                골·경기 시작·전반 종료·종료 알림 서버 (
 
 ### 자동 갱신 (깃허브 액션)
 - `update.yml`: 매시 2·32·47분 + 한국 11~08시 16분. 약 4~7분 걸림. 자료를 만들고 커밋한 뒤 사이트 배포.
-- `lineup-watch.yml`: 5분마다 라인업 발표 확인.
+- `lineup-watch.yml`: 5분마다(실제론 1~2시간씩 밀림) 2시간 30분 안 경기가 있으면 `lineup-poll.yml`을 켬.
+- `lineup-poll.yml` (12-15 추가, 카디시야 경기 라인업 놓쳐서): `update.yml` 끝날 때와 lineup-watch가 켬(이미 돌고 있으면 안 켬). 최대 160분 동안 2분마다 킥오프 80분 안 경기의 ESPN 선발 11명을 직접 확인 → 나오면 바로 `update.yml` 실행(4분 안에 또 나오면 같은 갱신에 맡김). 기다리는 경기가 없으면 끝.
 - `goal-worker.yml`: 알림 서버 배포 (worker/ 고치면 자동).
 - 비밀값: `CLOUDFLARE_API_TOKEN`, 계정 번호(`CLOUDFLARE_ACCOUNT_ID` 또는 오타 이름 `LOUDFLARE_ACCOUNT_ID` — 워크플로가 둘 다 받음), `APISPORTS_KEY`.
 - 수동 실행: `gh workflow run`이 막혀 있으면
