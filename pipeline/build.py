@@ -402,7 +402,14 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
             started = m["state"] in ("in", "post") or now >= kick
             pk = picks.get(eid)
             gfile = os.path.join(GDIR, eid + ".json")
-            if not started and not (pk and pk.get("locked")):
+            _ml = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "model", "manual_lineup.json")
+            try:
+                _man = eid in json.load(open(_ml))
+            except Exception:
+                _man = False
+            # 직접 입력한 라인업이 있는데 아직 라인업 전에 고정된 경기는 한 번 다시 분석해서 확정 (첫 픽은 그대로)
+            redo = bool(_man and pk and pk.get("locked") and not pk.get("lineup"))
+            if not started and (redo or not (pk and pk.get("locked"))):
                 try:
                     an = MD.analyze(m, book, R, absent_src, now)
                     n_an += 1

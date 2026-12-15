@@ -520,8 +520,21 @@ def analyze(m, book, R, absent_src, now, play=None):
             tmp = [q for q in (find_player(P, n) for n in ext["pred"]) if q]
             if len(tmp) >= 10:
                 fm_xi, confirmed = tmp, True
+        # 직접 입력한 확정 라인업 (model/manual_lineup.json: {"경기번호": {"h": [이름..], "a": [이름..]}}) — 구단 발표를 사람이 옮겨 적은 것
+        man_xi = None
+        if not confirmed and fm_xi is None:
+            try:
+                mn = (json.load(open(os.path.join(MODEL, "manual_lineup.json"))).get(str(m["id"])) or {}).get(side) or []
+            except Exception:
+                mn = []
+            if len(mn) == 11:
+                tmp = [q for q in (find_player(P, n) for n in mn) if q]
+                if len(tmp) >= 10:
+                    man_xi, confirmed = tmp, True
         if fm_xi is not None:
             xi, how = fm_xi, "확정 라인업 (FotMob)"
+        elif man_xi is not None:
+            xi, how = man_xi, "확정 라인업 (직접 입력)"
         elif confirmed:
             xi_ids = [p[0] for p in ro["p"] if p[3]]
             rowof = {p[0]: p for p in ro["p"]}
