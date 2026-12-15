@@ -717,7 +717,7 @@ async function renderList(){
   CL.forEach(([c,ko])=>{
     const gs=liveFirst(sel.filter(g=>g.comp===c&&!FOL[g.eid])); if(!gs.length)return;
     const bc=!isCup&&BT&&BT.comp&&BT.comp[ko]; const weak=bc&&bc.n>=30&&bc.rate<0.52;
-    const rn=isCup&&RND[gs[0].rnd]?` · ${RND[gs[0].rnd]}`:"";
+    const rk=gs[0].rnd||"", rm=rk.match(/^(\d+)(st|nd|rd|th)-round$/), rl=RND[rk]||(rm?rm[1]+"라운드":""); const rn=isCup&&rl?` · ${rl}`:"";
     h+=`<div><div class="lgh">${ko}${rn} <span class="cnt">${gs.length}경기</span>${weak?`<span class="rk warn">검증 적중률 ${(bc.rate*100).toFixed(0)}% (${bc.n}경기) · 참고용</span>`:""}</div>`;
     gs.forEach(g=>h+=gameCard(g,false));
     h+=`</div>`;
