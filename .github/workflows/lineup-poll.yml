@@ -57,11 +57,16 @@ jobs:
                       wait.append((m, eid, p))
               if not wait:
                   print("기다리는 경기 없음 → 끝"); break
-              new = []
+              new = []; fm_wait = []
               for m, eid, p in sorted(wait):
                   if m <= 80 and has_xi(p["comp"], eid):
                       new.append(eid); done.add(eid)
                       print(f"라인업 발표: {eid} {p.get('h')}-{p.get('a')} (킥오프 {m:.0f}분 전)")
+                  elif 38 < m <= 75:
+                      fm_wait.append(eid)
+              # ESPN이 늦게 올리는 경기(컵 하부팀·코파 이탈리아 등): 구단·FotMob엔 먼저 나옴 → 고정(40분 전) 전까지 10분마다 갱신을 돌려 FotMob 확정 라인업을 받게 함
+              if not new and fm_wait and time.time() - last_fire > 600:
+                  new = fm_wait; print("ESPN 라인업 아직 없음 → FotMob 확인용 갱신:", ", ".join(fm_wait))
               if new and time.time() - last_fire > 240:
                   subprocess.run(["gh", "workflow", "run", "update.yml", "-R", os.environ["REPO"]])
                   last_fire = time.time(); print("→ 데이터 갱신 실행")
