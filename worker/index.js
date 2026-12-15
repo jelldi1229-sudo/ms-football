@@ -120,7 +120,7 @@ export default {
     }
     // 실시간 점수 대신 받아주기: /live?ids=esp.1:401882771,ita.1:401874820
     if (u.pathname === "/live") {
-      const ids = (u.searchParams.get("ids") || "").split(",").filter(x => /^[a-z0-9.]+:\d+$/.test(x)).slice(0, 20);
+      const ids = (u.searchParams.get("ids") || "").split(",").filter(x => /^[a-z0-9._]+:\d+$/.test(x)).slice(0, 20);
       const out = await Promise.all(ids.map(async x => {
         const [comp, eid] = x.split(":");
         try {
