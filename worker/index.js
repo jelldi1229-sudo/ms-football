@@ -185,7 +185,9 @@ export default {
     // 라인업 지켜보기 상태 (깃허브 쪽 예비 감시가 이 값을 보고 겹치지 않게 쉼)
     if (u.pathname === "/lu") {
       const L = (await env.KV.get("lu", "json")) || {};
-      return json({ on: !!env.GH_DISPATCH, tick: await env.KV.get("tick"), last: L.last || 0, log: L.log || [] });
+      let chk = null;   // ?check=1: 열쇠가 통하는지 읽기만 해 봄 (200이면 정상)
+      if (u.searchParams.get("check") && env.GH_DISPATCH) chk = (await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/update.yml`, { headers: { authorization: "Bearer " + env.GH_DISPATCH, accept: "application/vnd.github+json", "user-agent": "ms-goal" } })).status;
+      return json({ on: !!env.GH_DISPATCH, check: chk, tick: await env.KV.get("tick"), last: L.last || 0, log: L.log || [] });
     }
     return new Response("MSF 골 알림 서버", { headers: CORS });
   },
