@@ -696,7 +696,9 @@ def record(picks):
     out["aligned"] = {f"{k}/5": agg([p for p in rows if min(p.get("aligned") or 0, 5) == k]) for k in (5, 4, 3, 2, 1, 0)}
     out["lineup"]["라인업 발표 후 고정"] = agg([p for p in rows if p.get("lineup")])
     out["lineup"]["라인업 전 고정"] = agg([p for p in rows if not p.get("lineup")])
-    recent = sorted(rows, key=lambda p: p["date"], reverse=True)[:40]
+    # 날짜별로 묶어 보여 주므로 최근 30일 경기를 다 넣음 (한 날짜가 잘리지 않게)
+    _cut = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30)).strftime("%Y-%m-%d")
+    recent = [p for p in sorted(rows, key=lambda p: p["date"] or "", reverse=True) if (p["date"] or "") >= _cut][:1500]
     out["recent"] = [{"d": p["date"], "c": COMP_KO.get(p["comp"]), "m": f"{p['h']} - {p['a']}", "pick": p["label"],
                       "mkt": p["mkt"], "s": p.get("score"), "res": p["res"], "edge": p.get("edge"), "gap": p.get("gap"), "al": p.get("aligned")} for p in recent]
     out["first"] = {"all": agg(frows), "mkt": {k: agg([p for p in frows if p["mkt"] == k]) for k in ("승무패", "핸디", "언오버")},
@@ -729,7 +731,7 @@ def record(picks):
     out["first"]["luck"] = {"miss": len(fmiss), "luck": sum(1 for f in fmiss if (f.get("luck") or {}).get("y"))}
     out["first"]["recent"] = [{"d": p["date"], "c": COMP_KO.get(p["comp"]), "m": f"{p['h']} - {p['a']}", "pick": p["label"],
                                "mkt": p["mkt"], "s": p.get("score"), "res": p["res"], "al": p.get("aligned"), "risk": p.get("risk"), "lk": bool((p.get("luck") or {}).get("y"))}
-                              for p in sorted(frows, key=lambda p: p["date"] or "", reverse=True)[:40]]
+                              for p in sorted(frows, key=lambda p: p["date"] or "", reverse=True) if (p["date"] or "") >= _cut][:1500]
     # 컵대회 따로 (첫 픽 기준)
     cf = [dict(p["first"], comp=p.get("comp"), date=p.get("date"), h=p.get("h"), a=p.get("a"), score=p.get("score"))
           for p in allp.values() if p.get("comp") in CUPS and p.get("first") and p["first"].get("res") is not None]

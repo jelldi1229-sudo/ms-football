@@ -199,6 +199,20 @@ html.locked body>:not(#lock):not(script){display:none!important}
 .lkwhy{margin-top:6px;font-size:12px;color:#5b21b6;background:#f5f3ff;border-radius:8px;padding:6px 8px}[data-theme=dark] .lkwhy{background:#2e1065;color:#ddd6fe}
 .res.h{background:#dcfce7;color:#166534}.res.m{background:#fee2e2;color:#991b1b}.res.p{background:var(--soft);color:var(--sub)}
 [data-theme=dark] .res.h{background:#14532d;color:#bbf7d0}[data-theme=dark] .res.m{background:#7f1d1d;color:#fecaca}
+.rdl{margin-top:6px}
+.rdh,.rdc summary{display:grid;grid-template-columns:1.15fr 1fr .8fr;align-items:center;text-align:center}
+.rdh{font-size:12px;color:var(--sub);padding:0 14px 5px}
+.rdc{border:1.5px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:8px;overflow:hidden}
+.rdc summary{padding:12px 14px;cursor:pointer;list-style:none;font-size:14px;position:relative}
+.rdc summary::-webkit-details-marker{display:none}
+.rdc summary:after{content:"▾";position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:11px;transition:transform .15s}
+.rdc[open] summary:after{transform:translateY(-50%) rotate(180deg)}
+.rdc[open] summary{background:var(--hl);border-bottom:1px solid var(--line)}
+.rdc .dd{font-weight:700}.rdc .dn b{font-size:16px}.rdc .dn small{color:var(--mute);font-size:11px}
+.rdc .dr{font-weight:800;color:var(--main);font-size:16px}[data-theme=dark] .rdc .dr{color:var(--blue)}
+.rdg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 96px;gap:2px 8px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);font-size:12.5px}
+.rdg:first-child{border-top:0}.rdg .c{display:block;font-size:11px;color:var(--mute)}.rdg .k{font-weight:700}.rdg .k small{display:block;font-weight:400;font-size:11px;color:var(--mute)}
+.rdg .r{text-align:right;white-space:nowrap}.rdg .r .s{display:block;font-size:11px;color:var(--sub);margin-bottom:2px}
 .small{font-size:12px;color:var(--mute)}
 .empty{padding:30px;text-align:center;color:var(--mute)}
 h2{font-size:15px;margin:0 0 8px}
@@ -588,6 +602,11 @@ const RISK={"무관":["ok","라인업 무관"],"주의":["warn","라인업 변�
 const pkey=p=>p?[p.mkt,p.sel,p.line].join("|"):"";
 // 억까: 운이 나빴던 미적중 (85분 이후 골로 뒤집힘 / 기대득점·유효슈팅으로는 적중 쪽 / 우리 쪽 이른 퇴장) — 모델은 그대로
 const luckTag=o=>o&&o.luck&&o.luck.y&&o.res!=null&&o.res<0?`<span class="res lk" title="${esc(o.luck.why.join(" / ").replace(/기대득점\(xG\)/g,"기대득점"))}">억까</span>`:"";
+function dayList(list,luck){const by={};(list||[]).forEach(r=>{const k=kst(r.d).toISOString().slice(0,10);(by[k]=by[k]||[]).push(r)});
+  const days=Object.keys(by).sort().reverse();if(!days.length)return `<div class="small">아직 채점된 경기가 없어요.</div>`;
+  const wd=k=>"일월화수목금토"[new Date(k+"T00:00:00Z").getUTCDay()];
+  return `<div class="rdl"><div class="rdh"><span>날짜</span><span>적중 경기 수</span><span>적중률</span></div>${days.map(k=>{const L=by[k],hit=L.filter(r=>r.res>0).length,miss=L.filter(r=>r.res<0).length,rt=hit+miss?Math.round(hit/(hit+miss)*1000)/10:null;
+    return `<details class="rdc"><summary><span class="dd">${k.slice(5,7)*1}/${k.slice(8)*1} (${wd(k)})</span><span class="dn"><b>${hit}</b><small> / ${L.length}경기</small></span><span class="dr">${rt==null?"–":rt+"%"}</span></summary>${L.map(r=>`<div class="rdg"><div><span class="c">${esc(r.c)}</span>${esc(r.m)}</div><div class="k">${esc(r.pick)}<small>${esc(r.mkt)}</small></div><div class="r"><span class="s">${esc(r.s||"")}</span>${resTag(r.res)}${luck&&r.lk?`<span class="res lk">억까</span>`:""}</div></div>`).join("")}</details>`}).join("")}</div>`}
 function resTag(res){if(res==null)return "";return res>0?`<span class="res h">${res===1?"적중":"반적중"}</span>`:res<0?`<span class="res m">${res===-1?"미적중":"반미적중"}</span>`:`<span class="res p">적특</span>`}
 const ahL=p=>p.ah_line!=null?p.ah_line:(p.mkt==="핸디"?p.line:null), ouL=p=>p.ou_line!=null?p.ou_line:(p.mkt==="언오버"?p.line:null);
 function lineChanged(f,p){const a1=ahL(f),a2=ahL(p),o1=ouL(f),o2=ouL(p);return (a1!=null&&a2!=null&&a1!==a2)||(o1!=null&&o2!=null&&o1!==o2)}
@@ -1404,10 +1423,10 @@ async function renderReport(){
   const SR=R.sub;
   if(SR&&SR.n){h+=`<h2 style="margin-top:12px">서브 픽 (고배당 참고) 성적</h2><div class="small">메인과 다른 종류 중 배당 1.9 이상 · 모델이 시장보다 가장 높게 본 것. 같은 돈씩 걸었을 때 수익률 ${SR.roi!=null?(SR.roi>0?"+":"")+Math.round(SR.roi*1000)/10+"%":"–"}</div>`+t("전체",{"서브 픽 전체":SR})+t("종류별",SR.mkt)}
   if(FR){h+=`<h2 style="margin-top:12px">첫 픽 (고정) 성적</h2><div class="small">경기마다 처음 나온 픽을 그 라인으로 채점 — 사이트의 메인 픽</div>`+t("전체",{"첫 픽 전체":FR.all})+t("시장별",FR.mkt)+t("그림",FR.aligned)+(FR.fin?t("최종 확률 구간",FR.fin):"")+t("라인업 위험도",FR.risk)+(FR.comp?t("대회별",FR.comp):"")+t("첫 픽 vs 지금 판단",FR.vs)+(FR.recx?t("추천 픽 (경기 시작 전에 정해진 대로)",FR.recx)+`<div class="small">직접 넣은 추천과 확정 전에 떴다가 빠진 추천은 모델 추천 성적과 나눠서 세요. 결과를 보고 빼는 경기는 없어요.</div>`:FR.rec&&FR.rec.n?t("추천 탭에 올랐던 첫 픽",{"추천 픽":FR.rec}):"")+(FR.luck?`<div class="small" style="margin-top:6px">첫 픽 미적중 ${FR.luck.miss}개 중 억까 ${FR.luck.luck}개 — 85분 이후 골로 뒤집혔거나, 기대득점(xG)·유효슈팅으로는 적중 쪽이었거나, 고른 팀이 일찍 퇴장당한 경기예요. 운이 나빴던 거라 모델은 고치지 않아요.</div>`:"")+(FR.pass?`<h3>패스 신호</h3><div class="small">라인업 발표 뒤 픽 종류가 바뀐 경기(승무패·핸디 ↔ 언오버, 라인 이동 없음). 반반 근처면 신호가 맞는 거예요. 시즌 검증: 첫 픽 51.4%, 바뀐 픽 51.9%</div>`+t("",FR.pass).replace("<h3></h3>",""):"");
-    if(FR.recent&&FR.recent.length) h+=`<h3>최근 첫 픽</h3><table><tr><th>날짜</th><th>대회</th><th class="l">경기</th><th class="l">픽</th><th>스코어</th><th>결과</th></tr>${FR.recent.map(r=>`<tr><td>${kst(r.d).toISOString().slice(5,10)}</td><td>${esc(r.c)}</td><td class="l">${esc(r.m)}</td><td class="l">${esc(r.mkt)} ${esc(r.pick)}</td><td>${esc(r.s||"")}</td><td>${resTag(r.res)}${r.lk?`<span class="res lk">억까</span>`:""}</td></tr>`).join("")}</table>`;}
+    if(FR.recent&&FR.recent.length) h+=`<h3>첫 픽</h3><div class="small">경기마다 처음 고정된 픽 · 날짜를 누르면 경기가 펼쳐져요</div>`+dayList(FR.recent,true);}
   h+=`<h2 style="margin-top:18px">라인업 반영 판단 성적</h2><div class="small">라인업 발표(또는 킥오프 40분 전) 시점 판단으로 채점</div>`;
   h+=t("전체",{"전체":R.all})+(R.aligned?t("그림(같은 방향 갈래 수)",R.aligned):"")+t("시장별",R.mkt)+(R.fin?t("최종 확률 구간",R.fin):"")+t("모델−배당 차이 구간",R.edge)+t("라인 대비 골 차이 구간 (핸디·언오버)",R.gap)+t("라인업 반영 여부",R.lineup)+t("대회별",R.comp);
-  h+=`<h3>최근 픽</h3><table><tr><th>날짜</th><th>대회</th><th class="l">경기</th><th class="l">픽</th><th>스코어</th><th>결과</th></tr>${R.recent.map(r=>`<tr><td>${kst(r.d).toISOString().slice(5,10)}</td><td>${esc(r.c)}</td><td class="l">${esc(r.m)}</td><td class="l">${esc(r.mkt)} ${esc(r.pick)}</td><td>${esc(r.s||"")}</td><td>${r.res>0?'<span class="res h">적중</span>':r.res<0?'<span class="res m">미적중</span>':'<span class="res p">적특</span>'}</td></tr>`).join("")}</table>`;
+  h+=`<h3>라인업 픽</h3><div class="small">라인업 발표(또는 킥오프 40분 전) 뒤 판단 · 날짜를 누르면 경기가 펼쳐져요</div>`+dayList(R.recent,false);
   const B=R.backtest;
   if(B){const bt=(title,obj)=>`<h3>${title}</h3><table><tr><th class="l">구분</th><th>경기</th><th>적중</th><th>미적중</th><th>적중률</th><th>수익률</th></tr>${Object.entries(obj).map(([k,v])=>`<tr><td class="l">${esc(k)}</td><td>${v.n}</td><td>${v.hit}</td><td>${v.miss}</td><td><b>${(v.rate*100).toFixed(1)}%</b></td><td>${(v.roi*100>0?"+":"")+(v.roi*100).toFixed(1)}%</td></tr>`).join("")}</table>`;
     h+=`<h2 style="margin-top:18px">시즌 검증 (백테스트)</h2><div class="small">${esc(B.from)} ~ ${esc(B.to)} 끝난 경기를, 그 경기 직전까지의 데이터만으로 다시 분석해 마감 배당으로 채점. 수익률은 배당 그대로 1씩 걸었을 때.</div>`+bt("전체",{"전체":B.all})+bt("시장별",B.mkt)+bt("최종 확률 구간",B.fin)+(B.aligned?bt("같은 방향 갈래 수",B.aligned):"")+bt("대회별",B.comp)+`<div class="small">승무패 로그손실(낮을수록 정확): 모델 ${B.logloss.model} · 배당 ${B.logloss.market}</div>`}
