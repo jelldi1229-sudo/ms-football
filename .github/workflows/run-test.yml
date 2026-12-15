@@ -1,0 +1,37 @@
+name: 시험 스크립트 실행
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "pipeline 안의 시험 파일 이름 (예: oddscmp)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: ESPN 캐시 복원 (읽기만)
+        uses: actions/cache/restore@v5
+        with:
+          path: cache
+          key: espn-none
+          restore-keys: espn-
+      - name: 실행
+        env:
+          TZ: Asia/Seoul
+          NO_EXT: "1"
+          S: ${{ inputs.script }}
+        run: |
+          case "$S" in *[!a-z0-9_]*) echo "이름이 이상함"; exit 1;; esac
+          python3 "pipeline/$S.py"
