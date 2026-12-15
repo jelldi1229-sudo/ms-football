@@ -214,6 +214,13 @@ html.locked body>:not(#lock):not(script){display:none!important}
 .my-rem span{font-size:12px;font-weight:800}.my-rem b{font-size:18px;color:var(--main)}[data-theme=dark] .my-rem b{color:var(--blue)}
 .my-rem small{grid-column:1/-1;font-size:10.5px;color:var(--mute)}
 .my-now{font-size:11px;font-weight:800;color:var(--main);background:var(--hl);border-radius:6px;padding:1px 6px}[data-theme=dark] .my-now{color:var(--blue)}
+.rkt{color:var(--mute);font-size:10.5px;font-weight:700}
+.stdt{width:100%;font-size:12.5px}.stdt th,.stdt td{text-align:center;padding:5px 3px}.stdt .l{text-align:left}
+.stdt td:first-child{position:relative;padding-left:9px;font-weight:700}.stdt .zb{position:absolute;left:0;top:4px;bottom:4px;width:3px;border-radius:2px}
+.stdt tr.me td{background:var(--hl);font-weight:800}.stdt tr.me td.l{color:var(--main)}[data-theme=dark] .stdt tr.me td.l{color:var(--blue)}
+.stdt td.l small{color:var(--mute);font-weight:600;font-size:10.5px}.stdt tr.gap td{color:var(--mute);padding:0;line-height:1;font-size:11px}
+.stdz{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--sub);margin-top:6px}.stdz i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.stdall summary{font-size:12px;font-weight:800;color:var(--main);cursor:pointer;padding:8px 0 2px}[data-theme=dark] .stdall summary{color:var(--blue)}
 .rdl{margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
 .rdh,.rdc summary{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;text-align:center}
 .rdh{font-size:12px;color:var(--sub);padding:11px 14px;border-bottom:1px solid var(--line)}
@@ -721,8 +728,8 @@ function subRow(p){const x=p&&p.sub;if(!x)return "";return `<div class="pkrow"><
 function gameCard(g,my){
   const on=!!FOL[g.eid]; GOBJ[String(g.eid)]=g;
   return `<div class="gc${my?" mygc":""}" role="button" tabindex="0" onclick="location.hash='#/g/${g.eid}'"><button class="cbell${on?" on":""}" data-bell="${g.eid}" aria-label="골 알림·My게임" onclick="toggleGoal('${g.eid}',event)">${BELL}</button><div class="row">${statusCell(g)}
-        <div class="tm l"><div class="tmn"><b>${esc(sn(g.h.ko))}</b></div>${img(g.h)}</div>${scoreCell(g)}
-        <div class="tm">${img(g.a)}<div class="tmn"><b>${esc(sn(g.a.ko))}</b></div></div></div>
+        <div class="tm l"><div class="tmn"><b>${esc(sn(g.h.ko))}</b>${rkTag(g,"h")}</div>${img(g.h)}</div>${scoreCell(g)}
+        <div class="tm">${img(g.a)}<div class="tmn"><b>${esc(sn(g.a.ko))}</b>${rkTag(g,"a")}</div></div></div>
         ${g.pick?`<div class="pkrow">${pickChip(g.pick,false,g)}${uwTag(g.pick)}${g.cup&&g.state==="pre"&&!g.pick.lineup?'<span class="uwb">주전 쉬게 할 수도</span>':''}</div>${subRow(g.pick)}${nowRow(g.pick,g)}${addRow(g)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
 }
 // 리그 묶음 안에서 진행 중인 경기를 맨 위로(여러 개면 시작 시간 순), 나머지는 원래 순서
@@ -737,6 +744,7 @@ function cupSum(){const C=(RJ&&RJ.cup)||{};const a=C.all||{n:0};const T=(C.test&
   <div class="cupst"><div><small>이번 시즌 (12/15부터)</small><b>${a.n?pctR(a.rate):"0경기"}</b>${a.n?`<small>${a.n}경기 ${a.hit}적중</small>`:""}</div><div><small>지난 경기 시험</small><b>${pctR(T[1])}</b><small>${T[0]}경기</small></div></div>
   <div class="cupw">하부리그 팀은 자료가 적고, 주전을 쉬게 하는 경우가 많아 리그보다 덜 맞아요.</div></div>`}
 async function renderList(){
+  try{await STD_P}catch(e){}
   if(!BT){try{BT=(await J("data/record.json")).backtest||{}}catch(e){BT={}}}
   if(!RJ){try{RJ=await J("data/record.json")}catch(e){RJ={}}}
   const D=await loadDay(cur);
@@ -1259,16 +1267,16 @@ function wdlBar(an,small){const x=(an.markets||{}).x12||{},p=x.p||[];if(p.length
   const lab=[sn(G.h.ko)+" 승","무",sn(G.a.ko)+" 승"];
   return `<div class="pwdl${small?" sm":""}"><div class="wt">${small?"경기 전 승·무·패 확률":"승·무·패 확률"}</div><div class="wb">${v.map((z,i)=>`<i class="c${i}" style="width:${z}%"></i>`).join("")}</div><div class="wl">${v.map((z,i)=>`<span class="c${i}"><b>${z}%</b>${esc(lab[i])}</span>`).join("")}</div></div>`}
 async function renderGame(eid){
-  try{await PKO_P}catch(e){}
+  try{await PKO_P}catch(e){} try{await STD_P}catch(e){}
   G=await J("data/g/"+eid+".json"); const an=G.an, p=an.pick, mk=an.markets; if(isApp())pushPrep();
   const L=LIVE[eid]; const stt=an.pick_state||{};
   let DG=null; try{const k=kst(G.kick).toISOString().slice(0,10); if(IDX&&IDX.dates.includes(k)){const D=await loadDay(k); DG=(D.games||[]).concat(D.cups||[]).find(x=>x.eid===eid)||null}}catch(e){}
   const PS=Object.assign({},p,{first:an.first,lineup:stt.lineup,ah_line:mk.ah&&mk.ah.line,ou_line:mk.ou&&mk.ou.line});
   let h=`<div><button class="back" onclick="history.length>1?history.back():location.hash='#/games'">‹ 목록</button></div>`;
   h+=`<div class="card pad"><div class="small" style="text-align:center">${esc(G.compKo)} · ${(()=>{const d=kst(G.kick);return (d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+DOW[d.getUTCDay()]+") "+hm(G.kick)})()}${G.venue?" · "+esc(G.venue):""}</div>
-   <div class="mh" style="margin-top:8px"><div>${img(G.h)}<div class="nm">${esc(G.h.ko)}</div><div class="small">홈</div></div>
+   <div class="mh" style="margin-top:8px"><div>${img(G.h)}<div class="nm">${esc(G.h.ko)}</div><div class="small">홈${(x=>x?` · <b>${x.r[2]}위</b> ${x.r[10]}점`:"")(rankOf(G.comp,G.h.id))}</div></div>
    <div id="gscore">${L&&L.state!=="pre"?`<div class="big n">${L.score.h} : ${L.score.a}</div><div class="small">${esc(stKo(liveDetail(L)))}</div>`:DG&&DG.score&&DG.state!=="pre"?`<div class="big n">${DG.score.h} : ${DG.score.a}</div><div class="small">${esc(stKo(DG.detail)||"종료")} </div>`:`<div class="small">경기 전</div><div class="big n">${hm(G.kick)}</div>`}</div>
-   <div>${img(G.a)}<div class="nm">${esc(G.a.ko)}</div><div class="small">원정</div></div></div>
+   <div>${img(G.a)}<div class="nm">${esc(G.a.ko)}</div><div class="small">원정${(x=>x?` · <b>${x.r[2]}위</b> ${x.r[10]}점`:"")(rankOf(G.comp,G.a.id))}</div></div></div>
    ${wdlBar(an,(L?L.state:(DG&&DG.state)||G.state)!=="pre")}
    <div class="rfw"><button id="rfbtn" class="rfb" onclick="refreshAll(this)"><span class="rfi">↻</span><span class="rft">점수 새로고침</span></button><span id="rfat" class="small">${lastAllAt?"마지막 "+lastAllAt:""}</span></div>
    ${(L?L.state:(DG&&DG.state)||G.state)!=="post"?`<div style="text-align:center;margin-top:12px"><button id="gbell" aria-label="즐겨찾기·골 알림" class="gbell${FOL[String(G.eid)]?" on":""}" onclick="toggleGoal('${G.eid}',event)">${BELL}<span>${FOL[String(G.eid)]?"즐겨찾기 됨":"즐겨찾기"}</span></button></div>`:""}
@@ -1323,6 +1331,7 @@ async function renderGame(eid){
      ${(RK.why||[]).length?`<ul class="fl">${RK.why.map(w=>`<li><span class="tg">신호</span><span>${esc(w)}</span></li>`).join("")}</ul>`:`<div class="small">출전 불투명 핵심 선수·로테이션 신호가 없어요.</div>`}
      ${al?`<div class="small">${al.flip?`<b style="color:#C2410C">${esc(al.who.join(", "))} 결장이면 ${esc(al.out_mkt)} ${esc(al.out)} (${pct(al.out_fin)}) / 출전이면 ${esc(al.play_mkt)} ${esc(al.play)} (${pct(al.play_fin)})</b> — 라인업 발표를 보고 거는 게 좋아요.`:`${esc(al.who.join(", "))}가 나오든 빠지든 픽은 그대로 (${esc(al.out_mkt)} ${esc(al.out)}).`}</div>`:""}</div>`;
   }
+  h+=stdCard(G);
   h+=`<div class="card pad"><h2>판단 <span class="small">지금(최신 데이터) 기준</span></h2><div class="story">${esc(an.story.text)}</div>
     <div class="grid2" style="margin-top:10px"><div><h3>근거</h3><ul class="fl">${an.story.pros.map(f=>`<li><span class="tg pro">${esc(f.g)}</span><span>${esc(f.t)}</span></li>`).join("")||'<li class="small">없음</li>'}</ul></div>
     <div><h3>반대 근거</h3><ul class="fl">${an.story.cons.map(f=>`<li><span class="tg con">${esc(f.g)}</span><span>${esc(f.t)}</span></li>`).join("")||'<li class="small">눈에 띄는 반대 근거 없음</li>'}</ul></div></div></div>`;
@@ -1442,6 +1451,22 @@ function luSlots(x){
   const L=[["GK"],["DEF"],["MID"],["FWD"]].map(gs=>xi.filter(q=>gs.includes(q.p||"MID")));
   const ln=L.filter(a=>a.length);ln.forEach((a,i)=>a.forEach((q,j)=>out.push({q,x:12+96*i/Math.max(1,ln.length-1),y:80*(j+1)/(a.length+1)})));
   return out}
+let STD={};const STD_P=J("data/standings.json?z="+Date.now()).then(x=>{STD=x||{}}).catch(()=>{});
+function rankOf(comp,tid){const c=STD[comp];if(!c)return null;for(const g of c.groups){const r=g.rows.find(x=>x[0]===String(tid));if(r)return{r,g,c}}return null}
+const ZCOL=z=>/챔스|승격/.test(z)&&!/예선|플레이오프/.test(z)?"#1A44A8":/강등|탈락/.test(z)?"#DC2626":/유로파|컨퍼런스|플레이오프|예선|16강|스플릿/.test(z)?"#9AB2EC":"";
+function rkTag(g,side){const x=rankOf(g.comp,g[side].id);return x?`<small class="rkt">${x.r[2]}위</small>`:""}
+function stdCard(G){const xh=rankOf(G.comp,G.h.id),xa=rankOf(G.comp,G.a.id);const x=xh||xa;if(!x)return "";
+  const ids=new Set([String(G.h.id),String(G.a.id)]);
+  const tbl=(g,all)=>{const rows=g.rows;let pick=rows;
+    if(!all){const keep=new Set();rows.forEach((r,i)=>{if(ids.has(r[0]))for(let k=i-2;k<=i+2;k++)if(k>=0&&k<rows.length)keep.add(k)});pick=rows.filter((r,i)=>keep.has(i))}
+    let prev=-1;return `<table class="stdt"><tr><th>순위</th><th class="l">팀</th><th>경기</th><th>승</th><th>무</th><th>패</th><th>득실</th><th>승점</th></tr>${pick.map(r=>{const i=rows.indexOf(r),gap=!all&&prev>=0&&i>prev+1;prev=i;const zc=ZCOL(r[11]);
+      return `${gap?'<tr class="gap"><td colspan="8">⋯</td></tr>':""}<tr class="${ids.has(r[0])?"me":""}"><td><span class="zb" style="${zc?`background:${zc}`:""}"></span>${r[2]}</td><td class="l">${esc(r[1])}${r[11]&&ids.has(r[0])?` <small>${esc(r[11])}</small>`:""}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[9]>0?"+":""}${r[9]}</td><td><b>${r[10]}</b></td></tr>`}).join("")}</table>`};
+  const gs=x.c.groups.filter(g=>g.rows.some(r=>ids.has(r[0])));
+  const zones=[...new Set(x.c.groups.flatMap(g=>g.rows.map(r=>r[11])).filter(Boolean))].map(z=>ZCOL(z)?`<span><i style="background:${ZCOL(z)}"></i>${esc(z)}</span>`:"").join("");
+  return `<div class="card pad stdcard"><h2>리그 순위 <span class="small">${esc(x.c.name)} · ${esc(x.c.at||"")} 기준</span></h2>
+   ${gs.map(g=>(gs.length>1||x.c.groups.length>1?`<div class="small" style="font-weight:700;margin:4px 0">${esc(g.name)}</div>`:"")+tbl(g,false)).join("")}
+   ${zones?`<div class="stdz">${zones}</div>`:""}
+   <details class="stdall"><summary>전체 순위표 보기</summary>${x.c.groups.map(g=>(x.c.groups.length>1?`<div class="small" style="font-weight:700;margin:8px 0 4px">${esc(g.name)}</div>`:"")+tbl(g,true)).join("")}</details></div>`}
 let PKO={};const PKO_P=J("data/player_ko.json?z="+Date.now()).then(x=>{PKO=x||{}}).catch(()=>{});
 const kn=n=>PKO[n]||n;   // 선수 한글 이름 (위키데이터, 없으면 영문)
 const surname=n=>{const k=PKO[n];if(k){const t=k.trim().split(/\s+/);return t.length>1?t[t.length-1]:k}return surname0(n)};

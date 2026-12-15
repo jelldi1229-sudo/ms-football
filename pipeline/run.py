@@ -30,6 +30,12 @@ try:
     coaches.run(ms)
 except Exception as e:
     print("감독 기록 실패(계속):", e)
+# 리그 순위표 (ESPN)
+try:
+    import standings
+    standings.run()
+except Exception as e:
+    print("순위표 실패(계속):", e)
 # 끝난 경기 전반 점수 모으기 (model/ht_hist.json, 전반 끝 기준 표용)
 try:
     import json as _js
