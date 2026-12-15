@@ -154,6 +154,12 @@ def run(ms):
                     break
             if IJ.FAIL[0] >= 4:
                 break
+        if d:
+            try:
+                import xghist
+                xghist.note(m, d)   # 같은 기록에서 기대 득점도 함께 저장
+            except Exception:
+                pass
         if r:
             C["m"][m["id"]] = r; got += 1
         else:

@@ -25,3 +25,10 @@ def agg(lst):
 print("추천 기준 통과:", agg(rec))
 for k in ("승무패", "핸디", "언오버"):
     print("  ", k, agg([r for r in rec if r["mkt"] == k]))
+
+# 기간 나눠 보기 (우연인지 확인)
+import model as MD
+ms = {m["id"]: m for m in (load(os.path.join(CACHE, "matches.json"), []) or [])}
+cut = "2026-11-05"
+for lab, cond in (("앞 기간(~11-04)", lambda r: ms[r["id"]]["date"] < cut), ("뒤 기간(11-05~)", lambda r: ms[r["id"]]["date"] >= cut)):
+    print(f"[{lab}] 전체 {agg([r for r in rows if cond(r)])} | 추천 기준 {agg([r for r in rec if cond(r)])}")

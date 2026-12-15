@@ -30,6 +30,12 @@ try:
     coaches.run(ms)
 except Exception as e:
     print("감독 기록 실패(계속):", e)
+# 지난 경기 기대 득점 모으기 (시험용, 모델에는 아직 안 씀)
+try:
+    import xghist
+    xghist.run(ms)
+except Exception as e:
+    print("기대 득점 기록 실패(계속):", e)
 # 눈여겨볼 기록 (참고용)
 try:
     import player_ko
