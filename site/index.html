@@ -199,6 +199,13 @@ html.locked body>:not(#lock):not(script){display:none!important}
 .lkwhy{margin-top:6px;font-size:12px;color:#5b21b6;background:#f5f3ff;border-radius:8px;padding:6px 8px}[data-theme=dark] .lkwhy{background:#2e1065;color:#ddd6fe}
 .res.h{background:#dcfce7;color:#166534}.res.m{background:#fee2e2;color:#991b1b}.res.p{background:var(--soft);color:var(--sub)}
 [data-theme=dark] .res.h{background:#14532d;color:#bbf7d0}[data-theme=dark] .res.m{background:#7f1d1d;color:#fecaca}
+.htcard .hth{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:8px}.htcard .hth b{font-size:15px}
+.htb{display:flex;height:26px;border-radius:8px;overflow:hidden;font-size:11px;font-weight:800;margin-bottom:10px}
+.htb span{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;min-width:0}
+.htb .hh{background:#1A44A8;color:#fff}.htb .hd{background:#DCE5FA;color:#10307F}.htb .ha{background:#0A1A45;color:#F5C518}
+.htk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.htk div{background:var(--soft);border-radius:10px;padding:8px 6px;text-align:center}.htk span{display:block;font-size:11px;color:var(--sub);line-height:1.3;min-height:2.6em;display:flex;align-items:center;justify-content:center;word-break:keep-all}.htk b{font-size:16px}
+.htt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-size:11.5px;padding:7px 2px 0;margin-top:8px;border-top:1px solid var(--line);color:var(--sub)}.htt span:first-child{font-weight:700;color:var(--ink)}
 .rdl{margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
 .rdh,.rdc summary{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;text-align:center}
 .rdh{font-size:12px;color:var(--sub);padding:11px 14px;border-bottom:1px solid var(--line)}
@@ -1211,7 +1218,7 @@ async function renderGame(eid){
    <div>${img(G.a)}<div class="nm">${esc(G.a.ko)}</div><div class="small">원정</div></div></div>
    ${wdlBar(an,(L?L.state:(DG&&DG.state)||G.state)!=="pre")}
    ${(L?L.state:(DG&&DG.state)||G.state)!=="post"?`<div style="text-align:center;margin-top:12px"><button id="gbell" aria-label="즐겨찾기·골 알림" class="gbell${FOL[String(G.eid)]?" on":""}" onclick="toggleGoal('${G.eid}',event)">${BELL}<span>${FOL[String(G.eid)]?"즐겨찾기 됨":"즐겨찾기"}</span></button></div>`:""}
-   </div>`;
+   </div><div id="htbox"></div>`;
   if(!NOTES)NOTES=await J("data/notes.json?z="+Date.now()).catch(()=>null);
   {const T=await loadTrec(), tm=T&&T.teams||{};
    // 상황 기록(직전 결과·휴식·상대 강도)은 이 경기에 해당할 때만
@@ -1287,9 +1294,40 @@ async function renderGame(eid){
   h+=tab==="all"?Object.values(S).join(""):S[tab];
   h+=`<div class="card pad"><h2>모든 요인</h2><ul class="fl">${an.factors.map(f=>`<li><span class="tg">${esc(f.g)}</span><span>${esc(f.t)}</span></li>`).join("")}</ul>
    <div class="note" style="margin-top:8px">기본 전력(최근 3시즌 득실 레이팅) 예상 득점 ${an.base?an.base.h+" : "+an.base.a:"–"} → 다섯 갈래 보정 배수 홈 ×${an.mult.h} / 원정 ×${an.mult.a} → ${an.lam.h} : ${an.lam.a}. 분석 갱신 ${esc(G.updated)}</div></div>`;
-  app.innerHTML=h; startLive();
+  app.innerHTML=h; startLive(); htFill(true);
 }
-function updateGameScore(){if(!G)return;const L=LIVE[G.eid];if(L&&L.state!=="pre"){const e=document.getElementById("gscore");if(e)e.innerHTML=`<div class="big n" style="${L.state==="in"?"color:var(--red)":""}">${L.score.h} : ${L.score.a}</div><div class="small">${esc(stKo(liveDetail(L)))}</div>`}}
+// ── 전반 끝 기준: 전반 점수 + 경기 전 기대 득점의 후반 몫(시험 1,607경기: 승무패는 전체 평균표보다 잘 맞음, 2.5골은 표와 반반)
+let HTST=null, HTD={};
+function htPois(l,k){let f=1;for(let i=2;i<=k;i++)f*=i;return Math.exp(-l)*Math.pow(l,k)/f}
+function htCalc(lh,la,hh,ha){const r={h:0,d:0,a:0,o:0,m:{}};for(let i=0;i<9;i++){const pi=htPois(lh,i);for(let j=0;j<9;j++){const q=pi*htPois(la,j),fh=hh+i,fa=ha+j;
+  if(fh>fa)r.h+=q;else if(fh===fa)r.d+=q;else r.a+=q;if(fh+fa>2.5)r.o+=q;const g=fh-fa;r.m[g]=(r.m[g]||0)+q}}const s=r.h+r.d+r.a;r.h/=s;r.d/=s;r.a/=s;r.o/=s;return r}
+async function espnHT(G){try{const c=new AbortController();setTimeout(()=>c.abort(),5000);
+  const d=await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${G.comp}/summary?event=${G.eid}`,{signal:c.signal,cache:"no-store"})).json();
+  const cp=d.header.competitions[0],st=cp.status||{},t=st.type||{},per=+st.period||0;
+  if(!(t.completed||per>=2||/HALF/i.test(t.name||"")))return null;
+  const o={};cp.competitors.forEach(x=>{const ls=x.linescores||[];if(ls.length)o[x.homeAway==="home"?"h":"a"]=+ls[0].displayValue});
+  return o.h!=null&&o.a!=null?{hh:o.h,ha:o.a,done:!!t.completed,half:/HALF/i.test(t.name||"")}:null}catch(e){return null}}
+async function htFill(first){if(!G||!G.an||!G.an.lam)return;const box=document.getElementById("htbox");if(!box||box.dataset.ok)return;
+  const L=LIVE[G.eid];if(!first&&!(L&&(L.per>=2||/HALF/i.test(L.name||"")||L.state==="post")))return;
+  if(first&&L&&L.state==="pre")return;
+  const eid=G.eid;let x=HTD[eid];if(!x){x=await espnHT(G);if(!x)return;HTD[eid]=x}
+  if(!HTST)HTST=await J("data/htstats.json").catch(()=>null);
+  const f2=(HTST&&HTST.f2)||0.557,lam=G.an.lam,r=htCalc(lam.h*f2,lam.a*f2,x.hh,x.ha),k=`${x.hh}-${x.ha}`;
+  const tA=HTST&&HTST.all[k],tC=HTST&&HTST.comp[G.comp]&&HTST.comp[G.comp][k];
+  const over=x.hh+x.ha>=3?null:(tA&&tA[0]>=30?(r.o+tA[4]/tA[0])/2:r.o);
+  const P=v=>Math.round(v*100)+"%",H=esc(sn(G.h.ko)),A=esc(sn(G.a.ko));
+  const lead=x.hh>x.ha?"h":x.hh<x.ha?"a":null,sg=lead==="a"?-1:1;
+  const m1=lead?(r.m[sg*1]||0):0,m2=lead?Object.entries(r.m).filter(([g])=>sg*g>=2).reduce((s,[,v])=>s+v,0):0;
+  const bar=`<div class="htb"><span style="flex:${r.h}" class="hh">${r.h>=.12?H+" "+P(r.h):""}</span><span style="flex:${r.d}" class="hd">${r.d>=.12?"무 "+P(r.d):""}</span><span style="flex:${r.a}" class="ha">${r.a>=.12?A+" "+P(r.a):""}</span></div>`;
+  const tl=(lab,t)=>t&&t[0]?`<div class="htt"><span>${lab} · ${t[0]}경기</span><span>홈승 ${P(t[1]/t[0])} · 무 ${P(t[2]/t[0])} · 원정승 ${P(t[3]/t[0])} · 2.5골 넘김 ${P(t[4]/t[0])}</span></div>`:"";
+  box.dataset.ok="1";
+  box.innerHTML=`<div class="card pad htcard"><div class="hth"><b>전반 끝 기준</b><span class="small">전반 ${x.hh} : ${x.ha}${x.done?" · 경기 끝난 뒤 다시 본 것":""}</span></div>
+   ${bar}
+   <div class="htk"><div><span>${H} 승</span><b>${P(r.h)}</b></div><div><span>무승부</span><b>${P(r.d)}</b></div><div><span>${A} 승</span><b>${P(r.a)}</b></div>
+   <div><span>2.5골 넘김</span><b>${over==null?"이미 넘김":P(over)}</b></div>${lead?`<div><span>${lead==="h"?H:A} 1골 차 승</span><b>${P(m1)}</b></div><div><span>${lead==="h"?H:A} 2골+ 차 승</span><b>${P(m2)}</b></div>`:""}</div>
+   ${tl(`같은 전반 점수 · ${esc(G.compKo)}`,tC)}${tl("같은 전반 점수 · 18개 대회 전체",tA)}
+   <div class="small" style="margin-top:6px;color:var(--mute)">경기 전 기대 득점(${lam.h} : ${lam.a})의 후반 몫으로 남은 골을 계산했어요. 지난 경기 1,607개 시험에서 같은 전반 점수 평균표보다 승무패를 더 잘 맞혔어요. 2.5골은 계산과 평균표의 중간값이에요. 첫 픽·추천에는 안 들어가요.</div></div>`}
+function updateGameScore(){if(!G)return;htFill(false);const L=LIVE[G.eid];if(L&&L.state!=="pre"){const e=document.getElementById("gscore");if(e)e.innerHTML=`<div class="big n" style="${L.state==="in"?"color:var(--red)":""}">${L.score.h} : ${L.score.a}</div><div class="small">${esc(stKo(liveDetail(L)))}</div>`}}
 function secH2H(an){
   const x=an.h2h; let h=`<div class="card pad"><h2>상성</h2>`;
   if(x.n){h+=`<dl class="kv"><dt>최근 10년</dt><dd><b>${esc(G.h.ko)}</b> 기준 ${recStr(x.rec)} · ${x.n}경기 · 경기당 ${((x.rec.gf+x.rec.ga)/x.n).toFixed(1)}골 · 2.5골 이상 ${x.rec.o25}회 · 양팀 득점 ${x.rec.btts}회</dd>
