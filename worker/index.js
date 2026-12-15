@@ -109,7 +109,9 @@ export default {
         ["🏁 경기 종료", "울버햄튼 1 : 0 밀월"],
       ];
       let ok = 0;
-      for (let i = 0; i < list.length; i++) {
+      const wait = Math.min(Math.max(+b.wait || 0, 0), 10), n = b.one ? 1 : list.length;   // 사이트 "시험 알림": 10초 뒤 1개
+      if (wait) await sleep(wait * 1000);
+      for (let i = 0; i < n; i++) {
         if (i) await sleep(2000);
         const code = await sendPush(sub, { eid: "t", title: list[i][0], body: list[i][1], tag: `test-${t}-${i}`, url }, v, SITE).catch(() => 0);
         if (code >= 200 && code < 300) ok++;

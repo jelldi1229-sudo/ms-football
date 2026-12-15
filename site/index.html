@@ -1004,6 +1004,7 @@ async function pushState(){
     return sub?{k:"on",t:"켜짐"}:{k:"off",t:"꺼짐 (등록 안 됨)"}}catch(e){return {k:"off",t:"확인 실패"}}}
 async function paintPush(){const el=document.getElementById("pushst");if(!el)return;const s=await pushState();
   el.textContent=s.t;el.style.color=s.k==="on"?"#166534":"#B45309";
+  const tb=document.getElementById("pushtest");if(tb)tb.style.display=s.k==="on"?"":"none";
   const b=document.getElementById("pushbtn");if(b){b.style.display=(s.k==="on"||s.k==="off")?"":"none";b.textContent=s.k==="on"?"다시 연결":"켜기"}}
 async function enablePush(){
   const perm=Notification.permission!=="granted"?Notification.requestPermission():null; // 아이폰은 누른 직후 바로 요청해야 함
@@ -1019,6 +1020,13 @@ async function enablePush(){
   }catch(e){toast("알림 켜기 실패: "+e.message)}
   paintPush();
 }
+// 시험 알림: 이 앱 등록으로 10초 뒤 1개 보냄 → 그 사이 홈 화면으로 나가거나 잠가서 오는지 확인
+async function testPush(){try{await pushPrep();const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();
+  if(!sub||!PUSH||!PUSH.url){toast("알림이 등록돼 있지 않아요 · 켜기를 먼저 눌러 주세요");return}
+  toast("10초 뒤 시험 알림을 보내요 · 지금 홈 화면으로 나가거나 화면을 꺼 보세요");
+  const r=await fetch(PUSH.url+"/test",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({sub:sub.toJSON(),one:true,wait:10})});
+  const j=await r.json().catch(()=>({}));if(!(r.ok&&j.ok))toast("보내기 실패: "+(j.err||r.status));
+ }catch(e){toast("시험 실패: "+e.message)}}
 function copyCode(){try{navigator.clipboard.writeText(SYNC);toast("코드를 복사했어요")}catch(e){}}
 let MYG=[];
 // 종류·최종 확률 구간별 과거 적중률 [구간 아래, 위, 경기 수, 적중률] (지난 시즌 시험 후보 픽 기준)
@@ -1108,7 +1116,7 @@ async function renderMy(){
   const how=`<div class="hm-note" style="text-align:left">경기·추천 탭이나 홈의 <b>＋ 담기</b>로 픽을 담고, 아래 바에서 <b>조합 만들기</b>를 누르면 여기에 저장되고 등급을 매겨 드려요.</div>`;
   const liveS=`<div class="hm-sec grow">${hd("진행 중·대기",live.length+"개")}<div class="my-col">${live.length?live.map(card).join(""):`<div class="hm-empty"><b>진행 중인 조합이 없어요</b><span>홈의 '오늘의 조합'에서 바로 담을 수도 있어요</span></div>`}${how}</div></div>`;
   const doneS=`<div class="hm-sec grow">${hd("끝난 조합",`적중 ${dh} · 미적중 ${dn-dh}`)}<div class="my-col">${done.length?done.map(card).join(""):`<div class="hm-empty"><b>아직 끝난 조합이 없어요</b></div>`}</div></div>`;
-  const SBOX=`<div class="hm-card my-sync"><div class="small" style="margin:0 0 8px;line-height:1.5">폰과 PC에서 같은 코드를 쓰면 나의 배팅과 즐겨찾기(종)가 같이 보여요. PC에서 종을 눌러도 연결된 폰 앱으로 골 알림이 가요.</div>${SYNC?`<div class="scode"><span>이 기기 코드</span><b>${SYNC.slice(0,4)}-${SYNC.slice(4)}</b><button class="sb2 sm" onclick="copyCode()">복사</button></div>`:`<div class="small" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">아직 코드가 없어요. 처음 쓰는 기기면 만들고, 다른 기기 코드가 있으면 아래에 넣어 주세요. <button class="sb2 sm" onclick="makeCode()">이 기기 코드 만들기</button></div>`}<div class="scode"><span>이 앱 알림</span><b id="pushst" style="font-size:14px;letter-spacing:0">확인 중…</b><button class="sb2 sm" id="pushbtn" onclick="enablePush()" style="display:none">켜기</button></div><div class="sjoin"><input id="syncin" placeholder="다른 기기 코드 8자리" maxlength="9" autocapitalize="characters"><button class="sb1 sm" onclick="joinCode()">연결</button></div><div class="sjoin"><input id="impin" placeholder="가져오기 코드" maxlength="16" autocapitalize="off"><button class="sb2 sm" onclick="(()=>{const v=(document.getElementById('impin').value||'').trim().toLowerCase();if(/^[a-f0-9]{6,16}$/.test(v)){location.hash='#/my?imp='+v}else toast('가져오기 코드를 확인해 주세요')})()">가져오기</button></div></div>`;
+  const SBOX=`<div class="hm-card my-sync"><div class="small" style="margin:0 0 8px;line-height:1.5">폰과 PC에서 같은 코드를 쓰면 나의 배팅과 즐겨찾기(종)가 같이 보여요. PC에서 종을 눌러도 연결된 폰 앱으로 골 알림이 가요.</div>${SYNC?`<div class="scode"><span>이 기기 코드</span><b>${SYNC.slice(0,4)}-${SYNC.slice(4)}</b><button class="sb2 sm" onclick="copyCode()">복사</button></div>`:`<div class="small" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">아직 코드가 없어요. 처음 쓰는 기기면 만들고, 다른 기기 코드가 있으면 아래에 넣어 주세요. <button class="sb2 sm" onclick="makeCode()">이 기기 코드 만들기</button></div>`}<div class="scode"><span>이 앱 알림</span><b id="pushst" style="font-size:14px;letter-spacing:0">확인 중…</b><button class="sb2 sm" id="pushbtn" onclick="enablePush()" style="display:none">켜기</button><button class="sb2 sm" id="pushtest" onclick="testPush()" style="display:none">시험 알림</button></div><div class="sjoin"><input id="syncin" placeholder="다른 기기 코드 8자리" maxlength="9" autocapitalize="characters"><button class="sb1 sm" onclick="joinCode()">연결</button></div><div class="sjoin"><input id="impin" placeholder="가져오기 코드" maxlength="16" autocapitalize="off"><button class="sb2 sm" onclick="(()=>{const v=(document.getElementById('impin').value||'').trim().toLowerCase();if(/^[a-f0-9]{6,16}$/.test(v)){location.hash='#/my?imp='+v}else toast('가져오기 코드를 확인해 주세요')})()">가져오기</button></div></div>`;
   const syncS=`<div class="hm-sec">${hd("기기 연결","폰·PC 같이 보기")}${SBOX}</div>`;
   app.innerHTML=pc?`<div class="hm-pc my-pc"><div>${hero}${tiles}${syncS}</div><div>${liveS}</div><div>${doneS}</div></div>`
     :`<div class="hm-phone">${hero}${tiles}${liveS}${doneS}${syncS}</div>`;

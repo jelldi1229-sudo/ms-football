@@ -32,7 +32,7 @@
 ```
 site/index.html        사이트 전부 (파일 하나, 해시 주소: #/ 홈, #/games 경기, #/d/날짜, #/g/경기번호,
                        #/rec 추천, #/my 나의 배팅, #/report 성적, #/picks 그림별 픽, #/cuprec 컵대회 성적, #/notes 구단 기록)
-site/sw.js             오프라인 저장. 사이트를 고칠 때마다 캐시 이름 숫자를 올릴 것 (지금 ms-football-v102)
+site/sw.js             오프라인 저장. 사이트를 고칠 때마다 캐시 이름 숫자를 올릴 것 (지금 ms-football-v103)
 site/manifest.webmanifest, msf-*.png, favicon*  앱 이름 "MSF", 로고 (검은 바탕 흰 큐브 모양)
 site/data/             자동 갱신이 만드는 자료 (날짜별 경기, g/경기별 분석, record.json 성적, teamrec.json·notes.json 기록, player_ko.json)
 pipeline/run.py        자동 갱신 순서 (fetch_espn → injuries/apisports → model → build → player_ko → notes)
@@ -99,6 +99,7 @@ ESPN(일정·결과·선발·배당, 브라우저에서도 직접 받음), FotMo
 - 주소 `https://ms-goal.jelldi1229.workers.dev`, 1분마다 즐겨찾기 경기를 보고 골·경기 시작·전반 종료·종료 알림.
 - `/status`: 구독 수, 지켜보는 경기, 최근 알림 30개(성공 코드 201).
 - 홈 화면 앱마다 알림 등록이 따로라서, 앱을 새로 만들면 나의 배팅 맨 아래 "이 앱 알림 → 켜기"를 눌러야 함. 기기 연결 코드는 배팅·즐겨찾기를 이어 줌.
+- 12-16 "시험 알림" 버튼(알림 켜짐일 때 옆에): 그 앱 등록으로 `/test`에 `{one:true, wait:10}` → 10초 뒤 1개. 서버는 201로 보냈는데 폰에 안 뜬다고 해서 폰 쪽 확인용.
 
 ## 9. 남은 일 / 지켜볼 것
 
