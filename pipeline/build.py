@@ -7,7 +7,7 @@
 """
 import os, sys, json, datetime as dt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import CACHE, MODEL, DATA, MAIN, COMP_KO, load, save, now_kst, parse_utc, KST, kst_date
+from common import CACHE, MODEL, DATA, MAIN, COMP_KO, ALL_COMP_KO, CUPS, ANALYZE, ESPN, http_json, load, save, now_kst, parse_utc, KST, kst_date
 import model as MD
 
 PICKS = os.path.join(MODEL, "picks.json")
@@ -269,6 +269,42 @@ def under_warn(p):
 REC_MAXFIN = {"esp.2": 0.65}
 
 
+# 컵대회: 연장·승부차기 경기는 90분 점수로 채점 (골 시간 표시가 90분 이하인 골만 셈)
+REG90 = os.path.join(CACHE, "reg90.json")
+_REG = None
+
+
+def fscore(m):
+    """채점에 쓸 점수 (홈, 원정). 연장·승부차기 경기는 90분 점수."""
+    global _REG
+    if m.get("stname") not in ("STATUS_FINAL_AET", "STATUS_FINAL_PEN"):
+        return m["hs"], m["as"]
+    if _REG is None:
+        _REG = load(REG90, {}) or {}
+    if m["id"] not in _REG:
+        try:
+            import re
+            s = http_json(f"{ESPN}/{m['comp']}/summary?event={m['id']}")
+            h = a = 0
+            for k in s.get("keyEvents", []) or []:
+                typ = ((k.get("type") or {}).get("type") or "").lower()
+                if "goal" not in typ or "shootout" in typ or k.get("shootout"):
+                    continue
+                mm = re.match(r"(\d+)", (k.get("clock") or {}).get("displayValue") or "")
+                if not mm or int(mm.group(1)) > 90:
+                    continue
+                if str((k.get("team") or {}).get("id") or "") == m["h"]["id"]:
+                    h += 1
+                else:
+                    a += 1
+            _REG[m["id"]] = [h, a]
+            save(REG90, _REG)
+        except Exception as e:
+            print("90분 점수 실패", m["id"], e)
+            return m["hs"], m["as"]
+    return tuple(_REG[m["id"]])
+
+
 def rec_ok(p, comp=None):
     """추천 탭 기준 (사이트 renderRec과 같게). 경기 시작 전까지 매번 다시 보고, 시작 뒤에는 그대로 둔다."""
     f = p.get("first") or p
@@ -276,7 +312,7 @@ def rec_ok(p, comp=None):
     if not isinstance(pro, list) or "상성" not in pro or ("흐름" not in pro and "일정" not in pro):
         return False
     fin = f.get("fin") if f.get("fin") is not None else f.get("p")
-    if fin is None or is_pass(p):
+    if fin is None or is_pass(p) or comp in CUPS:
         return False
     if 0.55 <= fin < 0.6 and f["mkt"] == "언오버":
         return False
@@ -304,7 +340,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
     dates = [kst_date(d) for d in days]
     by_date = {d: [] for d in dates}
     for m in ms:
-        if m["comp"] not in MAIN:
+        if m["comp"] not in ANALYZE:
             continue
         kd = parse_utc(m["date"]).astimezone(KST).strftime("%Y-%m-%d")
         if kd in by_date:
@@ -314,7 +350,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
         old = load(os.path.join(DATA, d + ".json"), {}) or {}
         old_g = {g["eid"]: g for g in old.get("games", [])}
         games = []
-        for m in sorted(by_date[d], key=lambda m: (MAIN.index(m["comp"]), m["date"])):
+        for m in sorted(by_date[d], key=lambda m: (ANALYZE.index(m["comp"]), m["date"])):
             eid = m["id"]
             kick = parse_utc(m["date"])
             started = m["state"] in ("in", "post") or now >= kick
@@ -361,14 +397,14 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                             sub = pick_sub(an, first)
                         except Exception:
                             sub = None
-                    picks[eid] = dict(cur, comp=m["comp"], date=m["date"], h=m["h"]["name"], a=m["a"]["name"],
+                    picks[eid] = dict(cur, comp=m["comp"], cup=m["comp"] in CUPS, date=m["date"], h=m["h"]["name"], a=m["a"]["name"],
                                       locked=bool(lock), lineup=bool(lu), has_odds=p.get("has_odds"),
                                       al_prev=al_prev, al_chg=al_chg, first=first, sub=sub)
                     an["pick_state"] = {"locked": bool(lock), "lineup": bool(lu), "at": cur["at"], "al_prev": al_prev, "al_chg": al_chg}
                     an["first"] = first
                     an["sub"] = sub
                     an["line_chg"] = line_change(first, an)
-                    save(gfile, {"eid": eid, "comp": m["comp"], "compKo": COMP_KO[m["comp"]], "kick": m["date"],
+                    save(gfile, {"eid": eid, "comp": m["comp"], "compKo": ALL_COMP_KO[m["comp"]], "cup": m["comp"] in CUPS, "rnd": m.get("rnd"), "kick": m["date"],
                                  "h": team_js(m["h"]), "a": team_js(m["a"]), "venue": m.get("venue"), "an": an,
                                  "updated": now_kst().strftime("%Y-%m-%d %H:%M")}, compact=True)
             if started and pk and not pk.get("first"):
@@ -387,11 +423,11 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                     save(gfile, g, compact=True)
             pk = picks.get(eid)
             if pk and m["done"] and m.get("hs") is not None and pk.get("locked") and "res" not in pk:
-                pk["res"] = settle(pk, m["hs"], m["as"]); pk["score"] = f"{m['hs']}-{m['as']}"
+                pk["res"] = settle(pk, *fscore(m)); pk["score"] = "%d-%d" % fscore(m)
             if pk and pk.get("first") and m["done"] and m.get("hs") is not None and "res" not in pk["first"]:
-                pk["first"]["res"] = settle(pk["first"], m["hs"], m["as"])
+                pk["first"]["res"] = settle(pk["first"], *fscore(m))
             if pk and pk.get("sub") and m["done"] and m.get("hs") is not None and "res" not in pk["sub"]:
-                pk["sub"]["res"] = settle(pk["sub"], m["hs"], m["as"])
+                pk["sub"]["res"] = settle(pk["sub"], *fscore(m))
             # 첫 픽 배당이 없으면 저장된 분석의 시장에서 채움 (조합 계산용)
             if pk and pk.get("first") and pk["first"].get("od") is None and os.path.exists(gfile):
                 g0 = load(gfile, {}) or {}
@@ -447,7 +483,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 pk["rec"] = rec_ok(pk, m["comp"])   # 이 기능 이전에 시작한 경기: 고정된 상태로 한 번만 채움
             # 로또픽용 후보: 시작 전 경기의 승·무·패, 핸디 양쪽, 언오버 양쪽 (확률·배당)
             cands = None
-            if not started and os.path.exists(gfile):
+            if not started and os.path.exists(gfile) and m["comp"] not in CUPS:
                 an_c = (load(gfile, {}) or {}).get("an") or {}
                 mk_c = an_c.get("markets"); alts = (an_c.get("pick") or {}).get("alts") or []
                 if mk_c and alts:
@@ -481,7 +517,8 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                             for sel, pm, pi, od, lab in (("h", ph, imp[0], ods[0], f"{H} {Lh} 승"), ("d", pd, imp[1], ods[1], f"핸디 무 ({H} {Lh})"), ("a", pa, imp[2], ods[2], f"{A} {La} 승")):
                                 cands.append(["3way핸디", sel, L, lab, round(0.5 * pm + 0.5 * pi, 3), round(od, 2)])
             games.append({
-                "eid": eid, "comp": m["comp"], "compKo": COMP_KO[m["comp"]], "kick": m["date"],
+                "eid": eid, "comp": m["comp"], "compKo": ALL_COMP_KO[m["comp"]], "kick": m["date"],
+                "cup": m["comp"] in CUPS, "rnd": m.get("rnd"),
                 "state": m["state"], "detail": m.get("detail"), "done": m["done"],
                 "score": {"h": m.get("hs"), "a": m.get("as")} if m.get("hs") is not None and m["state"] != "pre" else None,
                 "h": team_js(m["h"]), "a": team_js(m["a"]),
@@ -497,11 +534,11 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
     for eid, pk in picks.items():
         m = byid.get(eid)
         if m and pk.get("locked") and "res" not in pk and m["done"] and m.get("hs") is not None:
-            pk["res"] = settle(pk, m["hs"], m["as"]); pk["score"] = f"{m['hs']}-{m['as']}"
+            pk["res"] = settle(pk, *fscore(m)); pk["score"] = "%d-%d" % fscore(m)
         if m and pk.get("first") and "res" not in pk["first"] and m["done"] and m.get("hs") is not None:
-            pk["first"]["res"] = settle(pk["first"], m["hs"], m["as"])
+            pk["first"]["res"] = settle(pk["first"], *fscore(m))
         if m and pk.get("sub") and "res" not in pk["sub"] and m["done"] and m.get("hs") is not None:
-            pk["sub"]["res"] = settle(pk["sub"], m["hs"], m["as"])
+            pk["sub"]["res"] = settle(pk["sub"], *fscore(m))
         if m and not pk.get("locked") and m["state"] in ("in", "post"):
             pk["locked"] = True; pk["late"] = True
     save(PICKS, picks)
@@ -627,7 +664,9 @@ def combos(picks, byid, now):
 
 
 def record(picks):
-    """모델 성적: 첫 픽(고정) 기준이 메인, 라인업 반영 판단은 따로."""
+    """모델 성적: 첫 픽(고정) 기준이 메인, 라인업 반영 판단은 따로. 컵대회는 섞지 않고 out["cup"]에 따로."""
+    allp = picks
+    picks = {k: p for k, p in allp.items() if p.get("comp") not in CUPS}
     rows = [p for p in picks.values() if p.get("locked") and p.get("res") is not None]
     frows = [dict(p["first"], comp=p.get("comp"), date=p.get("date"), h=p.get("h"), a=p.get("a"), score=p.get("score"))
              for p in picks.values() if p.get("first") and p["first"].get("res") is not None]
@@ -689,6 +728,14 @@ def record(picks):
     out["first"]["recent"] = [{"d": p["date"], "c": COMP_KO.get(p["comp"]), "m": f"{p['h']} - {p['a']}", "pick": p["label"],
                                "mkt": p["mkt"], "s": p.get("score"), "res": p["res"], "al": p.get("aligned"), "risk": p.get("risk"), "lk": bool((p.get("luck") or {}).get("y"))}
                               for p in sorted(frows, key=lambda p: p["date"] or "", reverse=True)[:40]]
+    # 컵대회 따로 (첫 픽 기준)
+    cf = [dict(p["first"], comp=p.get("comp"), date=p.get("date"), h=p.get("h"), a=p.get("a"), score=p.get("score"))
+          for p in allp.values() if p.get("comp") in CUPS and p.get("first") and p["first"].get("res") is not None]
+    out["cup"] = {"all": agg(cf), "mkt": {k: agg([p for p in cf if p["mkt"] == k]) for k in ("승무패", "핸디", "언오버")},
+                  "comp": {CUPS[c]: agg([p for p in cf if p["comp"] == c]) for c in CUPS},
+                  "test": {"all": [174, 0.483], "comp": {"카라바오컵": [84, 0.488], "코파델레이": [59, 0.508], "코파이탈리아": [31, 0.419]}},
+                  "recent": [{"d": p["date"], "c": CUPS.get(p["comp"]), "m": f"{p['h']} - {p['a']}", "pick": p["label"], "mkt": p["mkt"],
+                              "s": p.get("score"), "res": p["res"]} for p in sorted(cf, key=lambda p: p["date"] or "", reverse=True)[:30]]}
     out["backtest"] = load(os.path.join(MODEL, "backtest.json"))
     out["updated"] = now_kst().strftime("%Y-%m-%d %H:%M")
     save(os.path.join(DATA, "record.json"), out, compact=True)

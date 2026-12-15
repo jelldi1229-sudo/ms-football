@@ -47,6 +47,8 @@ def slim_event(e, comp):
         out = {"id": str(e["id"]), "comp": comp, "date": e["date"], "state": t.get("state"),
                "done": bool(t.get("completed")), "detail": t.get("shortDetail") or t.get("detail"),
                "stname": t.get("name")}
+        if comp in CUPS and (e.get("season") or {}).get("slug"):
+            out["rnd"] = e["season"]["slug"]
         for x in c["competitors"]:
             side = "h" if x.get("homeAway") == "home" else "a"
             tm = x.get("team", {})
@@ -189,14 +191,14 @@ def main(days_ahead=3, h2h_years=6):
             if not os.path.exists(fn):
                 fetch_summary(m); n_new += 1
     # 2) 앞으로 며칠 경기 + 진행 중 경기: 매번 새로(라인업 발표·배당)
-    upcoming = [m for m in ms if m["comp"] in MAIN and not m["done"]
+    upcoming = [m for m in ms if (m["comp"] in MAIN or m["comp"] in CUPS) and not m["done"]
                 and now - dt.timedelta(hours=3) <= parse_utc(m["date"]) <= horizon]
     for m in upcoming:
         fetch_summary(m, force=True)
     # 2-1) 끝난 지 12시간 안 된 경기: 경기 끝난 뒤에 받은 요약이 없으면 한 번 더 (슈팅·골 시간 → 억까 판단)
     n_fin = 0
     for m in ms:
-        if m["comp"] in MAIN and m["done"] and now - dt.timedelta(hours=12) <= parse_utc(m["date"]) <= now:
+        if (m["comp"] in MAIN or m["comp"] in CUPS) and m["done"] and now - dt.timedelta(hours=12) <= parse_utc(m["date"]) <= now:
             old = load(os.path.join(SUM, m["id"] + ".json")) or {}
             try:
                 got = dt.datetime.strptime(old.get("at", ""), "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone(dt.timedelta(hours=9)))
