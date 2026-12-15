@@ -1,0 +1,53 @@
+name: 모델 시험 (값 바꿔 비교)
+
+on:
+  workflow_dispatch:
+    inputs:
+      var:
+        description: "바꿀 값 이름 (예: OU_MW)"
+        required: true
+      values:
+        description: '시험할 값 목록 (예: ["0.5","0.4","0.3"])'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: model-test
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        v: ${{ fromJSON(inputs.values) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: ESPN 캐시 복원 (읽기만)
+        uses: actions/cache/restore@v5
+        with:
+          path: cache
+          key: espn-none
+          restore-keys: espn-
+      - name: 지난 경기 시험 (${{ inputs.var }}=${{ matrix.v }})
+        env:
+          TZ: Asia/Seoul
+          NO_EXT: "1"
+          VAR: ${{ inputs.var }}
+          VAL: ${{ matrix.v }}
+        run: |
+          export "$VAR=$VAL"
+          python3 pipeline/backtest.py 2026-09-20 > out.txt
+          echo "=== 결과 $VAR=$VAL ==="
+          grep -E "^전체|^  (승무패|핸디|언오버|최종확률)|로그손실" out.txt
+          python3 -c "import json;d=json.load(open('model/backtest.json'));print('추천 그룹', d['rec'])"
+          python3 pipeline/rectest.py

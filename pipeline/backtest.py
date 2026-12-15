@@ -52,7 +52,11 @@ def main(start="2026-09-20", end=None):
         pm = an["markets"]["x12"]["p"][r]; pk = (an["markets"]["x12"].get("imp") or [None] * 3)[r]
         if pk:
             ll_m += -math.log(max(pm, 1e-9)); ll_k += -math.log(max(pk, 1e-9)); nll += 1
-        rows.append({"id": m["id"], "dir": MD.direction(p), "od": od, "mkt": p["mkt"], "res": res, "profit": profit, "edge": p["edge"], "gap": p.get("gap"),
+        try:
+            cl_ = build.close_gap(p, p); g4_ = build.goals4(an.get("lam"))
+        except Exception:
+            cl_ = g4_ = None
+        rows.append({"id": m["id"], "dir": MD.direction(p), "od": od, "cl": cl_, "g4": g4_, "sel": p["sel"], "mkt": p["mkt"], "res": res, "profit": profit, "edge": p["edge"], "gap": p.get("gap"),
                      "comp": m["comp"], "aligned": an["story"]["aligned"], "p": p["p"], "fin": p.get("fin", p["p"]),
                      "pro": an["story"].get("groups") or []})
     def agg(lst):

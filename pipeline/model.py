@@ -1062,6 +1062,7 @@ def ou_new(book, hid, aid, kick, lh, la, mk):
 
 
 MIN_X12_DEC = 1.20
+OU_MW = float(os.environ.get("OU_MW") or 0.5)   # 시험용: 언오버 최종 확률에서 모델 비중 (기본 0.5 = 지금 규칙)
 
 
 def am_to_dec(am):
@@ -1097,7 +1098,8 @@ def choose_pick(mk, F, hn, an, only_mkt=None):
                       "imp": o["imp"][ii] if o.get("imp") else None, "gap": round(gap, 2),
                       "align": tot_sum if lab == "over" else -tot_sum})
     for c in cands:
-        c["fin"] = round(0.5 * c["p"] + 0.5 * c["imp"], 3) if c.get("imp") else c["p"]
+        mw = OU_MW if c["mkt"] == "언오버" else 0.5
+        c["fin"] = round(mw * c["p"] + (1 - mw) * c["imp"], 3) if c.get("imp") else c["p"]
         c["edge"] = round(c["p"] - c["imp"], 3) if c.get("imp") else 0.0
     # 승무패 배당이 1.20 미만(1.1대 같은 아주 낮은 배당)이면 픽 후보에서 뺌 (사용자 요청, 2026-12-12)
     xo = x.get("odds") or [None] * 3
