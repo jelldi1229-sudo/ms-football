@@ -25,6 +25,13 @@ def main(start="2026-09-20"):
     ms = load(os.path.join(CACHE, "matches.json"))
     t0 = dt.datetime.fromisoformat(start).replace(tzinfo=dt.timezone.utc)
     done = sorted([m for m in ms if m["done"] and m.get("hs") is not None and m["comp"] in MAIN], key=lambda m: m["date"])
+    gs = xs = 0.0
+    for m in done:
+        x = MD.shot_xg(m)
+        if x:
+            gs += m["hs"] + m["as"]; xs += x[0] + x[1]
+    k = gs / max(xs, 1e-9)   # 공식이 골을 조금 많게 잡으므로 실제 골 수에 맞춤
+    print(f"실제 골 / 기대 득점 = {k:.2f} → 기대 득점에 {k:.2f}을 곱해서 씀")
     log = defaultdict(list)   # 팀 → [(골, 기대골, 실점, 기대실점)]
     feat = {}
     for m in done:
@@ -37,10 +44,8 @@ def main(start="2026-09-20"):
             feat[m["id"]] = {"m": m, "lh": ah - dh, "la": aa - da, "att": ah + aa, "dfn": dh + da}
         x = MD.shot_xg(m)
         if x:
+            x = (x[0] * k, x[1] * k)
             log[h].append((m["hs"], x[0], m["as"], x[1])); log[a].append((m["as"], x[1], m["hs"], x[0]))
-    # 기대 득점 크기를 실제 골 수에 맞춤
-    gs = sum(v[0] for L in log.values() for v in L); xs = sum(v[1] for L in log.values() for v in L)
-    print(f"슈팅 기록 있는 팀 경기 {sum(len(L) for L in log.values())} | 실제 골 / 기대 득점 = {gs/max(xs,1e-9):.2f} (1이면 공식이 잘 맞음)")
     print(f"시험 경기 {len(feat)} (양 팀 모두 최근 {N}경기 슈팅 기록 있음)")
 
     print("\n[1] 운 차이(최근 경기당 골득실 - 기대 골득실)가 큰 경기: 운 나빴던 쪽 실제 승률 vs 배당")
@@ -101,6 +106,17 @@ def main(start="2026-09-20"):
             want = -2 if f["att"] > 0 else 2      # 운 좋게 많이 넣던 팀들 → 언더 쪽이 '회귀' 방향
             (same if r["dir"] == want else opp).append(r)
         print(f"  공격 운 합 {th}+ | 언오버 픽이 되돌림 쪽: {agg(same)} | 반대쪽: {agg(opp)}")
+    print("\n[3] 추천에 가까운 픽(상성+흐름 같은 쪽)에서 '되돌림 반대쪽 언오버'를 뺐을 때")
+    for th in (0.3, 0.5):
+        for lab, cond in (("상성+흐름", lambda r: "상성" in r["pro"] and "흐름" in r["pro"]),
+                          ("상성+흐름+일정", lambda r: "상성" in r["pro"] and "흐름" in r["pro"] and "일정" in r["pro"]),
+                          ("전체", lambda r: True)):
+            base = [r for r in rows if cond(r)]
+            def against(r):
+                f = feat[r["id"]]
+                return abs(r.get("dir", 0)) == 2 and abs(f["att"]) >= th and r["dir"] != (-2 if f["att"] > 0 else 2)
+            kept = [r for r in base if not against(r)]
+            print(f"  기준 {th} · {lab}: 지금 {agg(base)} → 뺀 뒤 {agg(kept)} (뺀 {len(base)-len(kept)}개: {agg([r for r in base if against(r)])})")
 
 
 if __name__ == "__main__":
