@@ -32,7 +32,7 @@ jobs:
                   continue
               k = dt.datetime.fromisoformat(p["date"].replace("Z", "+00:00"))
               m = (k - now).total_seconds() / 60
-              if 0 < m <= 62:
+              if 0 < m <= 150:
                   n += 1
           print("n=%d" % n)
           print("go=%s" % ("true" if n else "false"))
@@ -42,5 +42,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          echo "라인업 기다리는 경기 ${{ steps.chk.outputs.n }}개 → 데이터 갱신 실행"
-          gh workflow run update.yml -R "${{ github.repository }}"
+          echo "라인업 기다리는 경기 ${{ steps.chk.outputs.n }}개 → 라인업 지켜보기 켜기(이미 돌고 있으면 그대로)"
+          busy=$(gh run list -R "${{ github.repository }}" --workflow lineup-poll.yml --json status -q '[.[]|select(.status!="completed")]|length' || echo 0)
+          if [ "$busy" = "0" ]; then gh workflow run lineup-poll.yml -R "${{ github.repository }}"; fi

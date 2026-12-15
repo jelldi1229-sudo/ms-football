@@ -13,6 +13,7 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  actions: write
 
 concurrency:
   group: update
@@ -50,6 +51,21 @@ jobs:
           git add -A model site/data
           git diff --cached --quiet || git commit -m "데이터 갱신 $(TZ=Asia/Seoul date '+%m-%d %H:%M') KST" -q
           for i in 1 2 3 4 5; do git pull --rebase -X theirs -q origin main && git push -q && break; sleep $((i * 3)); done
+      - name: 곧 시작하는 경기 라인업 지켜보기 켜기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(python3 -c "
+          import json, datetime as dt
+          now = dt.datetime.now(dt.timezone.utc); n = 0
+          for p in json.load(open('model/picks.json')).values():
+              if p.get('locked') or p.get('lineup') or not p.get('date'): continue
+              m = (dt.datetime.fromisoformat(p['date'].replace('Z', '+00:00')) - now).total_seconds() / 60
+              n += 0 < m <= 150
+          print(n)")
+          echo "2시간 30분 안 라인업 기다리는 경기: $n"
+          busy=$(gh run list -R "${{ github.repository }}" --workflow lineup-poll.yml --json status -q '[.[]|select(.status!="completed")]|length' || echo 0)
+          if [ "$n" -gt 0 ] && [ "$busy" = "0" ]; then gh workflow run lineup-poll.yml -R "${{ github.repository }}" && echo "라인업 지켜보기 켬"; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
