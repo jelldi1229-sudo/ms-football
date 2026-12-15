@@ -348,6 +348,9 @@ WHY_KO = {"injury": "부상", "suspension": "징계", "suspended": "징계", "do
           "international": "대표팀 차출", "illness": "질병", "unknown": "결장", "red": "퇴장 징계"}
 
 
+RED_OLD = os.environ.get("RED_OLD") == "1"   # 시험용: 1이면 예전(잘못된) 퇴장 판정
+
+
 def absences_for(tid, P, lineups, absent_src, kick, play=None):
     """결장자 목록: 외부 소스(FotMob·FPL) + 최근 명단 제외 추정 + 직전 경기 퇴장.
     play: 출전한다고 가정할 선수 이름들(라인업 민감도 계산용) — 목록에서 뺀다."""
@@ -381,7 +384,8 @@ def absences_for(tid, P, lineups, absent_src, kick, play=None):
         s0 = summ(m0["id"])
         if s0:
             for e in s0.get("ev", []):
-                if ("red" in e[0]) and e[2] == tid and len(e) > 3:
+                # "red"만 보면 페널티 골(penalty---scored)의 "scored"도 걸려서 골 넣은 선수가 퇴장으로 잡혔음 (12-16 고침)
+                if (("red" in e[0]) if RED_OLD else ("red-card" in e[0])) and e[2] == tid and len(e) > 3:
                     q = P.get(e[3])
                     if q and q["id"] not in have:
                         out.append({"id": q["id"], "name": q["name"], "why": "직전 경기 퇴장(징계 가능성)",
