@@ -7,7 +7,7 @@
 """
 import os, sys, json, glob, datetime as dt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import (CACHE, MODEL, ESPN, MAIN, CUPS, HIST_FROM, http_json, load, save,
+from common import (CACHE, MODEL, ESPN, MAIN, CUPS, REC_ONLY, HIST_FROM, http_json, load, save,
                     now_kst, parse_utc)
 
 SB = os.path.join(CACHE, "sb")
@@ -173,6 +173,10 @@ def main(days_ahead=3, h2h_years=6):
         for y in range(HIST_FROM, YEAR + 2):
             force = y >= YEAR - 1 if TODAY.month < 2 else y >= YEAR
             for e in fetch_year(comp, y, force):
+                allm[e["id"]] = e
+    for comp in REC_ONLY:   # 기록만: 최근 3년
+        for y in range(YEAR - 2, YEAR + 2):
+            for e in fetch_year(comp, y, y >= YEAR - 1):
                 allm[e["id"]] = e
     for comp in CUPS:
         for y in range(YEAR - 1, YEAR + 2):

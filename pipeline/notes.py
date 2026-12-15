@@ -11,10 +11,11 @@
 표본이 적으면 깎아서(윌슨 하한) 정말 두드러지는 것만 남김."""
 import os, math, bisect, datetime as dt
 from collections import defaultdict
-from common import DATA, MAIN, COMP_KO, save, parse_utc, now_kst
+from common import DATA, MAIN, COMP_KO, REC_ONLY, save, parse_utc, now_kst
+COMP_KO = dict(COMP_KO, **REC_ONLY)
 import model as MD
 
-LEAGUES = [c for c in MAIN if not c.startswith("uefa.")]
+LEAGUES = [c for c in MAIN if not c.startswith("uefa.")] + list(REC_ONLY)
 
 # (키, 판정, 평균 비율, 문장 끝)
 KINDS = [
@@ -212,13 +213,15 @@ def run(ms, up):
         if not items:
             continue
         teams[str(tid)] = dict(ko=tk, logo=t.get("logo"), comp=comp, compKo=COMP_KO.get(comp, comp), items=items)
+    # 기록만 하는 리그는 사이트에 경기 화면이 없으니 다음 경기 정보만 붙임 (링크 없음)
+    up = list(up) + [m for m in ms if m["comp"] in REC_ONLY and not m["done"] and now <= parse_utc(m["date"]) <= now + dt.timedelta(days=7)]
     for m in sorted(up, key=lambda m: m["date"]):
         if m["done"]:
             continue
         for t, o, v in ((m["h"], m["a"], "홈"), (m["a"], m["h"], "원정")):
             x = teams.get(str(t["id"]))
             if x and "next" not in x:
-                x["next"] = dict(eid=m["id"], kick=m["date"], opp=MD.tko(o), v=v, compKo=COMP_KO.get(m["comp"], m["comp"]),
+                x["next"] = dict(eid=None if m["comp"] in REC_ONLY else m["id"], kick=m["date"], opp=MD.tko(o), v=v, compKo=COMP_KO.get(m["comp"], m["comp"]),
                                  ctx=ctx_now(IX, t["id"], parse_utc(m["date"]), o["id"]))
     save(os.path.join(DATA, "teamrec.json"), {"at": now_kst().strftime("%Y-%m-%d %H:%M"), "teams": teams})
     items = []

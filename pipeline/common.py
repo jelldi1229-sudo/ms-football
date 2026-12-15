@@ -42,7 +42,9 @@ CUPS = {
     "esp.super_cup": "수페르코파", "ita.super_cup": "수페르코파 이탈리아나",
 }
 ALL_COMP_KO = dict(COMP_KO, **CUPS)
-ANALYZE = MAIN + list(CUPS)   # 사이트에 픽을 내는 대회 (컵은 추천·모델 성적과 따로)
+ANALYZE = MAIN + list(CUPS)
+# 픽 없이 구단 기록만 만드는 리그 (시험 적중률이 낮아 분석은 안 함)
+REC_ONLY = {"aus.1": "A리그"}   # 사이트에 픽을 내는 대회 (컵은 추천·모델 성적과 따로)
 HIST_FROM = 2010   # 장기 역사 기록은 이 해부터
 
 
