@@ -30,6 +30,23 @@ try:
     coaches.run(ms)
 except Exception as e:
     print("감독 기록 실패(계속):", e)
+# 끝난 경기 전반 점수 모으기 (model/ht_hist.json, 전반 끝 기준 표용)
+try:
+    import json as _js
+    _hp = os.path.join(MODEL, "ht_hist.json")
+    _H = load(_hp, {}) or {}
+    _n0 = len(_H)
+    for _m in ms:
+        if _m.get("done") and _m["id"] not in _H and _m["comp"] in MAIN and now - parse_utc(_m["date"]) < dt.timedelta(days=3):
+            _s = MD.summ(_m["id"]) or {}
+            if _s.get("ht"):
+                _H[_m["id"]] = _s["ht"]
+    if len(_H) != _n0:
+        with open(_hp, "w") as _f:
+            _js.dump(_H, _f, separators=(",", ":"))
+    print("   전반 점수 기록:", len(_H), "(새로", len(_H) - _n0, ")")
+except Exception as e:
+    print("전반 점수 기록 실패(계속):", e)
 # 지난 경기 기대 득점 모으기 (시험용, 모델에는 아직 안 씀)
 try:
     import xghist

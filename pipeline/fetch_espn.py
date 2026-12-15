@@ -84,6 +84,16 @@ def slim_event(e, comp):
 def slim_summary(s):
     """경기 요약에서 필요한 것만: 라인업(선발·교체·포지션·출전시간), 팀 스탯, 득점·카드, 배당."""
     out = {"rost": {}, "stats": {}, "ev": [], "odds": None, "form": {}}
+    try:   # 전반 점수 [홈, 원정] (전반 끝 기준 계산·기록용)
+        _ht = {}
+        for t in ((s.get("header") or {}).get("competitions") or [{}])[0].get("competitors", []):
+            ls = t.get("linescores") or []
+            if ls:
+                _ht[t.get("homeAway")] = int(float(ls[0].get("displayValue")))
+        if "home" in _ht and "away" in _ht:
+            out["ht"] = [_ht["home"], _ht["away"]]
+    except Exception:
+        pass
     subs = {}
     for k in s.get("keyEvents", []) or []:
         typ = (k.get("type") or {}).get("type") or ""
