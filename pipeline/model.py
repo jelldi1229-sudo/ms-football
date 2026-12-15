@@ -434,6 +434,19 @@ def kdate(s):
     return f"{d.year % 100:02d}.{d.month}.{d.day}"
 
 
+GROUPS = ("라인업", "흐름", "일정", "홈·원정", "상성")
+try:   # 시험용: 그림별 반영 세기 (예: {"흐름": 0.5}). 기본은 모두 1 = 지금 그대로
+    GW = json.loads(os.environ.get("GW") or "{}")
+except Exception:
+    GW = {}
+
+
+def _bump(mult, MG, g, side, x):
+    x = max(float(x), 1e-6)
+    mult[side] *= x ** GW.get(g, 1.0)
+    MG[g][0 if side == "h" else 1] += math.log(x)
+
+
 class Factor:
     """한 갈래의 신호. side: +면 홈 쪽 유리, -면 원정 쪽 유리 / tot: +면 득점 많아지는 쪽."""
     def __init__(self, grp, text, side=0.0, tot=0.0, draw=0.0, w=1.0):
@@ -453,6 +466,7 @@ def analyze(m, book, R, absent_src, now, play=None):
     lh, la = base_h, base_a
     F = []           # 요인 목록
     mult = {"h": 1.0, "a": 1.0}
+    MG = {g: [0.0, 0.0] for g in GROUPS}   # 그림별로 기대 득점을 얼마나 바꿨는지 (로그, 시험용 기록)
     draw_boost = 0.0
     info = {}
 
@@ -538,8 +552,8 @@ def analyze(m, book, R, absent_src, now, play=None):
             if q and q["id"] not in {r["id"] for r in reg} and q["gshare"] >= 0.12:
                 att_loss += 0.25 * q["gshare"] * 0.5
         att_loss = min(att_loss, 0.30); def_loss = min(def_loss, 0.25)
-        mult[side] *= 1 - att_loss
-        mult["a" if side == "h" else "h"] *= 1 + def_loss
+        _bump(mult, MG, "라인업", side, 1 - att_loss)
+        _bump(mult, MG, "라인업", "a" if side == "h" else "h", 1 + def_loss)
         nm = hn if side == "h" else an
         sgn = 1 if side == "h" else -1
         key_missing = sorted(missing, key=lambda q: imp_att(q) + imp_def(q), reverse=True)
@@ -603,8 +617,8 @@ def analyze(m, book, R, absent_src, now, play=None):
                 break
         res_att = (act_f - exp_f) / max(k, 1); res_def = (act_a - exp_a) / max(k, 1)
         fa = max(-0.08, min(0.08, 0.12 * res_att)); fd = max(-0.08, min(0.08, 0.12 * res_def))
-        mult[side] *= 1 + fa
-        mult["a" if side == "h" else "h"] *= 1 + fd
+        _bump(mult, MG, "흐름", side, 1 + fa)
+        _bump(mult, MG, "흐름", "a" if side == "h" else "h", 1 + fd)
         flow[side] = {"l5": l5, "l10": l10, "st": st, "seq": "".join(r["r"] for r in rs[:6]),
                       "res_att": round(res_att, 2), "res_def": round(res_def, 2),
                       "games": [{"r": r["r"], "s": f"{r['gf']}-{r['ga']}", "o": tko(r["opp"]), "h": r["home"],
@@ -685,8 +699,8 @@ def analyze(m, book, R, absent_src, now, play=None):
             rot = 0.02
         if not lineup[side]["confirmed"] and comp not in EUROPE and nx and nx["comp"] in ("uefa.champions",) and gap_next < 4:
             rot = 0.03
-        mult[side] *= 1 - fat - rot
-        mult["a" if side == "h" else "h"] *= 1 + fat * 0.7 + rot * 0.5
+        _bump(mult, MG, "일정", side, 1 - fat - rot)
+        _bump(mult, MG, "일정", "a" if side == "h" else "h", 1 + fat * 0.7 + rot * 0.5)
         lm = None
         if last:
             r = res_of(last, tid)
@@ -734,8 +748,8 @@ def analyze(m, book, R, absent_src, now, play=None):
         rf = (af - ef) / max(k, 1); rd = (aa_ - ea) / max(k, 1)
         sh_ = k / (k + 10)
         fa = max(-0.08, min(0.08, 0.15 * rf * sh_)); fd = max(-0.08, min(0.08, 0.15 * rd * sh_))
-        mult[side] *= 1 + fa
-        mult["a" if side == "h" else "h"] *= 1 + fd
+        _bump(mult, MG, "홈·원정", side, 1 + fa)
+        _bump(mult, MG, "홈·원정", "a" if side == "h" else "h", 1 + fd)
         tr = wdl(this); lr = wdl(lastS)
         rs_v = sorted(this, key=lambda r: r["date"], reverse=True)
         stv = streaks(rs_v)
@@ -784,7 +798,7 @@ def analyze(m, book, R, absent_src, now, play=None):
         resd /= wsum; rest_ /= wsum
         sh_ = rec["n"] / (rec["n"] + 5)
         fs = max(-0.10, min(0.10, 0.10 * resd * sh_)); ft = max(-0.10, min(0.10, 0.08 * rest_ * sh_))
-        mult["h"] *= math.exp(fs / 2 + ft / 2); mult["a"] *= math.exp(-fs / 2 + ft / 2)
+        _bump(mult, MG, "상성", "h", math.exp(fs / 2 + ft / 2)); _bump(mult, MG, "상성", "a", math.exp(-fs / 2 + ft / 2))
         ph0, pd0, pa0 = probs(score_matrix(base_h, base_a))
         dr = rec["d"] / rec["n"]
         if rec["n"] >= 4 and dr - pd0 > 0.08:
@@ -860,6 +874,7 @@ def analyze(m, book, R, absent_src, now, play=None):
         "sched": sched, "ha": ha, "h2h": h2h,
         "factors": [f.js() for f in F],
         "mult": {k: round(v, 3) for k, v in mult.items()}, "base": info["base"],
+        "mg": {g: [round(v[0], 4), round(v[1], 4)] for g, v in MG.items()}, "bl": [round(base_h, 3), round(base_a, 3)], "db": round(draw_boost, 3),
         "lu": {s_: lineup[s_]["lu"] for s_ in "ha"},
     }
     out["markets"] = markets(M, lh, la, s_up.get("odds"))

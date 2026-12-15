@@ -56,7 +56,9 @@ def main(start="2026-09-20", end=None):
             cl_ = build.close_gap(p, p); g4_ = build.goals4(an.get("lam"))
         except Exception:
             cl_ = g4_ = None
-        rows.append({"id": m["id"], "dir": MD.direction(p), "od": od, "cl": cl_, "g4": g4_, "sel": p["sel"], "mkt": p["mkt"], "res": res, "profit": profit, "edge": p["edge"], "gap": p.get("gap"),
+        rows.append({"id": m["id"], "dir": MD.direction(p), "od": od, "cl": cl_, "g4": g4_, "sel": p["sel"],
+                     "date": m["date"], "hs": m["hs"], "as": m["as"], "bl": an.get("bl"), "mg": an.get("mg"), "db": an.get("db"),
+                     "alts": p.get("alts"), "odds": o, "line": p.get("line"), "mkt": p["mkt"], "res": res, "profit": profit, "edge": p["edge"], "gap": p.get("gap"),
                      "comp": m["comp"], "aligned": an["story"]["aligned"], "p": p["p"], "fin": p.get("fin", p["p"]),
                      "pro": an["story"].get("groups") or []})
     def agg(lst):
