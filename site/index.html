@@ -453,6 +453,8 @@ body.hm .wrap{max-width:1440px}
 .hm-phone .hm-scroll.up{flex-direction:row;overflow-x:auto;overflow-y:hidden;max-height:none;padding:2px 2px 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
 .hm-phone .hm-scroll.up::-webkit-scrollbar{display:none}
 .hm-phone .hm-scroll.up .hm-row{flex:0 0 80%;scroll-snap-align:start}
+.hm-phone .nt .hm-scroll{flex-direction:row;overflow-x:auto;overflow-y:hidden;max-height:none;padding:2px 2px 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
+.hm-phone .nt .hm-scroll::-webkit-scrollbar{display:none}.hm-phone .nt .hm-scroll .hm-nt{flex:0 0 84%;scroll-snap-align:start}
 .hm-phone .hm-scroll.up .hm-dd{display:none}.hm-phone .hm-scroll.up .dd2{display:inline}
 .hm-c4{display:flex;flex-direction:column;gap:14px;min-height:0}
 .hm-c4 .c4t{flex:0 1 auto;min-height:0;overflow-y:auto}
@@ -1647,7 +1649,7 @@ function ntCard(it){const k=NTK[it.kind]||["o",it.kind],r=it.n?it.k/it.n:0;
     <div class="br"><i style="width:${Math.round(r*100)}%"></i></div><small>${esc(sn(it.h))} - ${esc(sn(it.a))} · ${esc(it.compKo)} · ${hWhen(it.kick)}</small></div>${HCHEV}</a>`}
 function hNotes(N){const now=Date.now(),xs=((N&&N.items)||[]).filter(x=>Date.parse(x.kick)>now);
   if(!xs.length)return "";
-  return `<div class="hm-sec grow nt"><div class="hm-h"><h2>눈여겨볼 기록</h2><a class="more" href="#/notes">전 구단 기록 ›</a></div><div class="hm-scroll">${xs.map(ntCard).join("")}</div></div>`}
+  return `<div class="hm-sec grow nt"><div class="hm-h"><h2>눈여겨볼 기록</h2><a class="more" href="#/notes">전 구단 기록 ›</a></div><div class="hm-scroll">${xs.map(ntCard).join("")}</div>${isPCHome()?"":`<div class="hm-note">옆으로 넘겨서 더 보기</div>`}</div>`}
 function hHero(R,D){
   const F=(R&&R.first)||{}, rc=F.rec||{n:0,hit:0,miss:0}, al=F.all||{n:0,hit:0,miss:0};
   const rate=x=>x&&x.hit+x.miss?x.hit/(x.hit+x.miss):null;
