@@ -36,6 +36,28 @@ def season_start(d):
 
 
 # ───────────────────────── 레이팅 ─────────────────────────
+XG_W = float(os.environ.get("XG_W") or 0)   # 슈팅 기대 득점 섞는 비율 (시험용, 기본 0)
+_XG = {}
+
+
+def shot_xg(m):
+    """유효 슈팅 0.30골, 빗나간 슈팅 0.03골로 만든 기대 득점 (홈, 원정) 또는 None"""
+    if m["id"] in _XG:
+        return _XG[m["id"]]
+    s = summ(m["id"]) or {}
+    st = s.get("stats") or {}
+    r = None
+    try:
+        a, b = st.get(str(m["h"]["id"])), st.get(str(m["a"]["id"]))
+        if a and b and a.get("totalShots") is not None and b.get("totalShots") is not None:
+            f = lambda d: 0.30 * d.get("shotsOnTarget", 0) + 0.03 * max(d["totalShots"] - d.get("shotsOnTarget", 0), 0)
+            r = (f(a), f(b))
+    except Exception:
+        r = None
+    _XG[m["id"]] = r
+    return r
+
+
 def fit_ratings(ms, now, years=3.0, half_life=240.0):
     lo = now - dt.timedelta(days=365 * years)
     rows = [m for m in ms if m["done"] and m["comp"] in RATE_COMPS and m.get("hs") is not None
@@ -48,7 +70,18 @@ def fit_ratings(ms, now, years=3.0, half_life=240.0):
     H = np.array([ix[m["h"]["id"]] for m in rows]); A = np.array([ix[m["a"]["id"]] for m in rows])
     C = np.array([cx[m["comp"]] for m in rows])
     gh = np.array([m["hs"] for m in rows], float); ga = np.array([m["as"] for m in rows], float)
-    age = np.array([(now - parse_utc(m["date"])).days for m in rows], float)
+    if XG_W > 0:   # 시험용: 실제 골 대신 슈팅으로 만든 기대 득점을 일부 섞는다 (기본 0 = 안 씀)
+        xh = np.full(n, np.nan); xa = np.full(n, np.nan)
+        for i, m in enumerate(rows):
+            x = shot_xg(m)
+            if x:
+                xh[i], xa[i] = x
+        ok = ~np.isnan(xh)
+        if ok.sum() > 50:
+            sc = (gh[ok].sum() + ga[ok].sum()) / max(xh[ok].sum() + xa[ok].sum(), 1e-9)   # 전체 골 수에 맞춤
+            gh[ok] = (1 - XG_W) * gh[ok] + XG_W * sc * xh[ok]
+            ga[ok] = (1 - XG_W) * ga[ok] + XG_W * sc * xa[ok]
+    age =np.array([(now - parse_utc(m["date"])).days for m in rows], float)
     w = 0.5 ** (age / half_life)
     neu = np.array([0.0 if m.get("neutral") else 1.0 for m in rows])
     # 팀의 주 리그(가장 최근 경기 기준) — 레이팅 사전값을 리그 평균으로
