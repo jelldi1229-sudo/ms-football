@@ -7,7 +7,7 @@
 """
 import os, sys, json, datetime as dt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import CACHE, MODEL, DATA, MAIN, COMP_KO, ALL_COMP_KO, CUPS, ANALYZE, ESPN, http_json, load, save, now_kst, parse_utc, KST, kst_date
+from common import CACHE, MODEL, DATA, MAIN, COMP_KO, ALL_COMP_KO, CUPS, NOSTAT, ANALYZE, ESPN, http_json, load, save, now_kst, parse_utc, KST, kst_date
 import model as MD
 
 PICKS = os.path.join(MODEL, "picks.json")
@@ -312,7 +312,7 @@ def rec_ok(p, comp=None):
     if not isinstance(pro, list) or "상성" not in pro or ("흐름" not in pro and "일정" not in pro):
         return False
     fin = f.get("fin") if f.get("fin") is not None else f.get("p")
-    if fin is None or is_pass(p) or comp in CUPS:
+    if fin is None or is_pass(p) or comp in CUPS or comp in NOSTAT:
         return False
     if 0.55 <= fin < 0.6 and f["mkt"] == "언오버":
         return False
@@ -483,7 +483,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 pk["rec"] = rec_ok(pk, m["comp"])   # 이 기능 이전에 시작한 경기: 고정된 상태로 한 번만 채움
             # 로또픽용 후보: 시작 전 경기의 승·무·패, 핸디 양쪽, 언오버 양쪽 (확률·배당)
             cands = None
-            if not started and os.path.exists(gfile) and m["comp"] not in CUPS:
+            if not started and os.path.exists(gfile) and m["comp"] not in CUPS and m["comp"] not in NOSTAT:
                 an_c = (load(gfile, {}) or {}).get("an") or {}
                 mk_c = an_c.get("markets"); alts = (an_c.get("pick") or {}).get("alts") or []
                 if mk_c and alts:
@@ -518,7 +518,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                                 cands.append(["3way핸디", sel, L, lab, round(0.5 * pm + 0.5 * pi, 3), round(od, 2)])
             games.append({
                 "eid": eid, "comp": m["comp"], "compKo": ALL_COMP_KO[m["comp"]], "kick": m["date"],
-                "cup": m["comp"] in CUPS, "rnd": m.get("rnd"),
+                "cup": m["comp"] in CUPS, "rnd": m.get("rnd"), "ns": m["comp"] in NOSTAT,
                 "state": m["state"], "detail": m.get("detail"), "done": m["done"],
                 "score": {"h": m.get("hs"), "a": m.get("as")} if m.get("hs") is not None and m["state"] != "pre" else None,
                 "h": team_js(m["h"]), "a": team_js(m["a"]),
@@ -666,7 +666,7 @@ def combos(picks, byid, now):
 def record(picks):
     """모델 성적: 첫 픽(고정) 기준이 메인, 라인업 반영 판단은 따로. 컵대회는 섞지 않고 out["cup"]에 따로."""
     allp = picks
-    picks = {k: p for k, p in allp.items() if p.get("comp") not in CUPS}
+    picks = {k: p for k, p in allp.items() if p.get("comp") not in CUPS and p.get("comp") not in NOSTAT}
     rows = [p for p in picks.values() if p.get("locked") and p.get("res") is not None]
     frows = [dict(p["first"], comp=p.get("comp"), date=p.get("date"), h=p.get("h"), a=p.get("a"), score=p.get("score"))
              for p in picks.values() if p.get("first") and p["first"].get("res") is not None]
@@ -690,6 +690,8 @@ def record(picks):
     for lo, hi, lab in ((-9, 0.25, "0.25골 미만"), (0.25, 0.5, "0.25~0.5골"), (0.5, 1.0, "0.5~1골"), (1.0, 99, "1골 이상")):
         out["gap"][lab] = agg([p for p in rows if p.get("gap") is not None and lo <= p["gap"] < hi])
     for c in MAIN:
+        if c in NOSTAT:
+            continue
         out["comp"][COMP_KO[c]] = agg([p for p in rows if p["comp"] == c])
     out["aligned"] = {f"{k}/5": agg([p for p in rows if min(p.get("aligned") or 0, 5) == k]) for k in (5, 4, 3, 2, 1, 0)}
     out["lineup"]["라인업 발표 후 고정"] = agg([p for p in rows if p.get("lineup")])
@@ -701,7 +703,7 @@ def record(picks):
                     "aligned": {f"{k}/5": agg([p for p in frows if min(p.get("aligned") or 0, 5) == k]) for k in (5, 4, 3, 2, 1, 0)},
                     "fin": {lab: agg([p for p in frows if lo <= (p.get("fin") if p.get("fin") is not None else p["p"]) < hi]) for lo, hi, lab in ((0, 0.5, "50% 미만"), (0.5, 0.55, "50~55%"), (0.55, 0.6, "55~60%"), (0.6, 0.65, "60~65%"), (0.65, 0.7, "65~70%"), (0.7, 0.75, "70~75%"), (0.75, 1.01, "75% 이상"))},
                     "risk": {k: agg([p for p in frows if p.get("risk") == k]) for k in ("무관", "주의", "민감", "확정")},
-                    "comp": {COMP_KO[c]: agg([p for p in frows if p["comp"] == c]) for c in MAIN},
+                    "comp": {COMP_KO[c]: agg([p for p in frows if p["comp"] == c]) for c in MAIN if c not in NOSTAT},
                     }
     both = [(p["first"], p) for p in picks.values() if p.get("first") and p["first"].get("res") is not None and p.get("res") is not None]
     out["first"]["vs"] = {"같은 픽": agg([f for f, c in both if pick_key(f) == pick_key(c)]),

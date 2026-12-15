@@ -12,7 +12,7 @@ for _d in (CACHE, MODEL, DATA):
 KST = dt.timezone(dt.timedelta(hours=9))
 ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer"
 
-# 분석 대상 17개 대회 (ESPN 코드, 한글 이름, 종류)
+# 분석 대상 18개 대회 (ESPN 코드, 한글 이름, 종류)
 COMPS = [
     ("eng.1", "프리미어리그", "league"),
     ("eng.2", "챔피언십", "league"),
@@ -31,6 +31,7 @@ COMPS = [
     ("uefa.europa", "유로파리그", "europe"),
     ("jpn.1", "J1리그", "league"),
     ("ksa.1", "사우디 리그", "league"),
+    ("aus.1", "A리그", "league"),
 ]
 COMP_KO = {c[0]: c[1] for c in COMPS}
 MAIN = [c[0] for c in COMPS]
@@ -42,9 +43,11 @@ CUPS = {
     "esp.super_cup": "수페르코파", "ita.super_cup": "수페르코파 이탈리아나",
 }
 ALL_COMP_KO = dict(COMP_KO, **CUPS)
-ANALYZE = MAIN + list(CUPS)
-# 픽 없이 구단 기록만 만드는 리그 (시험 적중률이 낮아 분석은 안 함)
-REC_ONLY = {"aus.1": "A리그"}   # 사이트에 픽을 내는 대회 (컵은 추천·모델 성적과 따로)
+ANALYZE = MAIN + list(CUPS)   # 사이트에 픽을 내는 대회 (컵은 추천·모델 성적과 따로)
+# 픽 없이 구단 기록만 만드는 리그 (지금은 없음)
+REC_ONLY = {}
+# 픽은 내지만 추천·로또픽·모델 성적·그림별 픽에서 빼는 리그 (시험: 확률 높은 픽일수록 덜 맞음)
+NOSTAT = {"aus.1"}
 HIST_FROM = 2010   # 장기 역사 기록은 이 해부터
 
 
