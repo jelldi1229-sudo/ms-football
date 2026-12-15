@@ -41,3 +41,4 @@ jobs:
           echo "=== 결과 XG_W=${XG_W} ==="
           grep -E "^전체|^  (승무패|핸디|언오버|최종확률)|로그손실" out.txt
           python3 -c "import json;d=json.load(open('model/backtest.json'));print('추천 그룹', d['rec']);print('NOSTAT 빼고', d['all'])"
+          if [ "$XG_W" = "0" ]; then echo "=== 운 시험 ==="; python3 pipeline/xgluck.py 2026-09-20; fi
