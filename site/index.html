@@ -210,6 +210,10 @@ html.locked body>:not(#lock):not(script){display:none!important}
 .htk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .htk div{background:var(--soft);border-radius:10px;padding:8px 6px;text-align:center}.htk span{display:block;font-size:11px;color:var(--sub);line-height:1.3;min-height:2.6em;display:flex;align-items:center;justify-content:center;word-break:keep-all}.htk b{font-size:16px}
 .htt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-size:11.5px;padding:7px 2px 0;margin-top:8px;border-top:1px solid var(--line);color:var(--sub)}.htt span:first-child{font-weight:700;color:var(--ink)}
+.my-rem{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;background:var(--hl);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0 6px}
+.my-rem span{font-size:12px;font-weight:800}.my-rem b{font-size:18px;color:var(--main)}[data-theme=dark] .my-rem b{color:var(--blue)}
+.my-rem small{grid-column:1/-1;font-size:10.5px;color:var(--mute)}
+.my-now{font-size:11px;font-weight:800;color:var(--main);background:var(--hl);border-radius:6px;padding:1px 6px}[data-theme=dark] .my-now{color:var(--blue)}
 .rdl{margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
 .rdh,.rdc summary{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;text-align:center}
 .rdh{font-size:12px;color:var(--sub);padding:11px 14px;border-bottom:1px solid var(--line)}
@@ -978,6 +982,15 @@ function copyCode(){try{navigator.clipboard.writeText(SYNC);toast("코드를 복
 let MYG=[];
 // 종류·최종 확률 구간별 과거 적중률 [구간 아래, 위, 경기 수, 적중률] (지난 시즌 시험 후보 픽 기준)
 const LEGT={"승무패":[[0.7,1,92,0.804],[0.65,0.7,50,0.7],[0.6,0.65,91,0.659],[0.55,0.6,64,0.547],[0.5,0.55,103,0.544],[0.45,0.5,106,0.519],[0.35,0.45,275,0.4],[0.25,0.35,603,0.279],[0,0.25,830,0.175]],"핸디":[[0.65,1,69,0.652],[0.6,0.65,167,0.623],[0.55,0.6,231,0.519],[0.5,0.55,271,0.506],[0.45,0.5,274,0.493],[0.35,0.45,397,0.436],[0,0.35,67,0.358]],"언오버":[[0.65,1,42,0.476],[0.6,0.65,145,0.586],[0.55,0.6,248,0.548],[0.5,0.55,304,0.513],[0.45,0.5,304,0.484],[0.35,0.45,392,0.439],[0,0.35,41,0.537]]};
+// ── 조합 남은 경기 확률: 끝난 픽은 결과대로, 진행 중 픽은 지금 점수 + 남은 시간 몫(전반 44%·후반 56%)으로, 시작 전 픽은 최종 확률로
+const GLAM={};
+async function glam(eid){if(eid in GLAM)return GLAM[eid];GLAM[eid]=null;try{const g=await J("data/g/"+eid+".json");GLAM[eid]=(g&&g.an&&g.an.lam)||null}catch(e){}return GLAM[eid]}
+function legLiveP(L,lam,lv){if(!lam||!lv||!lv.score)return null;
+  const m=(+lv.clk||0)/60,per=+lv.per||1,half=/HALF/i.test(lv.name||""),f2=0.557;
+  const rem=half?f2:per<=1?f2+(1-f2)*Math.max(0,45-m)/45:f2*Math.max(0.02,(90-m)/45);
+  const lh=lam.h*rem,la=lam.a*rem;let p=0,t=0;
+  for(let i=0;i<9;i++){const pi=htPois(lh,i);for(let j=0;j<9;j++){const q=pi*htPois(la,j),r=settleJs(L,lv.score.h+i,lv.score.a+j);t+=q;if(r!=null&&r>=0)p+=q}}
+  return t?p/t:null}
 async function renderMy(){
   // 가져오기 링크 (#/my?imp=…): 베트맨 등에서 산 조합을 한 번만 담음
   const im=(location.hash.match(/imp=([a-f0-9]+)/)||[])[1];
@@ -1016,6 +1029,7 @@ async function renderMy(){
     if(out)t+=` 추천 밖 픽 ${out}개도 같은 방식으로 구도만 봤어요.`;
     if(cu)t+=` 직접 고른 픽 ${cu}개도 같은 방식으로 봤어요.`;
     if(n>=4)t+=` 폴더가 ${n}개라 모두 맞기는 어려워요.`;return t};
+  await Promise.all([...new Set(BETS.flatMap(b=>b.legs.filter(L=>L.res==null&&LIVE[L.eid]&&LIVE[L.eid].state==="in").map(L=>L.eid)))].map(glam));
   const all=BETS.map(b=>{const s=stat(b);return{b,s,A:ana(b)}});
   const live=all.filter(x=>x.s[0]==="p"||x.s[0]==="w"), done=all.filter(x=>x.s[0]==="h"||x.s[0]==="m");
   // 요약
@@ -1033,6 +1047,9 @@ async function renderMy(){
   const tiles=`<div class="hm-mk">${tile("s")}${tile("m")}${tile("a")}</div>`;
   const card=({b,s,A})=>{
     const rs=b.legs.map(lres), hit=rs.filter(r=>r!=null&&r>0).length, left=rs.filter(r=>r==null).length;
+    const lp=b.legs.map((L,k)=>{if(rs[k]!=null)return null;const lv=LIVE[L.eid];return lv&&lv.state==="in"?legLiveP(L,GLAM[L.eid],lv):null});
+    let rem=null,remOd=1,remN=0;
+    if(s[0]==="p"&&left>0&&(hit>0||lp.some(x=>x!=null))){rem=1;b.legs.forEach((L,k)=>{if(rs[k]!=null)return;remN++;remOd*=(+L.od||1);const q=lp[k]!=null?lp[k]:L.fin;rem=q==null||rem==null?null:rem*q})}
     const first=b.legs.reduce((a,L)=>Math.min(a,Date.parse(L.kick)),Infinity);
     const st=s[0]==="h"?`<span class="my-st h">조합 적중</span>`:s[0]==="m"?`<span class="my-st m">조합 미적중</span>`:s[0]==="p"?`<span class="my-st p">진행 중 · ${left}경기 남음</span>`:`<span class="my-st w">${hWhen(new Date(first).toISOString())} 시작</span>`;
     const legs=b.legs.map((L,k)=>{const g=gOf(L);if(g){MYG.push(g);GINFO[String(g.eid)]=ginfo(g)}const r=rs[k],lv=LIVE[L.eid],T=A.T[k];
@@ -1040,9 +1057,10 @@ async function renderMy(){
       const clk=lv&&lv.state==="in"&&lv.disp?` <small class="mbm">${esc(lv.short||lv.disp)}</small>`:"";
       const tag=r!=null?(r>0?`<span class="hm-st on">${r===1?"적중":"반적중"}</span>`:r<0?`<span class="hm-st off">${r===-1?"미적중":"반미적중"}</span>`:`<span class="hm-st eq">적특</span>`):(sc?`<span class="hm-st pre">진행 중</span>`:"");
       return `<div class="hm-leg2" onclick="location.hash='#/g/${L.eid}'"><div class="l1"><span><b>${hWhen(L.kick)}</b> · ${esc(sn(L.h))}${sc?` <b class="my-sc">${sc}</b> `:" - "}${esc(sn(L.a))}${clk}</span><strong>${L.od?(+L.od).toFixed(2):"–"}</strong></div>
-        <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">${T?`<span class="my-tg ${T[0]}">${TS[T[0]]}</span>`:""}<span class="pk">${esc(L.mkt)} ${esc(sLab(L.label))} <b class="pc">${pct(L.fin)}</b></span>${L.custom?`<span class="hm-tag b" style="margin:0">직접 고름</span>`:L.rec===false?`<span class="hm-tag x" style="margin:0">추천 밖</span>`:""}${tag}</div>${T?`<div class="l3">${esc(T[1])}</div>`:""}</div>`}).join("");
+        <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">${T?`<span class="my-tg ${T[0]}">${TS[T[0]]}</span>`:""}<span class="pk">${esc(L.mkt)} ${esc(sLab(L.label))} <b class="pc">${pct(L.fin)}</b></span>${lp[k]!=null?`<span class="my-now">지금 ${Math.round(lp[k]*100)}%</span>`:""}${L.custom?`<span class="hm-tag b" style="margin:0">직접 고름</span>`:L.rec===false?`<span class="hm-tag x" style="margin:0">추천 밖</span>`:""}${tag}</div>${T?`<div class="l3">${esc(T[1])}</div>`:""}</div>`}).join("");
     return `<div class="hm-tier my ${A.gr} ${s[0]}"><div class="hd"><div><b>${TN[A.gr]}</b><span>${b.legs.length}폴더 · ${hit}/${b.legs.length} 적중</span></div>${st}</div><div class="bd">${legs}
       <div class="my-why">${why(b,A)}</div>
+      ${rem!=null?`<div class="my-rem"><span>남은 ${remN}경기 모두 맞을 확률</span><b>${Math.round(rem*100)}%</b><small>남은 배당 ${remOd.toFixed(2)}배 · ${hit?`${hit}경기 적중 뒤 `:""}진행 중 경기는 지금 점수·남은 시간으로 계산</small></div>`:""}
       <div class="ft"><span>모두 맞을 확률<br>모델 약 <b style="font-size:13px">${A.model!=null?Math.round(A.model*100)+"%":"–"}</b>${A.hist!=null?` · 비슷한 과거 약 <b style="font-size:13px">${Math.round(A.hist*100)}%</b>`:""}</span><span>합계 <b>${b.od?b.od.toFixed(2):"–"}</b>배</span></div>
       <div class="my-f"><span>${esc(b.at)} ${b.src==="betman"?"베트맨 구매":"만듦"}</span><button onclick="delBet(${b.id})">지우기</button></div></div></div>`};
   const hd=(t,n)=>`<div class="hm-h"><h2>${t}</h2><small>${n}</small></div>`;
