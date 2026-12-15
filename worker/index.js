@@ -38,7 +38,7 @@ export default {
     if (u.pathname === "/follow" && req.method === "POST") {
       let b; try { b = await req.json(); } catch (e) { return json({ ok: false, err: "형식 오류" }, 400); }
       const sub = b.sub, eid = String(b.eid || ""), code = /^[A-Z2-9]{8}$/.test(b.c || "") ? b.c : null;
-      if ((!sub && !code) || !/^\d+$/.test(eid) || !/^[a-z0-9.]+$/.test(b.comp || "")) return json({ ok: false, err: "형식 오류" }, 400);
+      if ((!sub && !code) || !/^\d+$/.test(eid) || !/^[a-z0-9._]+$/.test(b.comp || "")) return json({ ok: false, err: "형식 오류" }, 400);
       if (sub && (!sub.endpoint || !sub.keys || !PUSH_HOSTS.test(new URL(sub.endpoint).hostname))) return json({ ok: false, err: "알림 주소 오류" }, 400);
       const cut = t => String(t || "").slice(0, 40);
       const g = { comp: b.comp, h: cut(b.h), a: cut(b.a), kick: cut(b.kick), pick: cut(b.pick) };
