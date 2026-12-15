@@ -166,6 +166,10 @@ html.locked body>:not(#lock):not(script){display:none!important}
 .pk2 b{color:#8A6D00;font-weight:700}[data-theme=dark] .pk2 b{color:var(--gold)}
 .rk{font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;white-space:nowrap}
 .gbw{text-align:center;margin-top:10px}
+.rfw{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.rfb{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:800;color:var(--main);background:var(--hl);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+[data-theme=dark] .rfb{color:var(--blue)}.rfb:active{transform:scale(.97)}.rfb .rfi{display:inline-block;font-size:15px;line-height:1}
+.rfb.on .rfi{animation:rfspin .7s linear infinite}@keyframes rfspin{to{transform:rotate(360deg)}}
 .gbell{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
 .gbell.on{color:#111214;background:#F5C518;border-color:#F5C518}
 .gbw .small{margin-top:4px;min-height:1em}
@@ -836,6 +840,30 @@ async function pollLive(){
   const r=route(); if(r.v==="home") paintHome(); else if(r.v==="list") renderListQuick(); else if(r.v==="game") updateGameScore(); else if(r.v==="picks") renderPicks(); else if(r.v==="my") renderMy();
   }finally{polling=false}
 }
+// ── 점수 새로고침 버튼: 누르면 바로 모든 대회(컵 포함) 실시간 점수를 다시 받아옴
+let refreshing=false, lastAllAt="";
+async function refreshAll(btn){
+  if(refreshing)return; refreshing=true;
+  if(btn){btn.classList.add("on");btn.querySelector(".rft").textContent="새로고침 중…"}
+  try{
+    const now=Date.now(), f=x=>new Date(x).toISOString().slice(0,10).replace(/-/g,"");
+    const days=[...new Set([f(now-86400e3),f(now),f(now+9*3600e3)])];
+    const cs=new Set(COMPS.map(c=>c[0]));
+    Object.values(DAY||{}).forEach(D=>(D&&(D.games||[]).concat(D.cups||[])||[]).forEach(g=>g.comp&&cs.add(g.comp)));
+    if(G&&G.comp)cs.add(G.comp);
+    let any=false, ok=0;
+    const jobs=[];
+    cs.forEach(c=>days.forEach(dd=>jobs.push((async()=>{try{
+      const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${c}/scoreboard?dates=${dd}&_=${now}`,{cache:"no-store"});
+      const j=await r.json();ok++;(j.events||[]).forEach(e=>{if(putLive(e))any=true})}catch(e){}})())));
+    if(G&&G.comp&&G.eid)jobs.push((async()=>{try{if(await fetchOne(G.comp,G.eid))any=true}catch(e){}})());
+    await Promise.all(jobs);
+    if(ok){lastOk=Date.now();const d=new Date(Date.now()+9*3600e3);lastAllAt=d.toISOString().slice(11,19)}
+    liveBadge(any);
+    const r=route(); if(r.v==="home") paintHome(); else if(r.v==="list") renderListQuick(); else if(r.v==="game") updateGameScore(); else if(r.v==="picks") renderPicks(); else if(r.v==="my") renderMy();
+    const at=document.getElementById("rfat"); if(at)at.textContent=ok?"마지막 "+lastAllAt+" · 전체 대회":"받아오지 못했어요 · 다시 눌러 주세요";
+  }finally{refreshing=false; const b=document.getElementById("rfbtn"); if(b){b.classList.remove("on");b.querySelector(".rft").textContent="점수 새로고침"}}
+}
 function renderListQuick(){document.querySelectorAll(".gc").forEach(()=>{});renderList()}
 function startLive(){if(liveTimer)return;pollLive();liveTimer=setInterval(()=>{if(document.visibilityState==="visible")pollLive()},15e3);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pollLive()})}
 // ── 나의 배팅: 경기 카드에서 픽 담기 → 아래 바에서 조합 → 이 기기에 저장 (다른 기기와는 공유 안 됨)
@@ -1217,6 +1245,7 @@ async function renderGame(eid){
    <div id="gscore">${L&&L.state!=="pre"?`<div class="big n">${L.score.h} : ${L.score.a}</div><div class="small">${esc(stKo(liveDetail(L)))}</div>`:DG&&DG.score&&DG.state!=="pre"?`<div class="big n">${DG.score.h} : ${DG.score.a}</div><div class="small">${esc(stKo(DG.detail)||"종료")} </div>`:`<div class="small">경기 전</div><div class="big n">${hm(G.kick)}</div>`}</div>
    <div>${img(G.a)}<div class="nm">${esc(G.a.ko)}</div><div class="small">원정</div></div></div>
    ${wdlBar(an,(L?L.state:(DG&&DG.state)||G.state)!=="pre")}
+   <div class="rfw"><button id="rfbtn" class="rfb" onclick="refreshAll(this)"><span class="rfi">↻</span><span class="rft">점수 새로고침</span></button><span id="rfat" class="small">${lastAllAt?"마지막 "+lastAllAt:""}</span></div>
    ${(L?L.state:(DG&&DG.state)||G.state)!=="post"?`<div style="text-align:center;margin-top:12px"><button id="gbell" aria-label="즐겨찾기·골 알림" class="gbell${FOL[String(G.eid)]?" on":""}" onclick="toggleGoal('${G.eid}',event)">${BELL}<span>${FOL[String(G.eid)]?"즐겨찾기 됨":"즐겨찾기"}</span></button></div>`:""}
    </div><div id="htbox"></div>`;
   if(!NOTES)NOTES=await J("data/notes.json?z="+Date.now()).catch(()=>null);
