@@ -460,6 +460,27 @@ class Factor:
         return {"g": self.grp, "t": self.text, "s": round(self.side, 3), "o": round(self.tot, 3), "d": round(self.draw, 3)}
 
 
+GOAL_K = float(os.environ.get("GOAL_K", "1.0"))
+GOAL_MKT = float(os.environ.get("GOAL_MKT", "0"))
+
+
+def ou_fit_mu(line, po):
+    """언오버 라인·오버 확률(덤 뺀 값)에 맞는 총 골 포아송 평균"""
+    def over(mu, L):
+        if abs(L * 2 - round(L * 2)) > 1e-9:
+            return (over(mu, L - 0.25) + over(mu, L + 0.25)) / 2
+        d = [math.exp(-mu) * mu ** k / math.factorial(k) for k in range(15)]
+        if abs(L - round(L)) < 1e-9:
+            n = int(round(L)); o = sum(d[n + 1:]); u = sum(d[:n]); return o / (o + u)
+        return sum(d[int(L) + 1:])
+    lo, hi = 0.3, 7.0
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        if over(mid, line) < po: lo = mid
+        else: hi = mid
+    return (lo + hi) / 2
+
+
 def analyze(m, book, R, absent_src, now, play=None):
     kick = parse_utc(m["date"])
     H, A = m["h"], m["a"]
@@ -867,6 +888,19 @@ def analyze(m, book, R, absent_src, now, play=None):
 
     # ── 최종 확률
     lh = base_h * mult["h"]; la = base_a * mult["a"]
+    # 시험용(기본은 안 바뀜): 모델이 골을 적게 보는 문제(12-16 시험 평균 2.74 vs 실제 3.04)
+    #  GOAL_K: 두 팀 기대 득점에 같은 배수,  GOAL_MKT: 언오버 배당에 맞춘 기대 골 쪽으로 이 비율만큼 옮김
+    if GOAL_K != 1.0:
+        lh *= GOAL_K; la *= GOAL_K
+    if GOAL_MKT > 0:
+        try:
+            o_ = s_up.get("odds") or {}
+            a_, b_ = am_to_p(o_.get("over")), am_to_p(o_.get("under"))
+            if a_ and b_ and o_.get("ou") is not None:
+                mk_ = ou_fit_mu(float(o_["ou"]), a_ / (a_ + b_)); k_ = ((1 - GOAL_MKT) * (lh + la) + GOAL_MKT * mk_) / (lh + la)
+                lh *= k_; la *= k_
+        except Exception as e:
+            print("GOAL_MKT 실패", e)
     M = score_matrix(lh, la, draw_boost=draw_boost)
     ph, pd, pa = probs(M)
     tops = np.dstack(np.unravel_index(np.argsort(-M.ravel())[:4], M.shape))[0]
