@@ -11,6 +11,10 @@ ms = fetch_espn.main()
 now = dt.datetime.now(dt.timezone.utc)
 up = [m for m in ms if m["comp"] in MAIN and not m["done"] and now - dt.timedelta(hours=1) <= parse_utc(m["date"]) <= now + dt.timedelta(days=3)]
 print("결장자 수집", len(up), "경기")
+# 라인업 시간대(분석 경기 킥오프 100분 안)엔 오래 걸리는 시험용 자료 모으기(감독·기대 득점, 약 4분)를 건너뜀 → 갱신 1~2분
+LU_HOT = any(m["comp"] in MAIN and not m["done"] and now < parse_utc(m["date"]) <= now + dt.timedelta(minutes=100) for m in ms)
+if LU_HOT:
+    print("라인업 시간대 → 감독·기대 득점 기록 모으기 건너뜀")
 try:
     absent = injuries.run(up)
 except Exception as e:
@@ -27,7 +31,7 @@ except Exception as e:
 # 감독 기록 모으기 (시험용, 모델에는 아직 안 씀)
 try:
     import coaches
-    coaches.run(ms)
+    if not LU_HOT: coaches.run(ms)
 except Exception as e:
     print("감독 기록 실패(계속):", e)
 # 리그 순위표 (ESPN)
@@ -68,7 +72,7 @@ except Exception as e:
 # 지난 경기 기대 득점 모으기 (시험용, 모델에는 아직 안 씀)
 try:
     import xghist
-    xghist.run(ms)
+    if not LU_HOT: xghist.run(ms)
 except Exception as e:
     print("기대 득점 기록 실패(계속):", e)
 # 눈여겨볼 기록 (참고용)

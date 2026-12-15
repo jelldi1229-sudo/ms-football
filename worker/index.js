@@ -194,7 +194,7 @@ export default {
 
   async scheduled(ev, env, ctx) {
     ctx.waitUntil(tick(env));
-    if (new Date().getUTCMinutes() % 2 === 0) ctx.waitUntil(luTick(env).catch(e => console.log("라인업 확인 실패", e && e.message)));
+    ctx.waitUntil(luTick(env).catch(e => console.log("라인업 확인 실패", e && e.message)));
   },
 };
 
@@ -319,7 +319,7 @@ async function tick(env) {
   }
 }
 
-// ── 라인업 지켜보기 (2분마다): 깃허브 예약 실행이 밀려서 라인업을 놓치는 걸 막으려고 여기서 직접 본다.
+// ── 라인업 지켜보기 (1분마다): 깃허브 예약 실행이 밀려서 라인업을 놓치는 걸 막으려고 여기서 직접 본다.
 // 사이트의 data/luwatch.json(갱신 때 만듦)에서 킥오프 80분 안·라인업 고정 전 경기를 골라 ESPN 선발 22명이 나왔는지 확인 →
 // 나오면 바로 데이터 갱신(update.yml)을 실행. ESPN에 없을 때는 킥오프 75~38분 전 10분마다 갱신(FotMob 확정 라인업 받기용).
 // 클라우드플레어 무료 저장소는 하루 쓰기 1,000번이라, 갱신을 실행할 때만 기록한다.
@@ -343,8 +343,8 @@ async function luTick(env) {
   }));
   // 방금(4분 안) 갱신을 실행했으면 다음 확인 때 다시 (그 갱신이 이미 라인업을 지나쳤을 수 있어서 '끝남' 표시는 실행할 때만)
   let why = null;
-  if (found.length && now - L.last > 240e3) { why = "ESPN 라인업 " + found.map(g => g.e).join(","); for (const g of found) L.done[g.e] = now; }
-  else if (!found.length && fm.length && now - L.fm > 600e3 && now - L.last > 240e3) { why = "FotMob 확인 " + fm.map(g => g.e).join(","); L.fm = now; }
+  if (found.length && now - L.last > 90e3) { why = "ESPN 라인업 " + found.map(g => `${g.e}(${Math.round(g.m)}분 전)`).join(","); for (const g of found) L.done[g.e] = now; }
+  else if (!found.length && fm.length && now - L.fm > 600e3 && now - L.last > 90e3) { why = "FotMob 확인 " + fm.map(g => g.e).join(","); L.fm = now; }
   if (!why) return;
   const res = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/update.yml/dispatches`, {
     method: "POST", body: JSON.stringify({ ref: "main" }),
