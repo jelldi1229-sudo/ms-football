@@ -51,6 +51,7 @@ worker/                골·경기 시작·전반 종료·종료 알림 서버 (
 - `update.yml`: 매시 2·32·47분 + 한국 11~08시 16분. 약 4~7분 걸림. 자료를 만들고 커밋한 뒤 사이트 배포.
 - `lineup-watch.yml`: 5분마다(실제론 1~2시간씩 밀림) 2시간 30분 안 경기가 있으면 `lineup-poll.yml`을 켬.
 - `lineup-poll.yml` (12-15 추가, 카디시야 경기 라인업 놓쳐서): `update.yml` 끝날 때와 lineup-watch가 켬(이미 돌고 있으면 안 켬). 최대 160분 동안 2분마다 킥오프 80분 안 경기의 ESPN 선발 11명을 직접 확인 → 나오면 바로 `update.yml` 실행(4분 안에 또 나오면 같은 갱신에 맡김). 기다리는 경기가 없으면 끝. 12-16: ESPN이 늦게 올리는 경기(볼로냐–팔레르모처럼 구단·FotMob엔 이미 나옴)를 위해 킥오프 75~38분 전인데 ESPN 라인업이 없으면 10분마다 갱신을 돌림(갱신이 FotMob 확정 라인업 `ptype` standard를 받아 확정으로 처리, `model.py` 518줄).
+- **12-16 라인업 지켜보기를 알림 서버로 옮김**: 알림 서버(1분마다 도는 클라우드플레어)가 2분마다 `site/data/luwatch.json`(갱신 때 `build.py`가 만듦: 30시간 안 경기, `lu` 라인업 고정·`lk` 고정)에서 킥오프 80분 안·고정 전 경기의 ESPN 요약에 `"starter":true`가 22개 이상이면 바로 `update.yml` 실행(4분 안 재실행 안 함), ESPN에 없으면 75~38분 전 10분마다 실행(FotMob용). 상태는 `/lu`. 무료 저장소 쓰기 하루 1,000번 제한 때문에 실행할 때만 기록. 갱신 실행 열쇠: 저장소 비밀값 `DISPATCH_TOKEN`(사용자가 만든 깃허브 개인 토큰, 이 저장소만·Actions 읽기/쓰기) → `goal-worker.yml`이 알림 서버 비밀값 `GH_DISPATCH`로 넣음. **토큰 기간이 끝나면 다시 만들어야 함.** `lineup-poll.yml`은 예비: `/lu`가 켜져 있고 15분 안에 돌았으면 바로 쉼.
 - `goal-worker.yml`: 알림 서버 배포 (worker/ 고치면 자동).
 - 비밀값: `CLOUDFLARE_API_TOKEN`, 계정 번호(`CLOUDFLARE_ACCOUNT_ID` 또는 오타 이름 `LOUDFLARE_ACCOUNT_ID` — 워크플로가 둘 다 받음), `APISPORTS_KEY`.
 - 수동 실행: `gh workflow run`이 막혀 있으면

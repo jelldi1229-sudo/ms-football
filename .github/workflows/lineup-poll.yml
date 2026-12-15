@@ -23,7 +23,15 @@ jobs:
         with:
           sparse-checkout: model/picks.json
           sparse-checkout-cone-mode: false
+      - name: 알림 서버가 지켜보는 중이면 쉼
+        id: lu
+        run: |
+          J=$(curl -s -m 15 https://ms-goal.jelldi1229.workers.dev/lu || true); echo "$J" | head -c 300; echo
+          if echo "$J" | python3 -c 'import sys,json,datetime as d;j=json.load(sys.stdin);t=d.datetime.fromisoformat(j["tick"].replace("Z","+00:00"));sys.exit(0 if j.get("on") and (d.datetime.now(d.timezone.utc)-t).total_seconds()<900 else 1)'; then
+            echo "알림 서버가 1분마다 라인업을 보는 중 → 여기선 안 함"; echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
       - name: 2분마다 라인업 확인
+        if: steps.lu.outputs.skip != '1'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

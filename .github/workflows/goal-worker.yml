@@ -17,6 +17,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.LOUDFLARE_ACCOUNT_ID }}
       GH_TOKEN: ${{ github.token }}
+      DISPATCH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
     steps:
       - uses: actions/checkout@v5
       - name: 비밀값 확인
@@ -53,6 +54,8 @@ jobs:
           TOML
           sed -i 's/^ *//' wrangler.toml
           wrangler deploy | tee /tmp/dep.txt
+          # 라인업 지켜보기: 알림 서버가 데이터 갱신을 직접 실행할 수 있게 깃허브 열쇠를 넘김 (저장소 비밀값 DISPATCH_TOKEN)
+          if [ -n "$DISPATCH_TOKEN" ]; then printf '%s' "$DISPATCH_TOKEN" | wrangler secret put GH_DISPATCH; else echo "::warning::DISPATCH_TOKEN 비밀값이 없어서 알림 서버 라인업 지켜보기는 꺼져 있음"; fi
           URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' /tmp/dep.txt | head -1)
           if [ -z "$URL" ]; then echo "::error::주소를 못 찾음 — 클라우드플레어에서 Workers 화면을 한 번 열어 하위 주소(workers.dev)를 만들어야 해요"; exit 1; fi
           echo "{\"url\": \"$URL\"}" > site/push.json

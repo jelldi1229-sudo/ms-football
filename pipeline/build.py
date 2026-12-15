@@ -611,6 +611,19 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
         if m and not pk.get("locked") and m["state"] in ("in", "post"):
             pk["locked"] = True; pk["late"] = True
     save(PICKS, picks)
+    # 알림 서버가 1분마다 라인업을 보려고 읽는 작은 목록 (30시간 안 경기, 아직 라인업 고정 전)
+    try:
+        lw = []
+        for eid, pk in picks.items():
+            k = pk.get("date")
+            if not k or not pk.get("comp"):
+                continue
+            mins = (parse_utc(k) - now).total_seconds() / 60
+            if 0 < mins <= 30 * 60:
+                lw.append({"e": eid, "c": pk["comp"], "k": k, "lu": bool(pk.get("lineup")), "lk": bool(pk.get("locked"))})
+        save(os.path.join(DATA, "luwatch.json"), {"at": now_kst().strftime("%Y-%m-%d %H:%M"), "g": lw}, compact=True)
+    except Exception as e:
+        print("라인업 목록 실패(계속):", e)
     save(os.path.join(MODEL, "rec_seen.json"), SEEN)
     try:
         combos(picks, byid, now)

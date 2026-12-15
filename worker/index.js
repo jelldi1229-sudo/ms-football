@@ -182,10 +182,18 @@ export default {
       for (const s of Object.values(subs)) for (const [eid, g] of Object.entries(s.games)) games[eid] = { h: g.h, a: g.a, kick: g.kick, seen: st[eid] || null };
       return json({ phones: Object.keys(subs).length, games, last_tick: await env.KV.get("tick"), pushes: (await env.KV.get("plog", { type: "json" })) || [] });
     }
+    // 라인업 지켜보기 상태 (깃허브 쪽 예비 감시가 이 값을 보고 겹치지 않게 쉼)
+    if (u.pathname === "/lu") {
+      const L = (await env.KV.get("lu", "json")) || {};
+      return json({ on: !!env.GH_DISPATCH, tick: await env.KV.get("tick"), last: L.last || 0, log: L.log || [] });
+    }
     return new Response("MSF 골 알림 서버", { headers: CORS });
   },
 
-  async scheduled(ev, env, ctx) { ctx.waitUntil(tick(env)); },
+  async scheduled(ev, env, ctx) {
+    ctx.waitUntil(tick(env));
+    if (new Date().getUTCMinutes() % 2 === 0) ctx.waitUntil(luTick(env).catch(e => console.log("라인업 확인 실패", e && e.message)));
+  },
 };
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -307,4 +315,40 @@ async function tick(env) {
     for (const k of dead) delete fresh[k];
     await env.KV.put("subs", JSON.stringify(fresh));
   }
+}
+
+// ── 라인업 지켜보기 (2분마다): 깃허브 예약 실행이 밀려서 라인업을 놓치는 걸 막으려고 여기서 직접 본다.
+// 사이트의 data/luwatch.json(갱신 때 만듦)에서 킥오프 80분 안·라인업 고정 전 경기를 골라 ESPN 선발 22명이 나왔는지 확인 →
+// 나오면 바로 데이터 갱신(update.yml)을 실행. ESPN에 없을 때는 킥오프 75~38분 전 10분마다 갱신(FotMob 확정 라인업 받기용).
+// 클라우드플레어 무료 저장소는 하루 쓰기 1,000번이라, 갱신을 실행할 때만 기록한다.
+const REPO = "jelldi1229-sudo/ms-football";
+async function luTick(env) {
+  if (!env.GH_DISPATCH) return;
+  const r = await fetch(SITE + "data/luwatch.json", { cf: { cacheTtl: 60, cacheEverything: true } });
+  if (!r.ok) return;
+  const W = await r.json(), now = Date.now();
+  const L = (await env.KV.get("lu", "json")) || { done: {}, last: 0, fm: 0, log: [] };
+  for (const e of Object.keys(L.done)) if (now - L.done[e] > 6 * 3600e3) delete L.done[e];
+  const wait = (W.g || []).filter(g => !g.lu && !g.lk && !L.done[g.e]).map(g => ({ ...g, m: (Date.parse(g.k) - now) / 60e3 })).filter(g => g.m > 0 && g.m <= 80);
+  if (!wait.length) return;
+  const found = [], fm = [];
+  await Promise.all(wait.map(async g => {
+    try {
+      const t = await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${g.c}/summary?event=${g.e}&_=${Math.floor(now / 60e3)}`, { cf: { cacheTtl: 0 } })).text();
+      const n = t.split('"starter":true').length - 1;
+      if (n >= 22) found.push(g); else if (g.m > 38 && g.m <= 75) fm.push(g);
+    } catch (e) {}
+  }));
+  // 방금(4분 안) 갱신을 실행했으면 다음 확인 때 다시 (그 갱신이 이미 라인업을 지나쳤을 수 있어서 '끝남' 표시는 실행할 때만)
+  let why = null;
+  if (found.length && now - L.last > 240e3) { why = "ESPN 라인업 " + found.map(g => g.e).join(","); for (const g of found) L.done[g.e] = now; }
+  else if (!found.length && fm.length && now - L.fm > 600e3 && now - L.last > 240e3) { why = "FotMob 확인 " + fm.map(g => g.e).join(","); L.fm = now; }
+  if (!why) return;
+  const res = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/update.yml/dispatches`, {
+    method: "POST", body: JSON.stringify({ ref: "main" }),
+    headers: { authorization: "Bearer " + env.GH_DISPATCH, accept: "application/vnd.github+json", "user-agent": "ms-goal", "x-github-api-version": "2022-11-28", "content-type": "application/json" },
+  });
+  L.last = now;
+  L.log = [{ at: new Date(now).toISOString(), why, code: res.status }, ...(L.log || [])].slice(0, 20);
+  await env.KV.put("lu", JSON.stringify(L));
 }
