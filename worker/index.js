@@ -182,6 +182,14 @@ export default {
       for (const s of Object.values(subs)) for (const [eid, g] of Object.entries(s.games)) games[eid] = { h: g.h, a: g.a, kick: g.kick, seen: st[eid] || null };
       return json({ phones: Object.keys(subs).length, games, last_tick: await env.KV.get("tick"), pushes: (await env.KV.get("plog", { type: "json" })) || [] });
     }
+    // FotMob 시험: 이 서버에서 FotMob 경기 페이지가 열리는지 (/fm?u=/matches/...)
+    if (u.pathname === "/fm") {
+      const path = u.searchParams.get("u") || "";
+      if (!/^\/[A-Za-z0-9\-\/#_]+$/.test(path)) return json({ ok: false, err: "형식 오류" }, 400);
+      const r = await fetch("https://www.fotmob.com" + path, { headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "accept-language": "en-GB,en" } });
+      const t = await r.text();
+      return json({ code: r.status, size: t.length, lt: [...t.matchAll(/"lineupType":"([^"]+)"/g)].map(x => x[1]).slice(0, 3) });
+    }
     // 라인업 지켜보기 상태 (깃허브 쪽 예비 감시가 이 값을 보고 겹치지 않게 쉼)
     if (u.pathname === "/lu") {
       const L = (await env.KV.get("lu", "json")) || {};
