@@ -2,7 +2,7 @@
 저장소 루트에서: python3 pipeline/run.py"""
 import os, sys, glob, datetime as dt, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import CACHE, MODEL, DATA, MAIN, load, save, now_kst, kst_date, parse_utc
+from common import CACHE, MODEL, DATA, MAIN, CUPS, load, save, now_kst, kst_date, parse_utc
 import fetch_espn, injuries, build
 import model as MD
 
@@ -10,9 +10,11 @@ t0 = time.time()
 ms = fetch_espn.main()
 now = dt.datetime.now(dt.timezone.utc)
 up = [m for m in ms if m["comp"] in MAIN and not m["done"] and now - dt.timedelta(hours=1) <= parse_utc(m["date"]) <= now + dt.timedelta(days=3)]
+# 컵대회는 라인업 확인용으로 킥오프 3시간 안 경기만 FotMob에서 봄 (결장 정보는 리그만)
+up += [m for m in ms if m["comp"] in CUPS and not m["done"] and now - dt.timedelta(hours=1) <= parse_utc(m["date"]) <= now + dt.timedelta(hours=3)]
 print("결장자 수집", len(up), "경기")
 # 라인업 시간대(분석 경기 킥오프 100분 안)엔 오래 걸리는 시험용 자료 모으기(감독·기대 득점, 약 4분)를 건너뜀 → 갱신 1~2분
-LU_HOT = any(m["comp"] in MAIN and not m["done"] and now < parse_utc(m["date"]) <= now + dt.timedelta(minutes=100) for m in ms)
+LU_HOT = any((m["comp"] in MAIN or m["comp"] in CUPS) and not m["done"] and now < parse_utc(m["date"]) <= now + dt.timedelta(minutes=100) for m in ms)
 if LU_HOT:
     print("라인업 시간대 → 감독·기대 득점 기록 모으기 건너뜀")
 try:

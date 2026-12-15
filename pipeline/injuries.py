@@ -29,6 +29,12 @@ FM_LEAGUE = {"eng.1": (47, "premier-league"), "eng.2": (48, "championship"), "es
              "por.1": (61, "liga-portugal"), "uefa.champions": (42, "champions-league"),
              "uefa.europa": (73, "europa-league"), "jpn.1": (223, "j-league"), "ksa.1": (536, "saudi-pro-league"),
              "sco.1": (64, "premiership"), "bel.1": (40, "first-division-a"), "tur.1": (71, "super-lig"), "ita.2": (86, "serie-b"), "esp.2": (140, "laliga2"), "aus.1": (113, "a-league")}
+# 컵대회 FotMob 번호 (12-16 깃허브에서 일정 받기 확인). 감독·기대 득점 모으기엔 안 씀 → 라인업 확인용만
+FM_CUP = {"eng.fa": (132, "fa-cup"), "eng.league_cup": (133, "efl-cup"), "esp.copa_del_rey": (138, "copa-del-rey"),
+          "ita.coppa_italia": (141, "coppa-italia"), "ger.dfb_pokal": (209, "dfb-pokal"), "fra.coupe_de_france": (134, "coupe-de-france"),
+          "ned.cup": (235, "knvb-beker"), "por.taca.portugal": (186, "taca-de-portugal"), "uefa.europa.conf": (10216, "conference-league"),
+          "esp.super_cup": (139, "super-cup"), "ita.super_cup": (222, "super-cup")}
+FM_URL = {}   # ESPN 경기 번호 → FotMob 경기 화면 주소 (알림 서버가 라인업 확인에 씀)
 OUT = os.path.join(CACHE, "absences.json")
 
 
@@ -64,7 +70,7 @@ def walk(o):
 
 
 def fm_fixtures(comp):
-    lid, slug = FM_LEAGUE[comp]
+    lid, slug = FM_LEAGUE.get(comp) or FM_CUP[comp]
     got = []
     for url in (f"{FOTMOB}/api/leagues?id={lid}", f"{FOTMOB}/en-GB/leagues/{lid}/fixtures/{slug}"):
         try:
@@ -212,7 +218,7 @@ def fotmob(upcoming):
     for m in upcoming:
         by_comp.setdefault(m["comp"], []).append(m)
     for comp, lst in by_comp.items():
-        if comp not in FM_LEAGUE:
+        if comp not in FM_LEAGUE and comp not in FM_CUP:
             continue
         fxs = fixtures_cached(comp)
         if not fxs:
@@ -221,6 +227,8 @@ def fotmob(upcoming):
             best = find_fx(m, fxs)
             if not best:
                 continue
+            if best.get("url"):
+                FM_URL[m["id"]] = best["url"].split("#")[0]
             d = fm_match(best)
             if not d:
                 continue

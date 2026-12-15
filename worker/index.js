@@ -186,6 +186,7 @@ export default {
     if (u.pathname === "/fm") {
       const path = u.searchParams.get("u") || "";
       if (!/^\/[A-Za-z0-9\-\/#_]+$/.test(path)) return json({ ok: false, err: "형식 오류" }, 400);
+      if (u.searchParams.get("s")) { const t0 = Date.now(); return json({ lt: await fmType(path), ms: Date.now() - t0 }); }
       const r = await fetch("https://www.fotmob.com" + path, { headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "accept-language": "en-GB,en" } });
       const t = await r.text();
       return json({ code: r.status, size: t.length, lt: [...t.matchAll(/"lineupType":"([^"]+)"/g)].map(x => x[1]).slice(0, 3) });
@@ -328,31 +329,51 @@ async function tick(env) {
 }
 
 // ── 라인업 지켜보기 (1분마다): 깃허브 예약 실행이 밀려서 라인업을 놓치는 걸 막으려고 여기서 직접 본다.
-// 사이트의 data/luwatch.json(갱신 때 만듦)에서 킥오프 80분 안·라인업 고정 전 경기를 골라 ESPN 선발 22명이 나왔는지 확인 →
-// 나오면 바로 데이터 갱신(update.yml)을 실행. ESPN에 없을 때는 킥오프 75~38분 전 10분마다 갱신(FotMob 확정 라인업 받기용).
+// 사이트의 data/luwatch.json(갱신 때 만듦)에서 킥오프 80분 안·라인업 고정 전 경기를 골라
+//  ① ESPN 선발 22명이 나왔는지 (1분마다) → ② 없으면 FotMob 경기 화면의 라인업 종류가 '확정'인지 (2분마다)
+//  → 둘 중 하나라도 나오면 바로 데이터 갱신(update.yml) 실행. 갱신은 ESPN 또는 FotMob 확정 라인업으로 픽을 고정한다.
+// FotMob 주소를 모르는 경기만 예전처럼 킥오프 75~38분 전 10분마다 갱신(갱신이 FotMob을 직접 봄).
 // 클라우드플레어 무료 저장소는 하루 쓰기 1,000번이라, 갱신을 실행할 때만 기록한다.
 const REPO = "jelldi1229-sudo/ms-football";
+const FM_OK = new Set(["standard", "lineup", "confirmed", "official"]);
+async function fmType(path) {
+  // FotMob 화면(약 600KB)을 끝까지 읽지 않고 "lineupType"이 나오면 바로 멈춤 (무료 서버 계산 시간 아끼기)
+  const r = await fetch("https://www.fotmob.com" + path, { headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "accept-language": "en-GB,en" } });
+  if (!r.ok || !r.body) return null;
+  const rd = r.body.getReader(), dec = new TextDecoder(); let tail = "";
+  for (;;) {
+    const { value, done } = await rd.read(); if (done) break;
+    const t = tail + dec.decode(value, { stream: true });
+    const m = t.match(/"lineupType":"([^"]+)"/);
+    if (m) { rd.cancel().catch(() => {}); return m[1]; }
+    tail = t.slice(-40);
+  }
+  return null;
+}
 async function luTick(env) {
   if (!env.GH_DISPATCH) return;
   const r = await fetch(SITE + "data/luwatch.json", { cf: { cacheTtl: 60, cacheEverything: true } });
   if (!r.ok) return;
-  const W = await r.json(), now = Date.now();
+  const W = await r.json(), now = Date.now(), even = new Date().getUTCMinutes() % 2 === 0;
   const L = (await env.KV.get("lu", "json")) || { done: {}, last: 0, fm: 0, log: [] };
   for (const e of Object.keys(L.done)) if (now - L.done[e] > 6 * 3600e3) delete L.done[e];
   const wait = (W.g || []).filter(g => !g.lu && !g.lk && !L.done[g.e]).map(g => ({ ...g, m: (Date.parse(g.k) - now) / 60e3 })).filter(g => g.m > 0 && g.m <= 80);
   if (!wait.length) return;
-  const found = [], fm = [];
+  const found = [], blind = [];
   await Promise.all(wait.map(async g => {
     try {
       const t = await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${g.c}/summary?event=${g.e}&_=${Math.floor(now / 60e3)}`, { cf: { cacheTtl: 0 } })).text();
-      const n = t.split('"starter":true').length - 1;
-      if (n >= 22) found.push(g); else if (g.m > 38 && g.m <= 75) fm.push(g);
+      if (t.split('"starter":true').length - 1 >= 22) { found.push({ ...g, src: "ESPN" }); return; }
     } catch (e) {}
+    if (g.m > 75) return;
+    if (g.u) {
+      if (!even) return;
+      try { const lt = await fmType(g.u); if (lt && FM_OK.has(String(lt).toLowerCase())) found.push({ ...g, src: "FotMob" }); } catch (e) {}
+    } else if (g.m > 38) blind.push(g);
   }));
-  // 방금(4분 안) 갱신을 실행했으면 다음 확인 때 다시 (그 갱신이 이미 라인업을 지나쳤을 수 있어서 '끝남' 표시는 실행할 때만)
   let why = null;
-  if (found.length && now - L.last > 90e3) { why = "ESPN 라인업 " + found.map(g => `${g.e}(${Math.round(g.m)}분 전)`).join(","); for (const g of found) L.done[g.e] = now; }
-  else if (!found.length && fm.length && now - L.fm > 600e3 && now - L.last > 90e3) { why = "FotMob 확인 " + fm.map(g => g.e).join(","); L.fm = now; }
+  if (found.length && now - L.last > 90e3) { why = found.map(g => `${g.src} 라인업 ${g.e}(${Math.round(g.m)}분 전)`).join(", "); for (const g of found) L.done[g.e] = now; }
+  else if (!found.length && blind.length && now - L.fm > 600e3 && now - L.last > 90e3) { why = "FotMob 주소 없음 → 갱신으로 확인 " + blind.map(g => g.e).join(","); L.fm = now; }
   if (!why) return;
   const res = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/update.yml/dispatches`, {
     method: "POST", body: JSON.stringify({ ref: "main" }),

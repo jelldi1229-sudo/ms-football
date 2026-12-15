@@ -614,13 +614,19 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
     # 알림 서버가 1분마다 라인업을 보려고 읽는 작은 목록 (30시간 안 경기, 아직 라인업 고정 전)
     try:
         lw = []
+        try:
+            import injuries as _IJ
+            _fu = dict(load(os.path.join(CACHE, "fm_url.json"), {}) or {}, **_IJ.FM_URL)
+            save(os.path.join(CACHE, "fm_url.json"), {k: v for k, v in _fu.items() if k in picks})
+        except Exception:
+            _fu = {}
         for eid, pk in picks.items():
             k = pk.get("date")
             if not k or not pk.get("comp"):
                 continue
             mins = (parse_utc(k) - now).total_seconds() / 60
             if 0 < mins <= 30 * 60:
-                lw.append({"e": eid, "c": pk["comp"], "k": k, "lu": bool(pk.get("lineup")), "lk": bool(pk.get("locked"))})
+                lw.append({"e": eid, "c": pk["comp"], "k": k, "lu": bool(pk.get("lineup")), "lk": bool(pk.get("locked")), "u": _fu.get(eid)})
         save(os.path.join(DATA, "luwatch.json"), {"at": now_kst().strftime("%Y-%m-%d %H:%M"), "g": lw}, compact=True)
     except Exception as e:
         print("라인업 목록 실패(계속):", e)
