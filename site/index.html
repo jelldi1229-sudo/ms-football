@@ -175,6 +175,8 @@ html.locked body>:not(#lock):not(script){display:none!important}
 .gbw .small{margin-top:4px;min-height:1em}
 .time .bl{display:inline-flex;vertical-align:-2px;margin-left:4px;color:#C9A000}
 .alb.alno{background:#DC2626!important;color:#fff!important;border-color:#DC2626!important}
+.flb{display:inline-flex;align-items:center;font-size:11px;font-weight:800;border-radius:5px;padding:1px 7px;margin-right:4px;white-space:nowrap}.flb.fl2{background:#C2410C;color:#fff}.flb.fl1{background:#FFEDD5;color:#9A3412}.flb.fu1{background:#DCE5FA;color:#10307F}.flb.fu2{background:#1A44A8;color:#fff}.flb.fl0{background:#F1F3F8;color:#545B6B}
+.flcard .flrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;margin:2px 0 4px}.flcard .flrow b{font-size:17px}.flcard .fla{color:var(--mute)}.flcard .flh{margin:2px 0 4px;color:var(--sub)}
 .clb{display:inline-flex;align-items:center;font-size:11px;font-weight:800;color:#fff;background:#F59E0B;border-radius:5px;padding:1px 7px;margin-right:4px;white-space:nowrap}
 .passb{display:inline-flex;align-items:center;font-size:11px;font-weight:800;color:#fff;background:#EF4444;border-radius:5px;padding:1px 7px;margin-right:4px;white-space:nowrap}
 .lub{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:11px;font-weight:700;color:#F5C518;border:1px solid #F5C518;border-radius:5px;padding:0 6px}
@@ -637,6 +639,37 @@ function dayList(list,luck){const by={};(list||[]).forEach(r=>{const k=kst(r.d).
     return `<details class="rdc"><summary><span class="dd">${k.slice(5,7)*1}/${k.slice(8)*1} (${wd(k)})</span><span class="dn"><b>${L.length}</b><small>(${hit} 적중)</small></span><span><span class="rp ${rt==null?"n":rt>=65?"g":rt>=50?"y":"r"}">${rt==null?"–":Math.round(rt)+"%"}</span></span></summary>${L.map(r=>`<div class="rdg"><div><span class="c">${esc(r.c)}</span>${esc(r.m)}</div><div class="k">${esc(r.pick)}<small>${esc(r.mkt)}</small></div><div class="r"><span class="s">${esc(r.s||"")}</span>${resTag(r.res)}${luck&&r.lk?`<span class="res lk">억까</span>`:""}</div></div>`).join("")}</details>`}).join("")}</div>`}
 function resTag(res){if(res==null)return "";return res>0?`<span class="res h">${res===1?"적중":"반적중"}</span>`:res<0?`<span class="res m">${res===-1?"미적중":"반미적중"}</span>`:`<span class="res p">적특</span>`}
 const ahL=p=>p.ah_line!=null?p.ah_line:(p.mkt==="핸디"?p.line:null), ouL=p=>p.ou_line!=null?p.ou_line:(p.mkt==="언오버"?p.line:null);
+// 배당 흐름: 첫 픽 고정 뒤 그 쪽 배당 확률 변화 (유럽 13개 리그 6,561경기 시험: 5%p+ 밀린 쪽 실제 38%, 5%p+ 몰린 쪽 52%)
+const pct1=x=>x==null?"–":(x*100).toFixed(1)+"%";
+const FLV=mv=>mv<=-0.05?["fl2","크게 밀림","↓↓"]:mv<=-0.02?["fl1","밀림","↓"]:mv>=0.05?["fu2","크게 몰림","↑↑"]:mv>=0.02?["fu1","몰림","↑"]:["fl0","그대로",""];
+function flowTag(p){const F=p&&p.flow;if(!F||F.mv==null||!p.first||Math.abs(F.mv)<0.02||isPass(p))return "";const c=FLV(F.mv);
+  return `<span class="flb ${c[0]}" title="첫 픽 고정 때 배당 ${pct1(p.first.imp)} → ${pct1(F.now)} (${F.at}) · 배당 ${c[1]}">배당${c[2]} ${Math.abs(F.mv*100).toFixed(1)}%p</span>`}
+function flowCard(pk,lv,G){const f=pk&&pk.first;if(!f||f.imp==null)return "";const F=pk.flow||{};
+  const pre=G&&Date.parse(G.kick)>Date.now()&&!(LIVE[G.eid]&&LIVE[G.eid].state!=="pre");
+  const now=lv?lv.p:F.now;
+  const head=`<h2>배당 흐름 <span class="small">첫 픽 ${esc(f.mkt)} ${esc(sLab(f.label))} 쪽 배당이 본 확률</span></h2>`;
+  const note=`<div class="small" style="color:var(--mute)">배당은 주로 라인업·결장 소식이 나오면 움직여요. 유럽 13개 리그 6,561경기 시험에서 처음보다 5%p 넘게 밀린 쪽은 실제 38%만 맞았고(처음 배당은 45%로 봄), 5%p 넘게 몰린 쪽은 52% 맞았어요(처음 43%). 첫 픽은 그대로 고정이고, 걸기 직전 참고용이에요.</div>`;
+  if(now==null)return `<div class="card pad flcard">${head}<div class="small">고정 때 ${pct1(f.imp)} · 아직 새 배당 기록이 없어요</div>${note}</div>`;
+  const mv=now-f.imp,c=FLV(mv);
+  const hs=(F.h||[]).slice(-5).map(x=>`${esc(String(x[0]||"").slice(6))} ${pct1(x[1])}`).join(" → ");
+  return `<div class="card pad flcard">${head}
+   <div class="flrow"><span>고정 때 <b>${pct1(f.imp)}</b></span><span class="fla">→</span><span>${pre?"지금":"킥오프 전 마지막"} <b>${pct1(now)}</b></span><span class="flb ${c[0]}">${c[1]} ${mv>0?"+":mv<0?"−":""}${Math.abs(mv*100).toFixed(1)}%p</span></div>
+   <div class="small">${lv?`ESPN 배당 바로 확인 · ${lv.at}`:`${esc(F.at||"")} 갱신 기준${F.lc?" · 라인이 바뀌어서 고정 때 라인으로 어림한 값":""}`}</div>
+   ${hs?`<div class="small flh">${hs}</div>`:""}
+   ${c[0]==="fl2"?`<div class="small"><b style="color:#C2410C">주의</b> — 고정 뒤 이 픽 쪽 배당이 크게 밀렸어요. 걸기 전에 라인업·결장 소식을 확인하세요.</div>`:""}${note}</div>`}
+let FLPK=null,FLAT=0;
+async function flowLive(force){if(!G||!FLPK||!FLPK.first||FLPK.first.imp==null)return;const box=document.getElementById("flbox");if(!box)return;
+  if(Date.parse(G.kick)<=Date.now()||(LIVE[G.eid]&&LIVE[G.eid].state!=="pre"))return;
+  if(!force&&Date.now()-FLAT<60e3)return;FLAT=Date.now();
+  try{const c=new AbortController();setTimeout(()=>c.abort(),5000);
+    const d=await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${G.comp}/summary?event=${G.eid}`,{signal:c.signal,cache:"no-store"})).json();
+    const o=((d.pickcenter||d.odds||[])[0])||{},f=FLPK.first,am=x=>{x=+x;return !x?null:x>0?100/(x+100):-x/(-x+100)};let p=null;
+    if(f.mkt==="승무패"){const v=[am((o.homeTeamOdds||{}).moneyLine),am((o.drawOdds||{}).moneyLine),am((o.awayTeamOdds||{}).moneyLine)];if(v.every(x=>x))p=v["hda".indexOf(f.sel)]/(v[0]+v[1]+v[2])}
+    else if(f.mkt==="핸디"){const a=am((o.homeTeamOdds||{}).spreadOdds),b=am((o.awayTeamOdds||{}).spreadOdds);if(a&&b&&o.spread!=null&&+o.spread===+f.line)p=(f.sel==="h"?a:b)/(a+b)}
+    else if(f.mkt==="언오버"){const a=am(o.overOdds),b=am(o.underOdds);if(a&&b&&o.overUnder!=null&&+o.overUnder===+f.line)p=(f.sel==="over"?a:b)/(a+b)}
+    if(p==null||!document.getElementById("flbox"))return;
+    const t=new Date();box.innerHTML=flowCard(FLPK,{p,at:t.toTimeString().slice(0,8)},G);
+  }catch(e){}}
 function lineChanged(f,p){const a1=ahL(f),a2=ahL(p),o1=ouL(f),o2=ouL(p);return (a1!=null&&a2!=null&&a1!==a2)||(o1!=null&&o2!=null&&o1!==o2)}
 // 1줄: 첫 픽(고정) — 한 번 나온 픽은 안 바뀜
 // 경기가 끝났는데 아직 적중 표시가 없으면 폰에서 바로 계산 (서버 계산은 매시간이라 늦음)
@@ -670,7 +703,7 @@ function pickChip(p,short,g){
   const chg=same&&p.first?chgTag(f.aligned,p.aligned,p.at):"";
   const PRO=(g&&Array.isArray(g.pro)&&g.pro)||f.pro, noSI=Array.isArray(PRO)&&!PRO.includes("상성")&&!PRO.includes("일정");
   const CL=(!isPass(p)&&p.cl!=null&&p.cl<0.03)?`<span class="clb" title="종류가 다른 픽(승무패·핸디 ↔ 언오버)과 확률 차이 ${(Math.max(0,p.cl)*100).toFixed(1)}%p — 확정 전후로 픽이 뒤집히기 쉬움">근소</span>`:"";
-  return `${isPass(p)?PASSB:CL}${f.aligned!=null?`<span class="${alCls(f.aligned)}${noSI?" alno":""}"${noSI?` title="상성·일정 둘 다 픽 쪽이 아님 (시즌 검증 56.9%)"`:""}>그림 ${f.aligned}/5</span>`:""}${chg}<span class="pk">${esc(f.mkt)} ${esc(sLab(f.label))} <b class="pc">${pct(f.fin!=null?f.fin:f.p)}</b>${short?"":ed}</span>${st}${resTag((()=>{const r=p.first?f.res:p.res;return r!=null?r:liveRes(g,f)})())}${luckTag(f)}`;
+  return `${isPass(p)?PASSB:CL}${flowTag(p)}${f.aligned!=null?`<span class="${alCls(f.aligned)}${noSI?" alno":""}"${noSI?` title="상성·일정 둘 다 픽 쪽이 아님 (시즌 검증 56.9%)"`:""}>그림 ${f.aligned}/5</span>`:""}${chg}<span class="pk">${esc(f.mkt)} ${esc(sLab(f.label))} <b class="pc">${pct(f.fin!=null?f.fin:f.p)}</b>${short?"":ed}</span>${st}${resTag((()=>{const r=p.first?f.res:p.res;return r!=null?r:liveRes(g,f)})())}${luckTag(f)}`;
 }
 // 2줄: 라인업 위험도 + (달라졌으면) 지금 다시 본 판단
 function nowRow(p,g){
@@ -1300,6 +1333,7 @@ async function renderGame(eid){
    ${same?`<div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"gon":"goff"}">${g}</span>`).join("")}<span class="gcnt">그림 ${F.aligned!=null?F.aligned:an.story.aligned}/5</span>${hasF?chgTag(F.aligned,an.story.aligned,stt.at,true):""}</div>`:`<div class="grps"><span class="gcnt">그림 ${F.aligned}/5</span></div>`}
    ${same&&hasF?`<div style="font-size:11px;color:#DCE5FA">${stt.lineup?"라인업 반영 후에도":"지금 데이터로 다시 봐도"} 같은 픽 · 지금 최종 확률 ${pct(p.fin)}</div>`:""}
    <div style="font-size:11px;opacity:.8">최종 확률 = 모델 분석 50% + 배당 50%. 이번 시즌 검증에서 같은 방향 갈래 3개 이상인 픽 적중률 65%대, 2개 이하는 51%대.</div></div>`;
+  FLPK=DG&&DG.pick;FLAT=0;if(FLPK&&FLPK.first&&FLPK.first.imp!=null)h+=`<div id="flbox">${flowCard(FLPK,null,G)}</div>`;
   {const SB=(DG&&DG.pick&&DG.pick.sub)||an.sub;
    if(SB)h+=`<div class="card pad subcard"><div class="sbh"><span class="sbk"><em>서브</em>고배당 참고</span><span class="small">${esc(SB.at||"")} 고정 · 추천·조합 기준엔 안 들어가요</span>${subTag(SB)}</div>
      <div class="sbl">${esc(SB.mkt)} · ${esc(SB.label)} <b>${(+SB.od).toFixed(2)}배</b></div>
@@ -1357,7 +1391,7 @@ async function renderGame(eid){
   h+=tab==="all"?Object.values(S).join(""):S[tab];
   h+=`<div class="card pad"><h2>모든 요인</h2><ul class="fl">${an.factors.map(f=>`<li><span class="tg">${esc(f.g)}</span><span>${esc(f.t)}</span></li>`).join("")}</ul>
    <div class="note" style="margin-top:8px">기본 전력(최근 3시즌 득실 레이팅) 예상 득점 ${an.base?an.base.h+" : "+an.base.a:"–"} → 다섯 갈래 보정 배수 홈 ×${an.mult.h} / 원정 ×${an.mult.a} → ${an.lam.h} : ${an.lam.a}. 분석 갱신 ${esc(G.updated)}</div></div>`;
-  app.innerHTML=h; startLive(); htFill(true);
+  app.innerHTML=h; startLive(); htFill(true); flowLive(true);
 }
 // ── 전반 끝 기준: 전반 점수 + 경기 전 기대 득점의 후반 몫(시험 1,607경기: 승무패는 전체 평균표보다 잘 맞음, 2.5골은 표와 반반)
 let HTST=null, HTD={};
@@ -1390,7 +1424,7 @@ async function htFill(first){if(!G||!G.an||!G.an.lam)return;const box=document.g
    <div><span>2.5골 넘김</span><b>${over==null?"이미 넘김":P(over)}</b></div>${lead?`<div><span>${lead==="h"?H:A} 1골 차 승</span><b>${P(m1)}</b></div><div><span>${lead==="h"?H:A} 2골+ 차 승</span><b>${P(m2)}</b></div>`:""}</div>
    ${tl(`같은 전반 점수 · ${esc(G.compKo)}`,tC)}${tl("같은 전반 점수 · 18개 대회 전체",tA)}
    <div class="small" style="margin-top:6px;color:var(--mute)">경기 전 기대 득점(${lam.h} : ${lam.a})의 후반 몫으로 남은 골을 계산했어요. 지난 경기 1,607개 시험에서 같은 전반 점수 평균표보다 승무패를 더 잘 맞혔어요. 2.5골은 계산과 평균표의 중간값이에요. 첫 픽·추천에는 안 들어가요.</div></div>`}
-function updateGameScore(){if(!G)return;htFill(false);const L=LIVE[G.eid];if(L&&L.state!=="pre"){const e=document.getElementById("gscore");if(e)e.innerHTML=`<div class="big n" style="${L.state==="in"?"color:var(--red)":""}">${L.score.h} : ${L.score.a}</div><div class="small">${esc(stKo(liveDetail(L)))}</div>`}}
+function updateGameScore(){if(!G)return;htFill(false);flowLive(false);const L=LIVE[G.eid];if(L&&L.state!=="pre"){const e=document.getElementById("gscore");if(e)e.innerHTML=`<div class="big n" style="${L.state==="in"?"color:var(--red)":""}">${L.score.h} : ${L.score.a}</div><div class="small">${esc(stKo(liveDetail(L)))}</div>`}}
 function secH2H(an){
   const x=an.h2h; let h=`<div class="card pad"><h2>상성</h2>`;
   if(x.n){h+=`<dl class="kv"><dt>최근 10년</dt><dd><b>${esc(G.h.ko)}</b> 기준 ${recStr(x.rec)} · ${x.n}경기 · 경기당 ${((x.rec.gf+x.rec.ga)/x.n).toFixed(1)}골 · 2.5골 이상 ${x.rec.o25}회 · 양팀 득점 ${x.rec.btts}회</dd>
@@ -1683,7 +1717,7 @@ function hUp(all,shown,wait){
   up.forEach(g=>{const d=kday(g.kick);if(d!==lastD){lastD=d;const x=kst(g.kick);h+=`<div class="hm-dd">${d===KT()?"오늘 · ":""}${x.getUTCMonth()+1}/${x.getUTCDate()} (${DOW[x.getUTCDay()]})</div>`}
     const k=R.has(String(g.eid))?"rec":Wt.has(String(g.eid))?"wait":"";
     const tag=k==="rec"?`<span class="hm-tag g">추천</span>`:k==="wait"?`<span class="hm-tag b">라인업 나오면 추천 가능</span>`:"";
-    h+=`<a class="hm-row ${k}" ${hGo(g.eid)}><div style="min-width:0"><div class="tl"><b>${hm(g.kick)}</b> · ${esc(g.compKo)}${tag}</div><div class="mt">${esc(sn(g.h.ko))} - ${esc(sn(g.a.ko))}</div><div class="ch">${g.pick?hCl(g)+hAl(g)+hPk(g)+hRk(g):""}</div></div>${HCHEV}</a>`});
+    h+=`<a class="hm-row ${k}" ${hGo(g.eid)}><div style="min-width:0"><div class="tl"><b>${hm(g.kick)}</b> · ${esc(g.compKo)}${tag}</div><div class="mt">${esc(sn(g.h.ko))} - ${esc(sn(g.a.ko))}</div><div class="ch">${g.pick?hCl(g)+flowTag(g.pick)+hAl(g)+hPk(g)+hRk(g):""}</div></div>${HCHEV}</a>`});
   return `<div class="hm-sec grow">${head}<div class="hm-scroll">${h}</div><div class="hm-note">밀어서 더 보기 · 경기를 누르면 상세 화면</div></div>`;
 }
 function hTierOf(g){const f=hFP(g),fin=hFIN(g),al=f.aligned||0,pro=g.pro||[];
@@ -1725,7 +1759,7 @@ function hWait(all,wait){
     .sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick)).slice(0,6);
   if(!L.length) return "";
   return `<div class="hm-sec grow"><div class="hm-h"><h2>라인업 나오면 볼 경기</h2></div><div class="hm-card hm-list hg">${L.map(g=>{const on=!!FOL[g.eid];const t=new Date(Date.parse(g.kick)-3600e3).toISOString();
-    return `<a class="hm-wait" ${hGo(g.eid)}><div class="t"><b>${hm(t)}</b><span>발표 예정</span></div><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><b style="font-size:14px;font-weight:900">${esc(sn(g.h.ko))} - ${esc(sn(g.a.ko))}</b><div style="display:flex;gap:4px;flex-wrap:wrap">${hCl(g)}${hAl(g)}${hPk(g)}</div></div><button class="${on?"on":""}" data-bell="${g.eid}" onclick="toggleGoal('${g.eid}',event)">${on?"알림 켬":"알림"}</button></a>`}).join("")}</div><div class="hm-note" style="text-align:left">라인업이 나온 뒤 기준을 통과하면 추천에 붙어요</div></div>`;
+    return `<a class="hm-wait" ${hGo(g.eid)}><div class="t"><b>${hm(t)}</b><span>발표 예정</span></div><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><b style="font-size:14px;font-weight:900">${esc(sn(g.h.ko))} - ${esc(sn(g.a.ko))}</b><div style="display:flex;gap:4px;flex-wrap:wrap">${hCl(g)}${flowTag(g.pick)}${hAl(g)}${hPk(g)}</div></div><button class="${on?"on":""}" data-bell="${g.eid}" onclick="toggleGoal('${g.eid}',event)">${on?"알림 켬":"알림"}</button></a>`}).join("")}</div><div class="hm-note" style="text-align:left">라인업이 나온 뒤 기준을 통과하면 추천에 붙어요</div></div>`;
 }
 function hYest(all){
   const done=all.filter(g=>g.pick&&g.pick.rec&&hFP(g).res!=null&&hFP(g).res!==0&&g.score);

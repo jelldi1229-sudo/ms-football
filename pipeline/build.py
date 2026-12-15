@@ -248,6 +248,52 @@ def close_gap(f, ap):
     return round(mine - max(oth), 3)
 
 
+def flow_now(f, o, lam=None, db=0.0):
+    """첫 픽(f) 쪽의 지금 배당 확률 (덤 뺀 값). 핸디·언오버 라인이 바뀌었으면 모델 점수 분포로 고정 때 라인의 확률을 어림.
+    배당 움직임 시험(유럽 13개 리그 6,561경기): 처음보다 5%p+ 밀린 쪽 실제 38.4%(처음 배당 45.4%), 5%p+ 몰린 쪽 51.5%(43.2%).
+    돌려주는 값: (지금 확률, 라인 바뀜 여부) 또는 None"""
+    if not f or f.get("imp") is None or not o:
+        return None
+    P = MD.am_to_p
+    mk, sel = f.get("mkt"), f.get("sel")
+    if mk == "승무패":
+        imp = [P(o.get(k)) for k in ("h", "d", "a")]
+        if not all(imp) or sel not in ("h", "d", "a"):
+            return None
+        return imp["hda".index(sel)] / sum(imp), False
+    if mk == "핸디":
+        a, b, L = P(o.get("hs")), P(o.get("as")), o.get("spread")
+        if not (a and b) or L is None or f.get("line") is None:
+            return None
+        now = (a if sel == "h" else b) / (a + b)
+        if abs(float(L) - float(f["line"])) < 1e-9:
+            return now, False
+        if not lam:
+            return None
+        M = MD.score_matrix(float(lam["h"]), float(lam["a"]), draw_boost=db or 0.0)
+        def side(l):
+            w, p = MD.ah_result_prob(M, l)
+            w = w / (1 - p) if p < 1 else 0.5
+            return w if sel == "h" else 1 - w
+        return min(max(now + side(float(f["line"])) - side(float(L)), 0.01), 0.99), True
+    if mk == "언오버":
+        a, b, L = P(o.get("over")), P(o.get("under")), o.get("ou")
+        if not (a and b) or L is None or f.get("line") is None:
+            return None
+        now = (a if sel == "over" else b) / (a + b)
+        if abs(float(L) - float(f["line"])) < 1e-9:
+            return now, False
+        if not lam:
+            return None
+        M = MD.score_matrix(float(lam["h"]), float(lam["a"]), draw_boost=db or 0.0)
+        def side(l):
+            w, p = MD.p_over(M, l)
+            w = w / (1 - p) if p < 1 else 0.5
+            return w if sel == "over" else 1 - w
+        return min(max(now + side(float(f["line"])) - side(float(L)), 0.01), 0.99), True
+    return None
+
+
 def goals4(lam):
     """점수 시나리오(기대 득점 포아송)로 본 4골 이상 확률. 언더 주의 신호용."""
     try:
@@ -466,6 +512,22 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                     pk["g4"] = goals4((((load(gfile, {}) or {}).get("an") or {}).get("lam")))
                 except Exception as e:
                     print("근소 계산 실패", eid, e)
+            # 배당 흐름: 첫 픽 고정 뒤 그 쪽 배당이 몰렸는지 밀렸는지 (킥오프 전까지 갱신마다 기록, 시작하면 멈춤 → 마지막 값이 마감 근처)
+            if pk and pk.get("first") and not started:
+                try:
+                    g0 = load(gfile, {}) or {}
+                    an0 = g0.get("an") or {}
+                    fl = flow_now(pk["first"], (MD.summ(eid) or {}).get("odds"), an0.get("lam"), an0.get("db") or 0.0)
+                    if fl:
+                        nowp, lc = fl
+                        F0 = pk.get("flow") or {}
+                        hist = F0.get("h") or [[pk["first"].get("at"), pk["first"]["imp"]]]
+                        at = now_kst().strftime("%m-%d %H:%M")
+                        if abs(hist[-1][1] - nowp) >= 0.003:
+                            hist = (hist + [[at, round(nowp, 3)]])[-30:]
+                        pk["flow"] = {"now": round(nowp, 3), "mv": round(nowp - pk["first"]["imp"], 3), "lc": lc, "at": at, "h": hist}
+                except Exception as e:
+                    print("배당 흐름 실패", eid, e)
             # 추천 여부: 경기 시작 전까지만 갱신 → 시작한 뒤에는 그날 추천했던 그대로 남음
             if pk and not started:
                 pk["rec"] = rec_ok(pk, m["comp"])
@@ -522,7 +584,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 "state": m["state"], "detail": m.get("detail"), "done": m["done"],
                 "score": {"h": m.get("hs"), "a": m.get("as")} if m.get("hs") is not None and m["state"] != "pre" else None,
                 "h": team_js(m["h"]), "a": team_js(m["a"]),
-                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od", "rec", "cl", "sub", "manual", "drop", "g4")} if pk else None,
+                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od", "rec", "cl", "sub", "manual", "drop", "g4", "flow")} if pk else None,
                 "c": cands,
                 "pro": ((pk.get("first") or pk).get("pro") if pk else None),
                 "has": os.path.exists(gfile),
