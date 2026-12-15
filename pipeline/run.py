@@ -45,6 +45,18 @@ try:
         with open(_hp, "w") as _f:
             _js.dump(_H, _f, separators=(",", ":"))
     print("   전반 점수 기록:", len(_H), "(새로", len(_H) - _n0, ")")
+    # 같은 전반 점수가 최종 어떻게 끝났나 (전체·리그별) → 사이트 '전반 끝 기준' 카드
+    _st = {"all": {}, "comp": {}}
+    for _m in ms:
+        _h = _H.get(_m["id"])
+        if not _h or not _m.get("done") or _m.get("hs") is None:
+            continue
+        _k = f"{_h[0]}-{_h[1]}"
+        for _T in (_st["all"], _st["comp"].setdefault(_m["comp"], {})):
+            _v = _T.setdefault(_k, [0, 0, 0, 0, 0])
+            _v[0] += 1; _v[1] += _m["hs"] > _m["as"]; _v[2] += _m["hs"] == _m["as"]; _v[3] += _m["hs"] < _m["as"]; _v[4] += _m["hs"] + _m["as"] > 2.5
+    _st["f2"] = 0.557   # 후반 골 비율 (6,928경기)
+    save(os.path.join(DATA, "htstats.json"), _st, compact=True)
 except Exception as e:
     print("전반 점수 기록 실패(계속):", e)
 # 지난 경기 기대 득점 모으기 (시험용, 모델에는 아직 안 씀)
