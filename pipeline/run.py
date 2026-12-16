@@ -42,6 +42,12 @@ try:
     standings.run()
 except Exception as e:
     print("순위표 실패(계속):", e)
+# 시즌 막판 동기 (순위표 → 주의 표시, site/data/motiv.json)
+try:
+    import motiv
+    motiv.run(ms)
+except Exception as e:
+    print("막판 동기 실패(계속):", e)
 # 경기장 날씨 예보 → 강풍·폭우 주의 (화면 표시만, site/data/wx.json)
 try:
     import weather
