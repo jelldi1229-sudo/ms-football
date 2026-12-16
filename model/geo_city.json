@@ -324,5 +324,61 @@
  "Benevento|Italy": [
   41.131,
   14.778
+ ],
+ "Carrara|Italy": [
+  44.079,
+  10.098
+ ],
+ "Castellammare di Stabia|Italy": [
+  40.702,
+  14.487
+ ],
+ "Padova|Italy": [
+  44.382,
+  11.143
+ ],
+ "Vicenza|Italy": [
+  45.547,
+  11.547
+ ],
+ "Leverkusen|Germany": [
+  51.03,
+  6.984
+ ],
+ "Augsburg|Germany": [
+  48.372,
+  10.899
+ ],
+ "Mainz|Germany": [
+  49.982,
+  8.28
+ ],
+ "Spiesen-Elversberg|Germany": [
+  49.317,
+  7.133
+ ],
+ "Thaon-les-Vosges|France": [
+  48.25,
+  6.417
+ ],
+ "Chambly|France": [
+  49.167,
+  2.25
+ ],
+ "Lyon|France": [
+  45.749,
+  4.848
+ ],
+ "Montpellier|France": [
+  43.611,
+  3.876
+ ],
+ "Saint-Pryvé-Saint-Mesmin|France": [
+  47.882,
+  1.869
+ ],
+ "Bournemouth|England": [
+  50.72,
+  -1.879
  ]
 }
