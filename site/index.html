@@ -730,6 +730,9 @@ let BT=null;
 // 서브 픽(고배당 참고): 메인과 다른 픽 중 배당 1.9 이상 · 모델이 시장보다 높게 본 것, 처음 고른 것 고정
 // 언더 주의: 언더 픽인데 점수 시나리오상 4골 이상이 33% 넘음 (시즌 85경기 49.4%, 실제 7경기 14%) → 추천에서 거름
 const isUW=p=>{const f=(p&&(p.first||p))||{};return f.mkt==="언오버"&&f.sel==="under"&&(p.g4||0)>=0.33};
+// 12-17: 오버 3.5 이상 첫 픽 주의 (지금 모델 시험 24경기 중 7경기 적중, 29%) — 픽은 그대로
+const isO35=p=>{const f=p&&(p.first||p);return !!f&&f.mkt==="언오버"&&f.sel==="over"&&(f.line||parseFloat(String(f.label||"").replace(/[^0-9.]/g,""))||0)>=3.5};
+const o35Tag=p=>isO35(p)?`<span class="uwb">오버 3.5 주의 · 시험 24경기 중 7경기 적중</span>`:"";
 const uwTag=p=>isUW(p)?`<span class="uwb">언더 주의 · 4골+ ${Math.round(p.g4*100)}%</span>`:"";
 function subTag(x){return x&&x.res!=null?(x.res>0?`<span class="res h">적중</span>`:x.res<0?`<span class="res m">미적중</span>`:`<span class="res p">적특</span>`):""}
 function subRow(p){const x=p&&p.sub;if(!x)return "";return `<div class="pkrow"><span class="sbk"><em>서브</em>${esc(x.mkt)} ${esc(sLab(x.label))} <b>${(+x.od).toFixed(2)}</b></span>${subTag(x)}</div>`}
@@ -738,7 +741,7 @@ function gameCard(g,my){
   return `<div class="gc${my?" mygc":""}" role="button" tabindex="0" onclick="location.hash='#/g/${g.eid}'"><button class="cbell${on?" on":""}" data-bell="${g.eid}" aria-label="골 알림·My게임" onclick="toggleGoal('${g.eid}',event)">${BELL}</button><div class="row">${statusCell(g)}
         <div class="tm l"><div class="tmn"><b>${esc(sn(g.h.ko))}</b>${rkTag(g,"h")}</div>${img(g.h)}</div>${scoreCell(g)}
         <div class="tm">${img(g.a)}<div class="tmn"><b>${esc(sn(g.a.ko))}</b>${rkTag(g,"a")}</div></div></div>
-        ${g.pick?`<div class="pkrow">${pickChip(g.pick,false,g)}${uwTag(g.pick)}${wxTag(g)}${motTag(g)}${g.cup&&g.state==="pre"&&!g.pick.lineup?'<span class="uwb">주전 쉬게 할 수도</span>':''}</div>${subRow(g.pick)}${nowRow(g.pick,g)}${addRow(g)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
+        ${g.pick?`<div class="pkrow">${pickChip(g.pick,false,g)}${uwTag(g.pick)}${o35Tag(g.pick)}${wxTag(g)}${motTag(g)}${g.cup&&g.state==="pre"&&!g.pick.lineup?'<span class="uwb">주전 쉬게 할 수도</span>':''}</div>${subRow(g.pick)}${nowRow(g.pick,g)}${addRow(g)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
 }
 // 리그 묶음 안에서 진행 중인 경기를 맨 위로(여러 개면 시작 시간 순), 나머지는 원래 순서
 const isLiveG=g=>{const L=LIVE[g.eid];return L?L.state==="in":g.state==="in"};
@@ -1320,6 +1323,7 @@ async function renderGame(eid){
   const F=an.first||p, hasF=!!an.first, same=!hasF||pkey(F)===pkey(p), RK=an.risk||{};
   h+=`<div class="pick"><div class="stt">${hasF||stt.locked?`<span class="lkb">고정</span><span>처음 나온 픽 · ${esc(F.at||stt.at||"")} — 이후 바뀌지 않음</span>${stt.lineup?`<span class="lub">${CHK}라인업 확정</span>`:""}${isPass(PS)?`<span class="passb" style="margin-left:6px">패스</span>`:""}`:`<span class="prb">예상</span><span>배당이 나오면 그때 픽으로 고정돼요</span>`}</div>
    <div class="lab">${esc(F.mkt)} · ${esc(F.label)}</div>
+   ${isO35(F)?`<div style="margin:4px 0"><span class="uwb">오버 3.5 주의</span> <span style="font-size:11px;opacity:.85">지금 모델로 지난 경기를 다시 봤을 때 오버 3.5 픽은 24경기 중 7경기만 맞았어요 (29%).</span></div>`:""}
    ${F.luck&&F.luck.y&&F.res!=null&&F.res<0?`<div class="lkwhy"><b>억까</b> — 아래 '결과 복기'에 이유가 있어요</div>`:""}
    <div class="meta"><span>최종 확률 <b>${pct(F.fin!=null?F.fin:F.p)}</b></span><span>모델 ${pct(F.p)}</span>${F.imp!=null?`<span>배당 ${pct(F.imp)}</span><span>모델−배당 ${sgn(Math.round(F.edge*1000)/10)}%p</span>`:`<span>배당 없음(모델만)</span>`}${F.gap!=null?`<span>모델 기대값의 라인 대비 ${sgn(F.gap)}골</span>`:""}</div>
    ${same?`<div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"gon":"goff"}">${g}</span>`).join("")}<span class="gcnt">그림 ${F.aligned!=null?F.aligned:an.story.aligned}/5</span>${hasF?chgTag(F.aligned,an.story.aligned,stt.at,true):""}</div>`:`<div class="grps"><span class="gcnt">그림 ${F.aligned}/5</span></div>`}
