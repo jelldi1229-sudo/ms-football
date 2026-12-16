@@ -462,6 +462,35 @@ class Factor:
 
 GOAL_K = float(os.environ.get("GOAL_K", "1.03"))   # 12-16 사용자 허락: 기대 골 3% 올림 (시험 추천 기준 +0.6→+2.5%, 앞뒤 기간 다 나음)
 GOAL_MKT = float(os.environ.get("GOAL_MKT", "0"))
+# 12-17 시험용 스위치 (기본 1 = 지금 그대로)
+NEWC_K = float(os.environ.get("NEWC_K", "1"))     # 새 감독 부임 2~4번째 경기 팀의 기대 득점 배수 (배당이 새 감독 효과를 과하게 봄)
+EUH_FAT = float(os.environ.get("EUH_FAT", "1"))   # 유럽대항전 홈 경기 직후 리그 홈 경기의 피로 깎기 배수 (0 = 안 깎음)
+_COACH = None
+
+
+def coach_streak(book, tid, kick):
+    """이 팀 감독이 몇 경기째인지(이번 경기 포함)와 바로 전 감독이 달랐는지. 지난 경기 기록만 씀."""
+    global _COACH
+    if _COACH is None:
+        try:
+            _COACH = json.load(open(os.path.join(MODEL, "coach.json")))
+        except Exception:
+            _COACH = {}
+    prev = sorted(book.before(tid, kick, done=True), key=lambda x: x["date"], reverse=True)[:12]
+    keys = []
+    for x in prev:
+        c = _COACH.get(str(x["id"]))
+        if not c:
+            break
+        k = (c[1] or c[0]) if x["h"]["id"] == tid else (c[3] or c[2])
+        keys.append((k, parse_utc(x["date"])))
+    if not keys:
+        return None, False
+    n = 1
+    while n < len(keys) and keys[n][0] == keys[0][0]:
+        n += 1
+    changed = n < len(keys) and (kick - keys[n][1]).days < 75
+    return n + 1, changed
 
 
 def ou_fit_mu(line, po):
@@ -731,6 +760,8 @@ def analyze(m, book, R, absent_src, now, play=None):
             fat += 0.015
         if n14 >= 4:
             fat += 0.015
+        if EUH_FAT != 1 and side == "h" and last and last["comp"] in EUROPE and last["h"]["id"] == tid and rest < 3.6:
+            fat *= EUH_FAT
         rot = 0.0
         big_next = nx and (nx["comp"] in ("uefa.champions", "uefa.europa") or (nx["comp"] in MAIN and gap_next < 3.6))
         if not lineup[side]["confirmed"] and gap_next < 3.6 and nx and nx["comp"] in ({"uefa.champions", "uefa.europa", "uefa.europa.conf"} | set(MAIN)):
@@ -760,6 +791,12 @@ def analyze(m, book, R, absent_src, now, play=None):
             F.append(Factor("일정", f"{nm} 직전 {lm['c']} {'홈' if lm['h'] else '원정'} 경기 소화({lm['r']})"
                              + (" — 홈이라 이동 부담은 적음" if lm["h"] else " — 원정 이동까지"), side=-sgn * (0.005 if lm["h"] else 0.015), w=0.7))
     # 엮기: 피로 vs 홈/상성은 아래 상성 뒤에서
+    if NEWC_K != 1:
+        for side, tid in (("h", hid), ("a", aid)):
+            kk, ch = coach_streak(book, tid, kick)
+            if ch and kk and 2 <= kk <= 4:
+                mult[side] *= NEWC_K
+                mult["a" if side == "h" else "h"] *= 1 + (1 - NEWC_K) * 0.5
 
     # ── 4 홈·원정
     ha = {}
