@@ -255,5 +255,74 @@
   35.181,
   136.906
  ],
- "Hakata-ku, Fukuoka|Japan": null
+ "Hakata-ku, Fukuoka|Japan": null,
+ "Nagasaki|Japan": [
+  32.75,
+  129.883
+ ],
+ "Tokyo|Japan": [
+  35.69,
+  139.692
+ ],
+ "Kobe|Japan": [
+  34.691,
+  135.183
+ ],
+ "Queensland|Australia": [
+  -21.483,
+  149.933
+ ],
+ "Osaka|Japan": [
+  34.694,
+  135.501
+ ],
+ "Kawasaki|Japan": [
+  35.521,
+  139.717
+ ],
+ "Melbourne|Australia": [
+  -37.814,
+  144.963
+ ],
+ "Konya|Türkiye": [
+  37.871,
+  32.485
+ ],
+ "Ulis|France": null,
+ "Brentford|England": [
+  51.486,
+  -0.308
+ ],
+ "Birmingham|England": [
+  52.481,
+  -1.9
+ ],
+ "Bristol|England": [
+  51.455,
+  -2.597
+ ],
+ "Swansea|Wales": [
+  51.621,
+  -3.943
+ ],
+ "Watford|England": [
+  51.655,
+  -0.396
+ ],
+ "Sevilla|Spain": [
+  37.383,
+  -5.973
+ ],
+ "Sabadell|Spain": [
+  41.543,
+  2.109
+ ],
+ "Reggio Emilia|Italy": [
+  44.698,
+  10.631
+ ],
+ "Benevento|Italy": [
+  41.131,
+  14.778
+ ]
 }
