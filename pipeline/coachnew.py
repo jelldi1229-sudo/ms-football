@@ -37,7 +37,8 @@ for m in games:
                 tot = sum(ps); p = (ps[0] if side == "h" else ps[2]) / tot
                 dec = 1 / (ps[0] if side == "h" else ps[2])
                 pf = prev_form.get(tid) or []
-                recs.append({"k": streak[tid], "side": side, "w": res == 1, "nl": res >= 0, "p": p, "dec": dec, "t": t, "bad": len(pf) >= 3 and sum(x == 1 for x in pf) <= 1, "comp": m["comp"]})
+                po = (ps[2] if side == "h" else ps[0]) / tot; deco = 1 / (ps[2] if side == "h" else ps[0])
+                recs.append({"k": streak[tid], "side": side, "w": res == 1, "nl": res >= 0, "l": res == -1, "p": p, "dec": dec, "po": po, "deco": deco, "t": t, "bad": len(pf) >= 3 and sum(x == 1 for x in pf) <= 1, "comp": m["comp"], "tid": tid, "ck": ck})
 print("부임 직후 1~8번째 경기(배당 있음)", len(recs), "· 감독 바뀐 횟수", sum(1 for r in recs if r["k"] == 1))
 def show(name, R):
     if len(R) < 20: print(f"  {name}: {len(R)}경기(적음)"); return
@@ -51,3 +52,20 @@ show("부임 1~5번째 · 전 감독 마지막 5경기 1승 이하였던 팀", [
 import datetime as dt
 cut = dt.datetime(2025, 7, 1, tzinfo=dt.timezone.utc)
 show("부임 1~5번째 · 2025-07 전", [r for r in recs if r["k"] <= 5 and r["t"] < cut]); show("부임 1~5번째 · 2025-07 뒤", [r for r in recs if r["k"] <= 5 and r["t"] >= cut])
+
+# 상대 쪽에 걸면 + 진짜 부임(같은 감독이 5경기 이상 이어서 맡음)만
+print("\n[상대 팀 승에 걸면]")
+run = defaultdict(int)
+for r in recs: run[(r["tid"], r["ck"])] = max(run[(r["tid"], r["ck"])], r["k"])
+def opp(name, R):
+    if len(R) < 20: print(f"  {name}: {len(R)}경기(적음)"); return
+    n = len(R); l = sum(r["l"] for r in R); e = sum(r["po"] for r in R)
+    roi = sum((r["deco"]-1) if r["l"] else -1 for r in R) / n * 100
+    print(f"  {name}: {n}경기 · 상대 승 {l/n*100:.1f}% vs 배당 {e/n*100:.1f}% · 상대 승 걸면 수익률(덤 포함) {roi:+.1f}%")
+opp("부임 1~3번째", [r for r in recs if r["k"] <= 3]); opp("부임 1~5번째", [r for r in recs if r["k"] <= 5])
+real = [r for r in recs if run[(r["tid"], r["ck"])] >= 8]
+print("같은 감독이 8경기 이상 이어 맡은 '진짜 부임'만:", sum(1 for r in real if r["k"] == 1), "번")
+show("진짜 부임 1~3번째", [r for r in real if r["k"] <= 3]); show("진짜 부임 1~5번째", [r for r in real if r["k"] <= 5])
+opp("진짜 부임 1~5번째", [r for r in real if r["k"] <= 5])
+fake = [r for r in recs if run[(r["tid"], r["ck"])] < 5]
+show("잠깐 맡은 감독(대행·징계 등) 경기", fake)
