@@ -185,11 +185,11 @@ export default {
     // FotMob 시험: 이 서버에서 FotMob 경기 페이지가 열리는지 (/fm?u=/matches/...)
     if (u.pathname === "/fm") {
       const path = u.searchParams.get("u") || "";
-      if (!/^\/[A-Za-z0-9\-\/#_]+$/.test(path)) return json({ ok: false, err: "형식 오류" }, 400);
+      if (!/^\/[A-Za-z0-9\-\/#_?=&.]+$/.test(path)) return json({ ok: false, err: "형식 오류" }, 400);
       if (u.searchParams.get("s")) { const t0 = Date.now(); return json({ lt: await fmType(path), ms: Date.now() - t0 }); }
-      const r = await fetch("https://www.fotmob.com" + path, { headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "accept-language": "en-GB,en" } });
+      const r = await fetch("https://www.fotmob.com" + path, { cf: { cacheTtl: 0 }, headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "accept-language": "en-GB,en" } });
       const t = await r.text();
-      return json({ code: r.status, size: t.length, lt: [...t.matchAll(/"lineupType":"([^"]+)"/g)].map(x => x[1]).slice(0, 3) });
+      return json({ code: r.status, size: t.length, age: r.headers.get("age"), cc: r.headers.get("cache-control"), cf: r.headers.get("cf-cache-status") || r.headers.get("x-vercel-cache"), lt: [...t.matchAll(/"lineupType":"([^"]+)"/g)].map(x => x[1]).slice(0, 3), head: t.slice(0, 120) });
     }
     // 라인업 지켜보기 상태 (깃허브 쪽 예비 감시가 이 값을 보고 겹치지 않게 쉼)
     if (u.pathname === "/lu") {
@@ -338,7 +338,7 @@ const REPO = "jelldi1229-sudo/ms-football";
 const FM_OK = new Set(["standard", "lineup", "confirmed", "official"]);
 async function fmType(path) {
   // FotMob 화면(약 600KB)을 끝까지 읽지 않고 "lineupType"이 나오면 바로 멈춤 (무료 서버 계산 시간 아끼기)
-  const r = await fetch("https://www.fotmob.com" + path, { headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "accept-language": "en-GB,en" } });
+  const r = await fetch("https://www.fotmob.com" + path, { cf: { cacheTtl: 0 }, headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "accept-language": "en-GB,en" } });
   if (!r.ok || !r.body) return null;
   const rd = r.body.getReader(), dec = new TextDecoder(); let tail = "";
   for (;;) {
