@@ -32,7 +32,8 @@ jobs:
           TZ: Asia/Seoul
           NO_EXT: "1"
           S: ${{ inputs.script }}
+          APISPORTS_KEY: ${{ secrets.APISPORTS_KEY }}
         run: |
           case "$S" in *[!a-z0-9_]*) echo "이름이 이상함"; exit 1;; esac
-          if [ "$S" != "oddscmp" ] && [ "$S" != "fmtest" ]; then python3 pipeline/backtest.py 2026-09-20 > bt.txt; tail -3 bt.txt; fi
+          if [ "$S" != "oddscmp" ] && [ "$S" != "fmtest" ] && [ "$S" != "aflutest" ]; then python3 pipeline/backtest.py 2026-09-20 > bt.txt; tail -3 bt.txt; fi
           python3 "pipeline/$S.py"
