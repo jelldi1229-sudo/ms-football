@@ -150,5 +150,61 @@
  "Craiova|Romania": [
   44.317,
   23.8
+ ],
+ "Sydney|Australia": [
+  -33.868,
+  151.207
+ ],
+ "Dammam|Saudi Arabia": [
+  26.434,
+  50.103
+ ],
+ "Buraidah|Saudi Arabia": [
+  26.326,
+  43.975
+ ],
+ "Diyarbakir|Türkiye": [
+  37.914,
+  40.217
+ ],
+ "Istanbul|Türkiye": [
+  41.014,
+  28.95
+ ],
+ "Nice|France": [
+  43.703,
+  7.266
+ ],
+ "Nîmes|France": [
+  43.837,
+  4.358
+ ],
+ "Reims|France": [
+  49.265,
+  4.029
+ ],
+ "Frosinone|Italy": [
+  41.64,
+  13.341
+ ],
+ "Velsen-Zuid|Netherlands": [
+  52.46,
+  4.65
+ ],
+ "Verona|Italy": [
+  45.439,
+  10.994
+ ],
+ "München|Germany": [
+  48.137,
+  11.575
+ ],
+ "Lecce|Italy": [
+  40.355,
+  18.172
+ ],
+ "Antwerp|Belgium": [
+  51.22,
+  4.4
  ]
 }
