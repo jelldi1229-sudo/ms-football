@@ -380,5 +380,53 @@
  "Bournemouth|England": [
   50.72,
   -1.879
+ ],
+ "Leeds|England": [
+  53.796,
+  -1.548
+ ],
+ "Manchester|England": [
+  53.481,
+  -2.237
+ ],
+ "Burnley|England": [
+  53.8,
+  -2.233
+ ],
+ "Derby|England": [
+  52.923,
+  -1.477
+ ],
+ "Middlesbrough|England": [
+  54.576,
+  -1.235
+ ],
+ "Norwich|England": [
+  52.628,
+  1.298
+ ],
+ "Southampton|England": [
+  50.904,
+  -1.404
+ ],
+ "Wrexham|Wales": [
+  53.047,
+  -2.991
+ ],
+ "Dundee|Scotland": [
+  56.469,
+  -2.975
+ ],
+ "Edinburgh|Scotland": [
+  55.952,
+  -3.196
+ ],
+ "Motherwell|Scotland": [
+  55.789,
+  -3.992
+ ],
+ "Paisley|Scotland": [
+  55.832,
+  -4.433
  ]
 }
