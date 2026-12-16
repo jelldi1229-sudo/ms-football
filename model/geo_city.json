@@ -428,5 +428,57 @@
  "Paisley|Scotland": [
   55.832,
   -4.433
+ ],
+ "Beveren|Belgium": [
+  51.212,
+  4.256
+ ],
+ "Manises|Spain": [
+  39.491,
+  -0.463
+ ],
+ "Ceuta|Spain": [
+  35.889,
+  -5.32
+ ],
+ "Rotterdam|Netherlands": [
+  51.922,
+  4.479
+ ],
+ "Empoli|Italy": [
+  43.718,
+  10.948
+ ],
+ "Milano|Italy": [
+  42.782,
+  12.598
+ ],
+ "Châteaubriant|France": [
+  47.717,
+  -1.376
+ ],
+ "Lannion|France": [
+  48.733,
+  -3.457
+ ],
+ "Saint-Etienne|France": [
+  45.434,
+  4.39
+ ],
+ "Auxerre|France": [
+  47.8,
+  3.57
+ ],
+ "Brugge|Belgium": [
+  51.209,
+  3.224
+ ],
+ "Pamplona|Spain": [
+  42.817,
+  -1.643
+ ],
+ "Burgos|Spain": [
+  42.341,
+  -3.702
  ]
 }
