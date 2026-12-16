@@ -463,7 +463,7 @@ class Factor:
 GOAL_K = float(os.environ.get("GOAL_K", "1.03"))   # 12-16 사용자 허락: 기대 골 3% 올림 (시험 추천 기준 +0.6→+2.5%, 앞뒤 기간 다 나음)
 GOAL_MKT = float(os.environ.get("GOAL_MKT", "0"))
 # 12-17 시험용 스위치 (기본 1 = 지금 그대로)
-NEWC_K = float(os.environ.get("NEWC_K", "1"))     # 새 감독 부임 2~4번째 경기 팀의 기대 득점 배수 (배당이 새 감독 효과를 과하게 봄)
+NEWC_K = float(os.environ.get("NEWC_K", "0.85"))  # 12-17 사용자 허락: 새 감독 부임 2~4번째 경기 팀 기대 득점 15% 깎음 (시험 추천 +2.5→+3.9%, 앞뒤 기간 다 나음). 1이면 안 씀
 EUH_FAT = float(os.environ.get("EUH_FAT", "1"))   # 유럽대항전 홈 경기 직후 리그 홈 경기의 피로 깎기 배수 (0 = 안 깎음)
 _COACH = None
 
@@ -797,6 +797,8 @@ def analyze(m, book, R, absent_src, now, play=None):
             if ch and kk and 2 <= kk <= 4:
                 mult[side] *= NEWC_K
                 mult["a" if side == "h" else "h"] *= 1 + (1 - NEWC_K) * 0.5
+                nm = hn if side == "h" else an
+                F.append(Factor("흐름", f"{nm} 새 감독 {kk}번째 경기 → 배당은 새 감독 효과를 크게 보지만 실제로는 덜 이김 (시험: 부임 직후 승 30% vs 배당 35%)", side=(-1 if side == "h" else 1) * 0.03, w=0.8))
 
     # ── 4 홈·원정
     ha = {}
