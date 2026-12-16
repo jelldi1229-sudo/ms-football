@@ -332,7 +332,7 @@ async function tick(env) {
 
 // ── 라인업 지켜보기 (1분마다): 깃허브 예약 실행이 밀려서 라인업을 놓치는 걸 막으려고 여기서 직접 본다.
 // 사이트의 data/luwatch.json(갱신 때 만듦)에서 킥오프 80분 안·라인업 고정 전 경기를 골라
-//  ① ESPN 선발 22명이 나왔는지 (1분마다) → ② 없으면 FotMob 경기 화면의 라인업 종류가 '확정'인지 (2분마다)
+//  ① ESPN 선발 22명이 나왔는지 → ② 없으면 FotMob 경기 화면의 라인업 종류가 '확정'인지 (둘 다 1분마다)
 //  → 둘 중 하나라도 나오면 바로 데이터 갱신(update.yml) 실행. 갱신은 ESPN 또는 FotMob 확정 라인업으로 픽을 고정한다.
 // FotMob 주소를 모르는 경기만 예전처럼 킥오프 75~38분 전 10분마다 갱신(갱신이 FotMob을 직접 봄).
 // 클라우드플레어 무료 저장소는 하루 쓰기 1,000번이라, 갱신을 실행할 때만 기록한다.
@@ -370,7 +370,6 @@ async function luTick(env) {
     } catch (e) {}
     if (g.m > 75) return;
     if (g.u) {
-      if (!even) return;
       try { const lt = await fmType(g.u); if (lt && FM_OK.has(String(lt).toLowerCase())) found.push({ ...g, src: "FotMob" }); } catch (e) {}
     } else if (g.m > 38) blind.push(g);
   }));
