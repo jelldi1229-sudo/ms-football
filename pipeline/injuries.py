@@ -6,7 +6,7 @@
 
 산출물: cache/absences.json  {espn_team_id: {"list": [...], "pred": [...] , "src": [...]}}
 """
-import os, sys, re, json, difflib, unicodedata, datetime as dt
+import os, sys, re, json, time, difflib, unicodedata, datetime as dt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import CACHE, http_json, load, save, parse_utc, now_kst
 
@@ -97,7 +97,8 @@ def fm_fixtures(comp):
 def fm_match(fx):
     urls = []
     if fx.get("url"):
-        urls.append(FOTMOB + fx["url"])
+        # FotMob 화면은 최대 1시간 저장본을 줌 → 매번 다른 값을 붙여 새 화면을 받음 (라인업 확정을 늦게 보던 원인)
+        urls.append(FOTMOB + fx["url"].split("#")[0] + "?v=%d" % int(time.time()))
     if fx.get("id"):
         urls.append(f"{FOTMOB}/api/matchDetails?matchId={fx['id']}")
         urls.append(f"{FOTMOB}/match/{fx['id']}")

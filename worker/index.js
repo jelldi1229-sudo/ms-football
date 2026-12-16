@@ -340,13 +340,14 @@ const REPO = "jelldi1229-sudo/ms-football";
 const FM_OK = new Set(["standard", "lineup", "confirmed", "official"]);
 async function fmType(path) {
   // FotMob 화면(약 600KB)을 끝까지 읽지 않고 "lineupType"이 나오면 바로 멈춤 (무료 서버 계산 시간 아끼기)
-  const r = await fetch("https://www.fotmob.com" + path, { cf: { cacheTtl: 0 }, headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "accept-language": "en-GB,en" } });
+  // FotMob 화면은 1시간까지 저장본을 줌 → 주소 뒤에 매번 다른 값을 붙여 새로 만든 화면을 받음
+  const r = await fetch("https://www.fotmob.com" + path + "?v=" + Date.now(), { cf: { cacheTtl: 0 }, headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "accept-language": "en-GB,en" } });
   if (!r.ok || !r.body) return null;
   const rd = r.body.getReader(), dec = new TextDecoder(); let tail = "";
   for (;;) {
     const { value, done } = await rd.read(); if (done) break;
     const t = tail + dec.decode(value, { stream: true });
-    const m = t.match(/"lineupType":"([^"]+)"/);
+    const m = t.match(/\\?"lineupType\\?":\\?"([^"\\]+)/);   // 화면 안 자료가 \" 로 감싸여 있기도 함
     if (m) { rd.cancel().catch(() => {}); return m[1]; }
     tail = t.slice(-40);
   }
