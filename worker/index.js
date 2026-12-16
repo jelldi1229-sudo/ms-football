@@ -189,6 +189,8 @@ export default {
       if (u.searchParams.get("s")) { const t0 = Date.now(); return json({ lt: await fmType(path), ms: Date.now() - t0 }); }
       const r = await fetch("https://www.fotmob.com" + path, { cf: { cacheTtl: 0 }, headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "accept-language": "en-GB,en" } });
       const t = await r.text();
+      const kw = u.searchParams.get("k");
+      if (kw) { const out = []; let i = -1; while (out.length < 6 && (i = t.indexOf(kw, i + 1)) >= 0) out.push(t.slice(Math.max(0, i - 80), i + 220)); return json({ code: r.status, n: t.split(kw).length - 1, out }); }
       return json({ code: r.status, size: t.length, age: r.headers.get("age"), cc: r.headers.get("cache-control"), cf: r.headers.get("cf-cache-status") || r.headers.get("x-vercel-cache"), lt: [...t.matchAll(/"lineupType":"([^"]+)"/g)].map(x => x[1]).slice(0, 3), head: t.slice(0, 120) });
     }
     // 라인업 지켜보기 상태 (깃허브 쪽 예비 감시가 이 값을 보고 겹치지 않게 쉼)
