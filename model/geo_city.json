@@ -472,5 +472,50 @@
  "Brugge|Belgium": [
   51.209,
   3.224
+ ],
+ "Pamplona|Spain": [
+  42.817,
+  -1.643
+ ],
+ "Burgos|Spain": [
+  42.341,
+  -3.702
+ ],
+ "San Sebastian|Spain": [
+  43.567,
+  -5.9
+ ],
+ "Leipzig|Germany": [
+  51.34,
+  12.371
+ ],
+ "Sittard|Netherlands": [
+  50.998,
+  5.869
+ ],
+ "Alverca do Ribatejo|Portugal": [
+  38.899,
+  -9.039
+ ],
+ "Ascoli Piceno|Italy": [
+  42.854,
+  13.574
+ ],
+ "Roma|Italy": null,
+ "Lommel|Belgium": [
+  51.231,
+  5.313
+ ],
+ "Charleroi|Belgium": [
+  50.411,
+  4.444
+ ],
+ "Almería|Spain": [
+  36.838,
+  -2.46
+ ],
+ "Utrecht|Netherlands": [
+  52.091,
+  5.122
  ]
 }
