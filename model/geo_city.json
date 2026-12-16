@@ -106,5 +106,49 @@
  "Lugano|Switzerland": [
   46.01,
   8.96
+ ],
+ "Herning|Denmark": [
+  56.136,
+  8.977
+ ],
+ "Farum|Denmark": [
+  55.809,
+  12.361
+ ],
+ "Enschede|Netherlands": [
+  52.218,
+  6.896
+ ],
+ "Encamp|Andorra": [
+  42.535,
+  1.58
+ ],
+ "Jablonec|Czechia": [
+  50.724,
+  15.171
+ ],
+ "Ghent|Belgium": [
+  51.05,
+  3.717
+ ],
+ "Kaunas|Lithuania": [
+  54.902,
+  23.909
+ ],
+ "Kolossi|Cyprus": [
+  34.669,
+  32.934
+ ],
+ "Athens|Greece": [
+  37.984,
+  23.728
+ ],
+ "Belgrade|Serbia": [
+  44.804,
+  20.465
+ ],
+ "Craiova|Romania": [
+  44.317,
+  23.8
  ]
 }
