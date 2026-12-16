@@ -6,8 +6,9 @@ from common import CACHE, MODEL, load, parse_utc
 import model as MD
 import coachtest
 
-print("=" * 20, "① 감독 상성 2차", "=" * 20)
-coachtest.main("2026-07-01")
+if os.environ.get("PART") != "2":
+    print("=" * 20, "① 감독 상성 2차", "=" * 20)
+    coachtest.main("2026-07-01")
 
 print("\n" + "=" * 20, "② 새 감독 부임 직후", "=" * 20)
 ms = load(os.path.join(CACHE, "matches.json")); C = load(os.path.join(MODEL, "coach.json"), {}) or {}
@@ -18,7 +19,7 @@ recs = []   # (경기 번호, 쪽, 부임 몇 번째 경기, 시즌 구분, 결�
 hist = defaultdict(list)
 for m in games:
     c = C[m["id"]]; t = parse_utc(m["date"])
-    for side, tid, ck in (("h", m.get("hid") or m["h"], key(c[0], c[1])), ("a", m.get("aid") or m["a"], key(c[2], c[3]))):
+    for side, tid, ck in (("h", (m["h"] or {}).get("id") if isinstance(m["h"], dict) else m["h"], key(c[0], c[1])), ("a", (m["a"] or {}).get("id") if isinstance(m["a"], dict) else m["a"], key(c[2], c[3]))):
         pv = last.get(tid)
         if pv is None:
             streak[tid] = 99    # 처음 보는 팀은 '부임 직후' 아님
