@@ -364,18 +364,27 @@ async function luTick(env) {
   if (!wait.length) return;
   const found = [], blind = [];
   await Promise.all(wait.map(async g => {
-    try {
-      const t = await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${g.c}/summary?event=${g.e}&_=${Math.floor(now / 60e3)}`, { cf: { cacheTtl: 0 } })).text();
-      if (t.split('"starter":true').length - 1 >= 22) { found.push({ ...g, src: "ESPN" }); return; }
-    } catch (e) {}
-    if (g.m > 75) return;
-    if (g.u) {
-      try { const lt = await fmType(g.u); if (lt && FM_OK.has(String(lt).toLowerCase())) found.push({ ...g, src: "FotMob" }); } catch (e) {}
-    } else if (g.m > 38) blind.push(g);
+    // ESPN과 FotMob을 동시에 봄 (먼저 뜬 쪽으로 확정)
+    const es = (async () => {
+      try {
+        const t = await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${g.c}/summary?event=${g.e}&_=${Math.floor(now / 60e3)}`, { cf: { cacheTtl: 0 } })).text();
+        return t.split('"starter":true').length - 1 >= 22;
+      } catch (e) { return false; }
+    })();
+    const fm = (g.u && g.m <= 75) ? fmType(g.u).then(lt => !!lt && FM_OK.has(String(lt).toLowerCase())).catch(() => false) : Promise.resolve(false);
+    const [a, b] = await Promise.all([es, fm]);
+    if (a || b) found.push({ ...g, src: a && b ? "ESPN·FotMob" : a ? "ESPN" : "FotMob" });
+    else if (!g.u && g.m <= 75 && g.m > 38) blind.push(g);
   }));
   let why = null;
+  L.sched = L.sched || {};
+  for (const e of Object.keys(L.sched)) if (now - L.sched[e] > 6 * 3600e3) delete L.sched[e];
+  const slot = wait.filter(g => g.m <= 58.5 && g.m > 50 && !L.sched[g.e]);
   if (found.length && now - L.last > 90e3) { why = found.map(g => `${g.src} 라인업 ${g.e}(${Math.round(g.m)}분 전)`).join(", "); for (const g of found) L.done[g.e] = now; }
   else if (!found.length && blind.length && now - L.fm > 600e3 && now - L.last > 90e3) { why = "FotMob 주소 없음 → 갱신으로 확인 " + blind.map(g => g.e).join(","); L.fm = now; }
+  // 사용자 규칙: 라인업은 보통 킥오프 60분 전 발표 → 정각·15·30·45분 경기는 2·17·32·47분에 기본 갱신 (그 사이는 위 1분 확인이 맡음)
+  if (!why && slot.length && now - L.last > 90e3) why = "정시 갱신(킥오프 58분 전) " + slot.map(g => g.e).join(",");
+  if (why) for (const g of slot) L.sched[g.e] = now;
   if (!why) return;
   const res = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/update.yml/dispatches`, {
     method: "POST", body: JSON.stringify({ ref: "main" }),
