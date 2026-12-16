@@ -1110,7 +1110,7 @@ function ltCands(g){const cs=(g.c||[]).map(c=>({mkt:c[0],sel:c[1],line:c[2],labe
     if(c.sel==="d")return !!pl;
     const o=w.find(x=>x.sel===(c.sel==="h"?"a":"h")); const dog=o?c.od>o.od:c.od>=3;
     return !dog||c.sel===pl})}
-function ltPool(){const now=Date.now();return LT.all.filter(g=>g.c&&g.state==="pre"&&Date.parse(g.kick)>now&&bday(g.kick)===LT.day&&ltCands(g).length)}
+function ltPool(){const now=Date.now();return LT.all.filter(g=>g.c&&!g.ns&&g.comp!=="eng.2"&&g.state==="pre"&&Date.parse(g.kick)>now&&bday(g.kick)===LT.day&&ltCands(g).length)}
 function genLotto(){
   const P=ltPool(), T=LT.target, out=[], seen={};
   if(P.length<2){LT.res=[];return}
@@ -1167,7 +1167,7 @@ async function renderRec(){
   const FP=g=>g.pick.first||g.pick, FIN=g=>{const f=FP(g);return f.fin!=null?f.fin:f.p};
   // 걸러내는 기준 (시즌 검증: 거르고 남은 329경기 68.4%, 앞 절반 68.9% / 뒤 절반 67.9%)
   const noSI=g=>!g.pro.includes("상성")&&!g.pro.includes("일정");
-  const why=g=>g.ns?"A리그 (참고용)":isPass(g.pick)?"패스":isUW(g.pick)?"언더인데 4골+ 33% 이상":(noSI(g)&&FIN(g)<0.6)?"상성·일정 없음 60% 미만":(noSI(g)&&FP(g).mkt==="언오버")?"상성·일정 없는 언오버":(FIN(g)>=0.55&&FIN(g)<0.6&&FP(g).mkt==="언오버")?"확률 55~60% 언오버":(FIN(g)>=0.6&&g.pick.cl!=null&&g.pick.cl<0.03)?"근소 (다른 종류 픽과 3%p 미만)":(FP(g).mkt==="언오버"&&!g.pro.includes("일정"))?"일정 없는 언오버":(g.comp==="esp.2"&&FIN(g)>=0.65)?"라리가2 확률 65% 이상":"";
+  const why=g=>g.ns?"A리그 (참고용)":isPass(g.pick)?"패스":isUW(g.pick)?"언더인데 4골+ 33% 이상":(noSI(g)&&FIN(g)<0.6)?"상성·일정 없음 60% 미만":(noSI(g)&&FP(g).mkt==="언오버")?"상성·일정 없는 언오버":(FIN(g)>=0.55&&FIN(g)<0.6&&FP(g).mkt==="언오버")?"확률 55~60% 언오버":(FIN(g)>=0.6&&g.pick.cl!=null&&g.pick.cl<0.03)?"근소 (다른 종류 픽과 3%p 미만)":(FP(g).mkt==="언오버"&&!g.pro.includes("일정"))?"일정 없는 언오버":(g.comp==="esp.2"&&FIN(g)>=0.65)?"라리가2 확률 65% 이상":g.comp==="eng.2"?"챔피언십 (추천 제외 · 시험 성적 나쁨)":"";
   const cand=all.filter(base).sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
   const upG=g=>g.pick&&(!LIVE[g.eid]||LIVE[g.eid].state==="pre")&&g.state==="pre"&&Date.parse(g.kick)>now;
   const rec=all.filter(g=>upG(g)&&(g.pick.manual||(base(g)&&!why(g)))).sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
@@ -1612,7 +1612,7 @@ const hNotStarted=g=>g.state==="pre"&&Date.parse(g.kick)>Date.now()&&!(LIVE[g.ei
 function hRecSplit(all){
   const ok=g=>g.pick&&hNotStarted(g)&&Array.isArray(g.pro)&&g.pro.includes("상성")&&(g.pro.includes("흐름")||g.pro.includes("일정"));
   const noSI=g=>!g.pro.includes("상성")&&!g.pro.includes("일정");
-  const why=g=>g.ns||isPass(g.pick)||isUW(g.pick)||(noSI(g)&&hFIN(g)<0.6)||(noSI(g)&&hFP(g).mkt==="언오버")||(hFIN(g)>=0.55&&hFIN(g)<0.6&&hFP(g).mkt==="언오버")||(hFIN(g)>=0.6&&g.pick.cl!=null&&g.pick.cl<0.03)||(hFP(g).mkt==="언오버"&&!g.pro.includes("일정"))||(g.comp==="esp.2"&&hFIN(g)>=0.65);
+  const why=g=>g.ns||isPass(g.pick)||isUW(g.pick)||(noSI(g)&&hFIN(g)<0.6)||(noSI(g)&&hFP(g).mkt==="언오버")||(hFIN(g)>=0.55&&hFIN(g)<0.6&&hFP(g).mkt==="언오버")||(hFIN(g)>=0.6&&g.pick.cl!=null&&g.pick.cl<0.03)||(hFP(g).mkt==="언오버"&&!g.pro.includes("일정"))||(g.comp==="esp.2"&&hFIN(g)>=0.65)||g.comp==="eng.2";
   const rec=all.filter(g=>g.pick&&hNotStarted(g)&&(g.pick.manual||(ok(g)&&!why(g)))).sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
   const shown=rec.filter(g=>g.pick.manual||g.pick.lineup===true||g.pick.risk==="무관");
   const wait=rec.filter(g=>!shown.includes(g));

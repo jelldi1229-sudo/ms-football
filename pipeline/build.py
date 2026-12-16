@@ -351,6 +351,9 @@ def fscore(m):
     return tuple(_REG[m["id"]])
 
 
+REC_SKIP = {"eng.2"}   # 12-17 사용자 허락: 챔피언십은 추천에서 뺌 (시험 추천 68경기 48.5% −22%, 앞뒤 기간 모두 나쁨). 픽은 그대로
+
+
 def rec_ok(p, comp=None):
     """추천 탭 기준 (사이트 renderRec과 같게). 경기 시작 전까지 매번 다시 보고, 시작 뒤에는 그대로 둔다."""
     f = p.get("first") or p
@@ -358,7 +361,7 @@ def rec_ok(p, comp=None):
     if not isinstance(pro, list) or "상성" not in pro or ("흐름" not in pro and "일정" not in pro):
         return False
     fin = f.get("fin") if f.get("fin") is not None else f.get("p")
-    if fin is None or is_pass(p) or comp in CUPS or comp in NOSTAT:
+    if fin is None or is_pass(p) or comp in CUPS or comp in NOSTAT or comp in REC_SKIP:
         return False
     if 0.55 <= fin < 0.6 and f["mkt"] == "언오버":
         return False

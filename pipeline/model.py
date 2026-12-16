@@ -464,6 +464,7 @@ GOAL_K = float(os.environ.get("GOAL_K", "1.03"))   # 12-16 사용자 허락: 기
 GOAL_MKT = float(os.environ.get("GOAL_MKT", "0"))
 # 12-17 시험용 스위치 (기본 1 = 지금 그대로)
 NEWC_K = float(os.environ.get("NEWC_K", "0.85"))  # 12-17 사용자 허락: 새 감독 부임 2~4번째 경기 팀 기대 득점 15% 깎음 (시험 추천 +2.5→+3.9%, 앞뒤 기간 다 나음). 1이면 안 씀
+NO_O35 = os.environ.get("NO_O35", "0") == "1"
 EUH_FAT = float(os.environ.get("EUH_FAT", "1"))   # 유럽대항전 홈 경기 직후 리그 홈 경기의 피로 깎기 배수 (0 = 안 깎음)
 _COACH = None
 
@@ -1211,6 +1212,9 @@ def choose_pick(mk, F, hn, an, only_mkt=None):
     for c, am in zip(cands[:3], xo):
         c["dec"] = am_to_dec(am)
     pool = [c for c in cands if c["sel"] != "d" and not (c["mkt"] == "승무패" and c.get("dec") and c["dec"] < MIN_X12_DEC)]
+    # 12-17 시험 스위치: 오버 3.5 이상 픽 막기 (지금 모델 시험에서 오버 3.5 픽 24경기 29% −48%). 기본 0 = 안 막음
+    if NO_O35 and not only_mkt:
+        pool = [c for c in pool if not (c["mkt"] == "언오버" and c["sel"] == "over" and (c.get("line") or 0) >= 3.5)] or pool
     if only_mkt:
         pool = [c for c in pool if c["mkt"] == only_mkt] or pool
     best = dict(max(pool, key=lambda c: (c["fin"], c["align"])))
