@@ -214,5 +214,46 @@
  "Clermont|France": [
   45.78,
   3.087
- ]
+ ],
+ "Strasbourg|France": [
+  48.584,
+  7.746
+ ],
+ "Le Bouscat|France": [
+  44.865,
+  -0.599
+ ],
+ "Paris|France": [
+  48.853,
+  2.349
+ ],
+ "West Bromwich|England": [
+  52.519,
+  -1.994
+ ],
+ "Besançon|France": [
+  47.249,
+  6.018
+ ],
+ "Chiba|Japan": [
+  35.6,
+  140.117
+ ],
+ "Kyoto|Japan": [
+  35.021,
+  135.754
+ ],
+ "Wellington|New Zealand": [
+  -41.287,
+  174.776
+ ],
+ "Nakatsu|Japan": [
+  33.598,
+  131.188
+ ],
+ "Nagoya|Japan": [
+  35.181,
+  136.906
+ ],
+ "Hakata-ku, Fukuoka|Japan": null
 }
