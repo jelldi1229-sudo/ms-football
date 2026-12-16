@@ -42,6 +42,12 @@ try:
     standings.run()
 except Exception as e:
     print("순위표 실패(계속):", e)
+# 경기장 날씨 예보 → 강풍·폭우 주의 (화면 표시만, site/data/wx.json)
+try:
+    import weather
+    weather.run(ms, budget=15 if LU_HOT else 40)
+except Exception as e:
+    print("날씨 예보 실패(계속):", e)
 # 끝난 경기 전반 점수 모으기 (model/ht_hist.json, 전반 끝 기준 표용)
 try:
     import json as _js

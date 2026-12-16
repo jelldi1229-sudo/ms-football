@@ -738,7 +738,7 @@ function gameCard(g,my){
   return `<div class="gc${my?" mygc":""}" role="button" tabindex="0" onclick="location.hash='#/g/${g.eid}'"><button class="cbell${on?" on":""}" data-bell="${g.eid}" aria-label="골 알림·My게임" onclick="toggleGoal('${g.eid}',event)">${BELL}</button><div class="row">${statusCell(g)}
         <div class="tm l"><div class="tmn"><b>${esc(sn(g.h.ko))}</b>${rkTag(g,"h")}</div>${img(g.h)}</div>${scoreCell(g)}
         <div class="tm">${img(g.a)}<div class="tmn"><b>${esc(sn(g.a.ko))}</b>${rkTag(g,"a")}</div></div></div>
-        ${g.pick?`<div class="pkrow">${pickChip(g.pick,false,g)}${uwTag(g.pick)}${g.cup&&g.state==="pre"&&!g.pick.lineup?'<span class="uwb">주전 쉬게 할 수도</span>':''}</div>${subRow(g.pick)}${nowRow(g.pick,g)}${addRow(g)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
+        ${g.pick?`<div class="pkrow">${pickChip(g.pick,false,g)}${uwTag(g.pick)}${wxTag(g)}${g.cup&&g.state==="pre"&&!g.pick.lineup?'<span class="uwb">주전 쉬게 할 수도</span>':''}</div>${subRow(g.pick)}${nowRow(g.pick,g)}${addRow(g)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
 }
 // 리그 묶음 안에서 진행 중인 경기를 맨 위로(여러 개면 시작 시간 순), 나머지는 원래 순서
 const isLiveG=g=>{const L=LIVE[g.eid];return L?L.state==="in":g.state==="in"};
@@ -752,7 +752,7 @@ function cupSum(){const C=(RJ&&RJ.cup)||{};const a=C.all||{n:0};const T=(C.test&
   <div class="cupst"><div><small>이번 시즌 (12/15부터)</small><b>${a.n?pctR(a.rate):"0경기"}</b>${a.n?`<small>${a.n}경기 ${a.hit}적중</small>`:""}</div><div><small>지난 경기 시험</small><b>${pctR(T[1])}</b><small>${T[0]}경기</small></div></div>
   <div class="cupw">하부리그 팀은 자료가 적고, 주전을 쉬게 하는 경우가 많아 리그보다 덜 맞아요.</div></div>`}
 async function renderList(){
-  try{await STD_P}catch(e){}
+  try{await STD_P}catch(e){} try{await WX_P}catch(e){}
   if(!BT){try{BT=(await J("data/record.json")).backtest||{}}catch(e){BT={}}}
   if(!RJ){try{RJ=await J("data/record.json")}catch(e){RJ={}}}
   const D=await loadDay(cur);
@@ -1292,7 +1292,7 @@ function wdlBar(an,small){const x=(an.markets||{}).x12||{},p=x.p||[];if(p.length
   const lab=[sn(G.h.ko)+" 승","무",sn(G.a.ko)+" 승"];
   return `<div class="pwdl${small?" sm":""}"><div class="wt">${small?"경기 전 승·무·패 확률":"승·무·패 확률"}</div><div class="wb">${v.map((z,i)=>`<i class="c${i}" style="width:${z}%"></i>`).join("")}</div><div class="wl">${v.map((z,i)=>`<span class="c${i}"><b>${z}%</b>${esc(lab[i])}</span>`).join("")}</div></div>`}
 async function renderGame(eid){
-  try{await PKO_P}catch(e){} try{await STD_P}catch(e){}
+  try{await PKO_P}catch(e){} try{await STD_P}catch(e){} try{await WX_P}catch(e){}
   G=await J("data/g/"+eid+".json"); const an=G.an, p=an.pick, mk=an.markets; if(isApp())pushPrep();
   const L=LIVE[eid]; const stt=an.pick_state||{};
   let DG=null; try{const k=kst(G.kick).toISOString().slice(0,10); if(IDX&&IDX.dates.includes(k)){const D=await loadDay(k); DG=(D.games||[]).concat(D.cups||[]).find(x=>x.eid===eid)||null}}catch(e){}
@@ -1329,6 +1329,13 @@ async function renderGame(eid){
    if(SB)h+=`<div class="card pad subcard"><div class="sbh"><span class="sbk"><em>서브</em>고배당 참고</span><span class="small">${esc(SB.at||"")} 고정 · 추천·조합 기준엔 안 들어가요</span>${subTag(SB)}</div>
      <div class="sbl">${esc(SB.mkt)} · ${esc(SB.label)} <b>${(+SB.od).toFixed(2)}배</b></div>
      <div class="small">모델 ${pct(SB.p)} · 배당이 본 확률 ${pct(SB.imp)} → 모델이 <b>${Math.round((SB.p-SB.imp)*1000)/10}%p</b> 더 높게 봤어요. 메인과 다른 종류에서만 골라요. 메인보다 덜 맞지만 맞으면 배당이 커요. (지난 시즌 시험 665경기: 적중 39%, 같은 돈씩 걸면 메인과 비슷하게 조금 손해)</div></div>`;
+   {const W=WX[String(eid)], st=(L?L.state:(DG&&DG.state)||G.state);
+    if(W&&st==="pre"){const f=W.f||[], ou=F.mkt==="언오버"?F.sel:null;
+     const warn=f.includes("wind")?(ou==="over"?"<b>오버 픽인데 강풍 예보</b> — ":"")+"지난 시험(유럽 13개 리그 489경기)에서 강풍 경기는 골이 배당 예상보다 적었어요 (2.5골 넘김 44% vs 배당 49%).":"";
+     const warn2=f.includes("rain")?(ou==="under"?"<b>언더 픽인데 폭우 예보</b> — ":"")+"지난 시험(559경기)에서 폭우 경기는 오히려 골이 많았어요 (2.5골 넘김 57% vs 배당 52%).":"";
+     h+=`<div class="card pad"><h2 style="margin:0 0 6px">경기장 날씨 예보 <span class="small">킥오프부터 2시간 · ${esc(W.at)} 기준 · 참고용</span></h2>
+      <div class="small">바람 <b>${W.w}km/h</b> (돌풍 ${W.g}) · 비 <b>${W.p}mm</b> · 기온 ${W.t}도</div>
+      ${warn||warn2?`<div style="margin-top:6px">${f.map(x=>x==="wind"?'<span class="uwb">강풍 예보</span> ':'<span class="uwb">폭우 예보</span> ').join("")}</div><div class="small" style="margin-top:4px">${warn}${warn&&warn2?"<br>":""}${warn2}</div>`:""}</div>`}}
    if(an.lam&&an.lam.h!=null)h+=scoreBox(an.lam,sn(G.h.ko),sn(G.a.ko),(an.markets||{}).ou);}
   // ── 결과 복기: 미적중이면 운 탓(억까)이었는지, 경기 기록과 함께
   if(F.luck&&F.res!=null&&F.res<0){
@@ -1476,6 +1483,9 @@ function luSlots(x){
   const L=[["GK"],["DEF"],["MID"],["FWD"]].map(gs=>xi.filter(q=>gs.includes(q.p||"MID")));
   const ln=L.filter(a=>a.length);ln.forEach((a,i)=>a.forEach((q,j)=>out.push({q,x:12+96*i/Math.max(1,ln.length-1),y:80*(j+1)/(a.length+1)})));
   return out}
+// 경기장 날씨 예보 (pipeline/weather.py): 강풍 → 골 적어지는 쪽, 폭우 → 골 많아지는 쪽 (12-17 시험, 픽은 안 바꿈)
+let WX={};const WX_P=J("data/wx.json").then(x=>{WX=x||{}}).catch(()=>{});
+const wxTag=g=>{const w=WX[String(g.eid)];if(!w||g.state!=="pre"||!w.f||!w.f.length)return "";return w.f.map(f=>f==="wind"?`<span class="uwb">강풍 예보 · 골 줄어드는 쪽</span>`:`<span class="uwb">폭우 예보 · 골 늘어나는 쪽</span>`).join("")};
 let STD={};const STD_P=J("data/standings.json?z="+Date.now()).then(x=>{STD=x||{}}).catch(()=>{});
 function rankOf(comp,tid){const c=STD[comp];if(!c)return null;for(const g of c.groups){const r=g.rows.find(x=>x[0]===String(tid));if(r)return{r,g,c}}return null}
 const ZCOL=z=>/챔스|승격/.test(z)&&!/예선|플레이오프/.test(z)?"#1A44A8":/강등|탈락/.test(z)?"#DC2626":/유로파|컨퍼런스|플레이오프|예선|16강|스플릿/.test(z)?"#9AB2EC":"";
