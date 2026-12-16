@@ -71,6 +71,9 @@ def slim_event(e, comp):
         v = c.get("venue") or {}
         if v.get("fullName"):
             out["venue"] = v["fullName"]
+        va = v.get("address") or {}
+        if va.get("city"):
+            out["vcity"], out["vctry"] = va.get("city"), va.get("country")   # 날씨 예보용 경기장 도시
         if c.get("neutralSite"):
             out["neutral"] = True
         notes = c.get("notes") or []
