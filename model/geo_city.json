@@ -621,5 +621,29 @@
  "Deventer|Netherlands": [
   52.255,
   6.164
+ ],
+ "Palermo|Italy": [
+  38.117,
+  13.364
+ ],
+ "Berlin|Germany": [
+  52.524,
+  13.411
+ ],
+ "Bressuire|France": [
+  46.842,
+  -0.49
+ ],
+ "Bondoufle|France": [
+  48.613,
+  2.378
+ ],
+ "Saint-Omer|France": [
+  50.748,
+  2.261
+ ],
+ "Marseille|France": [
+  43.297,
+  5.381
  ]
 }
