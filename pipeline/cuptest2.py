@@ -122,3 +122,25 @@ print("\n[대회별, 1부 중상위 이상 포함 / 아님]")
 for c in sorted({r["comp"] for r in rows}):
     print(f"  {ALL_COMP_KO.get(c, c):10s} 포함 {agg([r for r in G if r['comp'] == c])}\n  {'':10s} 아님 {agg([r for r in rows if r['comp'] == c and r['best'] > 1])}")
 print("\n[참고: 리그 첫 픽 시험은 약 59~62%]")
+
+# ── 2차: 1부 팀이 하나라도 있는 경기(그 밖·2부끼리 거름) + 추천 기준 ──
+import build
+for r in rows:
+    f = {"mkt": r["mkt"], "sel": r.get("sel"), "fin": r.get("fin"), "p": r.get("p"), "pro": r.get("pro") or []}
+    r["rec"] = bool(r.get("od") and build.rec_ok(dict(f, first=f, cl=r.get("cl"), g4=r.get("g4"), lineup=True), r.get("comp")))
+H = [r for r in rows if r["best"] <= 2]
+N = [r for r in rows if r["best"] >= 3]
+print("\n[2차] 1부 팀 있는 경기", agg(H))
+print("      1부 팀 없는 경기", agg(N))
+for k in ("승무패", "핸디", "언오버"):
+    print(f"  1부 있음 {k:4s}", agg([r for r in H if r["mkt"] == k]), "\n  1부 없음 " + k, agg([r for r in N if r["mkt"] == k]))
+for lo, hi in ((0, .55), (.55, .6), (.6, .65), (.65, .7), (.7, 1.01)):
+    print(f"  1부 있음 최종 확률 {lo:.2f}~{hi:.2f}", agg([r for r in H if lo <= r["fin"] < hi]))
+print("  추천 기준 (컵 전체)        ", agg([r for r in rows if r["rec"]]))
+print("  추천 기준 + 1부 있음       ", agg([r for r in H if r["rec"]]))
+print("  추천 기준 + 1부 없음       ", agg([r for r in N if r["rec"]]))
+print("  1부 있음 + 최종 65%+       ", agg([r for r in H if r["fin"] >= 0.65]))
+print("  1부 있음 + 최종 60%+       ", agg([r for r in H if r["fin"] >= 0.60]))
+print("  1부 있음 + 상성 픽 쪽      ", agg([r for r in H if "상성" in (r.get("pro") or [])]))
+print("  1부 있음 + 상성·흐름/일정  ", agg([r for r in H if "상성" in (r.get("pro") or []) and ("흐름" in r["pro"] or "일정" in r["pro"])]))
+print("  1부 있음 + 승무패 or 65%+  ", agg([r for r in H if r["mkt"] == "승무패" or r["fin"] >= 0.65]))
