@@ -755,7 +755,7 @@ const RND={"round-of-128":"128강","round-of-64":"64강","round-of-32":"32강","
 function setKind(k){kindF=k;compF="all";try{localStorage.setItem("msf_kind",k)}catch(e){};renderList()}
 const pctR=v=>v==null?"–":(v*100).toFixed(1)+"%";
 function cupSum(){const C=(RJ&&RJ.cup)||{};const a=C.all||{n:0};const T=(C.test&&C.test.all)||[174,0.483];
-  return `<div class="card pad cupsum"><div class="cuph"><b>컵대회 성적</b><span>따로 셈 · 추천에는 안 들어가요</span><a href="#/cuprec">자세히 ›</a></div>
+  return `<div class="card pad cupsum"><div class="cuph"><b>컵대회 성적</b><span>따로 셈 · 추천·조합도 리그와 따로</span><a href="#/cuprec">자세히 ›</a></div>
   <div class="cupst"><div><small>이번 시즌 (12/15부터)</small><b>${a.n?pctR(a.rate):"0경기"}</b>${a.n?`<small>${a.n}경기 ${a.hit}적중</small>`:""}</div><div><small>지난 경기 시험</small><b>${pctR(T[1])}</b><small>${T[0]}경기</small></div></div>
   <div class="cupw">하부리그 팀은 자료가 적고, 주전을 쉬게 하는 경우가 많아 리그보다 덜 맞아요.</div></div>`}
 async function renderList(){
@@ -785,7 +785,7 @@ async function renderList(){
     gs.forEach(g=>h+=gameCard(g,false));
     h+=`</div>`;
   });
-  h+=`<div class="note">${isCup?"컵대회 픽은 추천·로또픽·모델 성적에 들어가지 않고 따로 셉니다. 연장·승부차기 경기는 90분 결과로 채점해요. ":""}픽은 경기당 하나(승무패·핸디·언오버 중 근거가 가장 단단한 시장). <b>예상</b>은 라인업 발표 전이라 바뀔 수 있고, 라인업 발표(또는 킥오프 40분 전) 시점에 <b>고정</b>돼요. 배당은 ESPN(DraftKings) 기준. 마지막 갱신 ${esc(D.updated||"")}</div>`;
+  h+=`<div class="note">${isCup?"컵대회 픽은 리그 추천·로또픽·모델 성적에 섞지 않고 따로 셉니다(컵대회 추천은 추천 탭의 '컵대회'). 연장·승부차기 경기는 90분 결과로 채점해요. ":""}픽은 경기당 하나(승무패·핸디·언오버 중 근거가 가장 단단한 시장). <b>예상</b>은 라인업 발표 전이라 바뀔 수 있고, 라인업 발표(또는 킥오프 40분 전) 시점에 <b>고정</b>돼요. 배당은 ESPN(DraftKings) 기준. 마지막 갱신 ${esc(D.updated||"")}</div>`;
   app.innerHTML=h; startLive();
 }
 // ── 실시간 점수 (ESPN에서 직접, 1분마다)
@@ -1166,10 +1166,12 @@ function ltBox(){
 const rtag=pro=>{pro=Array.isArray(pro)?pro:[];const F=pro.includes("흐름"),I=pro.includes("일정");return F&&I?`<span class="s">★ 상성·흐름·일정 모두</span>`:F?`<span>상성·흐름 모두</span>`:`<span class="si">상성·일정 (흐름 없음)</span>`};
 // 직접 넣은 추천 · 떴다가 빠진 추천 표시
 function mtag(g){const p=g.pick||{};return p.manual?`<span class="hm-tag b" style="margin:0 4px 0 0">직접 넣음</span>`:p.drop?`<span class="hm-tag x" style="margin:0 4px 0 0">확정 뒤 빠짐</span>`:""}
+let RECV="lg"; // 추천 탭: 리그 | 컵대회 (12-17, 컵대회 추천·조합·성적은 리그와 따로)
+const CUPTEST=`<div><span>컵대회 첫 픽 전체 (지난 경기 시험)</span><b>174경기 48.3%</b></div><div><span>추천 기준 시험</span><b>자료 부족 (3경기)</b></div>`; // 12-17 cuprectest: 배당 남은 컵 경기 22개 중 추천 기준 통과 3경기뿐 → 실제 성적으로 지켜봄
 async function renderRec(){
   if(!BT){try{BT=(await J("data/record.json")).backtest||{}}catch(e){BT={}}}
-  const now=Date.now(); let all=[];
-  for(const d of IDX.dates){try{const D=await loadDay(d);(D.games||[]).forEach(g=>all.push(g))}catch(e){}}
+  const now=Date.now(); let all=[]; const isCup=RECV==="cup";
+  for(const d of IDX.dates){try{const D=await loadDay(d);((isCup?D.cups:D.games)||[]).forEach(g=>all.push(g))}catch(e){}}
   const seen={}; all=all.filter(g=>!seen[g.eid]&&(seen[g.eid]=1));
   const base=g=>g.pick&&(!LIVE[g.eid]||LIVE[g.eid].state==="pre")&&g.state==="pre"&&Date.parse(g.kick)>now&&Array.isArray(g.pro)&&g.pro.includes("상성")&&(g.pro.includes("흐름")||g.pro.includes("일정"));
   const FP=g=>g.pick.first||g.pick, FIN=g=>{const f=FP(g);return f.fin!=null?f.fin:f.p};
@@ -1184,12 +1186,17 @@ async function renderRec(){
   const conf=rec.filter(g=>g.pick.lineup===true);
   const pre=rec.filter(g=>g.pick.lineup!==true&&(g.pick.risk==="무관"||g.pick.manual));
   const wait=rec.length-conf.length-pre.length;
-  let h=`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">추천 픽</div>
+  let h=`<div class="subtabs kindsw"><a role="button" class="${isCup?"":"on"}" onclick="RECV='lg';renderRec()">리그</a><a role="button" class="${isCup?"on":""}" onclick="RECV='cup';renderRec()">컵대회</a></div>`;
+  if(isCup) h+=`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">컵대회 추천 픽</div>
+    <div class="small" style="line-height:1.55">리그와 <b>같은 기준</b>(상성이 그 픽 쪽 + 흐름이나 일정도 같은 쪽, 패스·언더 주의·근소 등 거름)으로 골랐어요. <b>성적과 조합은 리그와 따로</b> 셉니다. 컵대회는 주전을 쉬게 하는 경우가 많아서 라인업이 나온 뒤 보는 게 좋아요.</div>
+    <div class="rstat">${CUPTEST}</div>
+    ${Object.keys(cut).length?`<div class="small" style="color:var(--mute)">이번에 거른 픽: ${Object.entries(cut).map(([k,v])=>`${k} ${v}`).join(", ")}</div>`:""}</div>`;
+  else h+=`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">추천 픽</div>
     <div class="small" style="line-height:1.55">고정된 첫 픽 중 <b>상성이 그 픽 쪽이고, 흐름이나 일정도 같은 쪽</b>인 경기에서, 아래 기준으로 걸렀어요.</div>
     <ul class="small" style="margin:6px 0 6px 18px;padding:0;line-height:1.6"><li>패스 (라인업 뒤 승무패·핸디 ↔ 언오버로 바뀐 픽)</li><li>언더 주의: 언더 픽인데 점수 시나리오상 4골 이상이 33% 넘는 경기 (시즌 검증 85경기 49.4%, 실제 7경기 중 1적중)</li><li>근소 픽: 확률 60% 이상인데 종류가 다른 픽(승무패·핸디 ↔ 언오버)과 3%p 안쪽 (검증 51.6%, 나머지 66.6%) · 확정 전후로 뒤집혀 패스가 되기 쉬움</li><li>최종 확률 55~60% 언오버 픽 (검증 52%) · 같은 구간 핸디·승무패는 넣음 (검증 57%, 전체 적중률은 2~3%p 낮아질 수 있어요)</li><li>일정이 받쳐주지 않는 언오버 픽 (검증 50% 안팎)</li></ul>
     <div class="rstat"><div><span>거르고 남은 픽 (시즌 검증)</span><b>408경기 67.2%</b></div><div><span>상성·흐름 / 상성·일정(흐름 없음)</span><b>68.4% / 62.0%</b></div></div>
     <div class="small" style="color:var(--mute)">같은 지난 경기로 기준을 골라서 실제 성적은 이보다 조금 낮을 수 있어요.${Object.keys(cut).length?` 이번에 거른 픽: ${Object.entries(cut).map(([k,v])=>`${k} ${v}`).join(", ")}`:""}</div></div>`;
-  LT.all=all; h+=ltBox();
+  if(!isCup){LT.all=all; h+=ltBox();}
   // ── 조합: 서버가 만든 것(data/combos.json). 첫 경기가 시작되면 고정돼서 결과까지 남음
   let CB={upcoming:[],locked:[],leagues:[]};try{CB=await J("data/combos.json")}catch(e){}
   const GM={};all.forEach(g=>GM[g.eid]=g);
@@ -1204,7 +1211,7 @@ async function renderRec(){
     return c.sub?`<div class="cbh"><b>${t} ${st}</b><span>합계 배당 <b>${c.od.toFixed(2)}</b> (서브 빼면 ${c.od0.toFixed(2)}) · 모두 맞을 확률 약 <b>${Math.round(c.pr*100)}%</b> (서브 빼면 ${Math.round(c.pr0*100)}%)</span></div>`:`<div class="cbh"><b>${t} ${st}</b><span>합계 배당 <b>${c.od.toFixed(2)}</b> · 모두 맞을 확률 약 <b>${Math.round(c.pr*100)}%</b></span></div>`};
   const ccard=(t,c,locked)=>`<div class="card cbox">${chead(t,c,locked)}${c.legs.map(L=>cline(L,false)).join("")}${c.sub?cline(c.sub,true):""}${locked&&c.locked_at?`<div class="small" style="color:var(--mute);margin-top:4px">${esc(c.locked_at)} 첫 경기 시작으로 고정</div>`:""}</div>`;
   const PASSBOX=`<div class="card empty" style="padding:14px"><span class="passb">패스</span> 조건에 맞는 조합이 없어요. 억지로 만들지 않고 쉬어요.</div>`;
-  const U=CB.upcoming||[], DAYS=CB.days||[];
+  const U=(isCup?(CB.cup||{}).upcoming:CB.upcoming)||[], DAYS=(isCup?(CB.cup||{}).days:CB.days)||[];
   const dlab=d=>{const L=rlab(d);return `${L.t} <small style="font-weight:600;color:var(--sub)">(${L.r})</small>`};
   h+=`<div class="small" style="margin:10px 2px 0;color:var(--mute)">조합은 같은 회차 경기끼리만 묶어요. 회차는 한국 시간 오전 10시 기준이고, 새벽이 끝나는 날로 불러요(17일 낮·저녁 ~ 18일 새벽 = 18일 회차).</div>`;
   if(!DAYS.length) h+=`<div class="rsec"><b>조합</b><span>0개</span></div>`+PASSBOX;
@@ -1258,11 +1265,11 @@ async function renderRec(){
       hEnd+=`<div class="rtag">${mtag(g)}${rtag(g.pro||[])}<span class="t">${esc(g.compKo)}</span></div>`+gameCard(g,false)});
   }
   // 시작·끝난 조합 (고정)
-  const LK=(CB.locked||[]).filter(c=>now-Math.max(...c.legs.concat(c.sub?[c.sub]:[]).map(L=>Date.parse(L.kick)))<26*3600e3).slice().sort((a,b)=>(b.locked_at||"").localeCompare(a.locked_at||""));
+  const LK=(CB.locked||[]).filter(c=>!!c.cup===isCup).filter(c=>now-Math.max(...c.legs.concat(c.sub?[c.sub]:[]).map(L=>Date.parse(L.kick)))<26*3600e3).slice().sort((a,b)=>(b.locked_at||"").localeCompare(a.locked_at||""));
   if(LK.length){
     const won=LK.filter(c=>c.legs.every(L=>{const r=lres(L);return r!=null&&r>=0})).length, lost=LK.filter(c=>c.legs.some(L=>{const r=lres(L);return r!=null&&r<0})).length;
     hEnd+=`<div class="rsec"><b>시작·끝난 조합</b><span>${LK.length}개</span></div><div class="small rsub">첫 경기가 시작될 때 보여주던 조합을 그대로 고정했어요. 마지막 경기 끝나고 하루 동안 남겨 둬요. 적중 <b>${won}</b> · 미적중 <b>${lost}</b>${LK.length-won-lost?` · 진행 중 ${LK.length-won-lost}`:""}</div>`;
-    hEnd+=LK.map(c=>{const kind=c.kind==="two"?`두 경기${c.sub?" + 서브":""}`:"세 경기";const lg=c.league?((COMPS.find(x=>x[0]===c.league)||[])[1]||"")+" ":"";return ccard(lg+kind,c,true)}).join("");
+    hEnd+=LK.map(c=>{const kind=c.kind==="two"?`두 경기${c.sub?" + 서브":""}`:"세 경기";const lg=c.league?((COMPS.find(x=>x[0]===c.league)||[])[1]||(c.legs[0]&&c.legs[0].compKo)||"")+" ":"";return ccard(lg+kind,c,true)}).join("");
   }
   h+=hEnd;
   app.innerHTML=h; paintAllBells();
@@ -1612,6 +1619,7 @@ async function renderReport(){
   const SR=R.sub;
   if(SR&&SR.n){h+=`<h2 style="margin-top:12px">서브 픽 성적</h2><div class="small">12-17부터: 메인과 다른 종류 중 두 번째로 좋은 픽(확률 3%p 안이면 눈여겨볼 기록이 더 받쳐 주는 쪽). 같은 돈씩 걸었을 때 수익률 ${SR.roi!=null?(SR.roi>0?"+":"")+Math.round(SR.roi*1000)/10+"%":"–"}</div>`+t("전체",{"서브 픽 전체":SR})+t("종류별",SR.mkt)}
   {const SO=R.sub_old;if(SO&&SO.n)h+=(SR&&SR.n?"":`<h2 style="margin-top:12px">서브 픽 성적</h2>`)+`<div class="small" style="margin-top:6px">예전 방식(고배당 1.9+ · 모델−배당 최대, 12-17 전) ${SO.n}경기 적중률 ${SO.rate!=null?Math.round(SO.rate*1000)/10+"%":"–"} · 수익률 ${SO.roi!=null?(SO.roi>0?"+":"")+Math.round(SO.roi*1000)/10+"%":"–"}</div>`}
+  h+=comboTbl(R.combo,"추천 조합 성적 (리그)","첫 경기가 시작될 때 고정된 조합이 모두 끝난 것 (서브 포함 조합은 서브까지). 수익률은 같은 돈씩 걸었을 때예요. 컵대회 조합은 컵대회 탭에 따로.");
   if(FR){h+=`<h2 style="margin-top:12px">첫 픽 (고정) 성적</h2><div class="small">경기마다 처음 나온 픽을 그 라인으로 채점 — 사이트의 메인 픽</div>`+t("전체",{"첫 픽 전체":FR.all})+t("시장별",FR.mkt)+t("그림",FR.aligned)+(FR.fin?t("최종 확률 구간",FR.fin):"")+t("라인업 위험도",FR.risk)+(FR.comp?t("대회별",FR.comp):"")+t("첫 픽 vs 지금 판단",FR.vs)+(FR.recx?t("추천 픽 (경기 시작 전에 정해진 대로)",FR.recx)+`<div class="small">직접 넣은 추천과 확정 전에 떴다가 빠진 추천은 모델 추천 성적과 나눠서 세요. 결과를 보고 빼는 경기는 없어요.</div>`:FR.rec&&FR.rec.n?t("추천 탭에 올랐던 첫 픽",{"추천 픽":FR.rec}):"")+(FR.luck?`<div class="small" style="margin-top:6px">첫 픽 미적중 ${FR.luck.miss}개 중 억까 ${FR.luck.luck}개 — 85분 이후 골로 뒤집혔거나, 기대득점(xG)·유효슈팅으로는 적중 쪽이었거나, 고른 팀이 일찍 퇴장당한 경기예요. 운이 나빴던 거라 모델은 고치지 않아요.</div>`:"")+(FR.pass?`<h3>패스 신호</h3><div class="small">라인업 발표 뒤 픽 종류가 바뀐 경기(승무패·핸디 ↔ 언오버, 라인 이동 없음). 반반 근처면 신호가 맞는 거예요. 시즌 검증: 첫 픽 51.4%, 바뀐 픽 51.9%</div>`+t("",FR.pass).replace("<h3></h3>",""):"");
     if(FR.recent&&FR.recent.length) h+=`<h3>첫 픽</h3><div class="small">경기마다 처음 고정된 픽 · 날짜를 누르면 경기가 펼쳐져요</div>`+dayList(FR.recent,true);}
   h+=`<h2 style="margin-top:18px">라인업 반영 판단 성적</h2><div class="small">라인업 발표(또는 킥오프 40분 전) 시점 판단으로 채점</div>`;
@@ -1829,6 +1837,9 @@ addEventListener("resize",hmFitH);
 let hmW=isPCHome(); addEventListener("resize",()=>{const w=isPCHome();if(w!==hmW){hmW=w;paintHome();if(route().v==="my")renderMy()}});
 
 const repTabs=v=>`<div class="subtabs"><a href="#/report" class="${v==="r"?"on":""}">모델 성적</a><a href="#/picks" class="${v==="p"?"on":""}">그림별 픽</a><a href="#/cuprec" class="${v==="c"?"on":""}">컵대회</a></div>`;
+function comboTbl(X,title,note){X=X||{};const v=X["전체"]||{n:0};
+  const rw=(k,x)=>`<tr><td class="l">${esc(k)}</td><td>${x.n}</td><td>${x.hit}</td><td>${x.miss}</td><td><b>${x.rate!=null?Math.round(x.rate*1000)/10+"%":"–"}</b></td><td>${x.roi!=null?(x.roi>0?"+":"")+Math.round(x.roi*1000)/10+"%":"–"}</td></tr>`;
+  return `<h3>${title}</h3><div class="small">${note}</div>`+(v.n?`<table><tr><th class="l">구분</th><th>조합</th><th>적중</th><th>미적중</th><th>적중률</th><th>수익률</th></tr>${Object.entries(X).filter(([k,x])=>x&&x.n).map(([k,x])=>rw(k,x)).join("")}</table>`:`<div class="card empty" style="padding:10px">아직 끝난 조합이 없어요. 12/17부터 셉니다.</div>`)}
 async function renderCupRec(){
   let R={};try{R=await J("data/record.json")}catch(e){}
   const C=R.cup||{}, A=C.all||{n:0,hit:0,miss:0,push:0,rate:null}, T=C.test||{all:[174,0.483],comp:{}}, F=(R.first&&R.first.all)||{};
@@ -1838,8 +1849,11 @@ async function renderCupRec(){
   <div class="cupst" style="margin:12px 0"><div><small>컵 첫 픽 전체</small><b>${A.n?pctR(A.rate):"0경기"}</b><small>${A.n?`${A.n}경기 ${A.hit}적중`:"12/15부터 셈"}</small></div><div><small>리그 첫 픽 (비교)</small><b>${pctR(F.rate)}</b><small>${F.n||0}경기</small></div></div>
   <h3>대회별</h3><table><tr><th class="l">대회</th><th>경기</th><th>적중</th><th>미적중</th><th>적중률</th><th>지난 경기 시험</th></tr>${Object.entries(comp).map(([k,v])=>{const t=(T.comp||{})[k];return row(k,v,t?`${t[0]}경기 ${pctR(t[1])}`:"–")}).join("")}</table>
   <h3>종류별</h3><table><tr><th class="l">구분</th><th>경기</th><th>적중</th><th>미적중</th><th>적중률</th></tr>${Object.entries(C.mkt||{}).map(([k,v])=>row(k,v)).join("")}</table>`;
+  {const RC=C.rec||{};const v=RC["모델 추천"]||{n:0};
+   h+=`<h3>컵대회 추천 성적</h3><div class="small">추천 탭 '컵대회'에 뜬 픽 (리그와 같은 기준, 첫 픽 고정 기준). 리그 추천 성적과 따로 셉니다.</div>`+(v.n?`<table><tr><th class="l">구분</th><th>경기</th><th>적중</th><th>미적중</th><th>적중률</th></tr>${Object.entries(RC).filter(([k,x])=>x&&x.n).map(([k,x])=>row(k,x)).join("")}</table>`:`<div class="card empty" style="padding:10px">아직 끝난 컵대회 추천이 없어요. 12/17부터 셉니다.</div>`)}
+  h+=comboTbl(R.cup_combo,"컵대회 조합 성적","첫 경기가 시작될 때 고정된 컵대회 조합이 모두 끝난 것. 수익률은 같은 돈씩 걸었을 때예요.");
   if(C.recent&&C.recent.length) h+=`<h3>최근 컵 픽</h3><table><tr><th>날짜</th><th>대회</th><th class="l">경기</th><th class="l">픽</th><th>스코어</th><th>결과</th></tr>${C.recent.map(r=>`<tr><td>${kst(r.d).toISOString().slice(5,10)}</td><td>${esc(r.c)}</td><td class="l">${esc(r.m)}</td><td class="l">${esc(r.mkt)} ${esc(r.pick)}</td><td>${esc(r.s||"")}</td><td>${resTag(r.res)}</td></tr>`).join("")}</table>`;
-  h+=`<div class="small" style="margin-top:10px">지난 경기 시험: 이번 시즌 컵 경기를 지금 모델로 다시 분석해 채점한 결과 (174경기 ${pctR(T.all[1])}). 리그(59%)보다 낮아서 추천에서 뺐어요.</div>`;
+  h+=`<div class="small" style="margin-top:10px">지난 경기 시험: 이번 시즌 컵 경기를 지금 모델로 다시 분석해 채점한 결과 (174경기 ${pctR(T.all[1])}). 12/17부터 리그와 같은 기준으로 컵대회 추천도 따로 내요.</div>`;
   app.innerHTML=h+`<div class="note" style="margin-top:6px">갱신 ${esc(R.updated||"")}</div></div>`;
 }
 function route(){const h=location.hash||"#/";let m;if(h.startsWith("#/cuprec"))return{v:"cuprec"};if(h.startsWith("#/rec"))return{v:"rec"};if(h.startsWith("#/my"))return{v:"my"};if(h.startsWith("#/picks"))return{v:"picks"};if(m=h.match(/^#\/g\/(\d+)/))return{v:"game",id:m[1]};if(h.startsWith("#/report"))return{v:"report"};if(h.startsWith("#/notes"))return{v:"notes"};if(m=h.match(/^#\/d\/(\d{4}-\d\d-\d\d)/))return{v:"list",d:m[1]};if(h.startsWith("#/games"))return{v:"list"};return{v:"home"}}
