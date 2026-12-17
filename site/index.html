@@ -1167,7 +1167,7 @@ const rtag=pro=>{pro=Array.isArray(pro)?pro:[];const F=pro.includes("흐름"),I=
 // 직접 넣은 추천 · 떴다가 빠진 추천 표시
 function mtag(g){const p=g.pick||{};return p.manual?`<span class="hm-tag b" style="margin:0 4px 0 0">직접 넣음</span>`:p.drop?`<span class="hm-tag x" style="margin:0 4px 0 0">확정 뒤 빠짐</span>`:""}
 let RECV="lg"; // 추천 탭: 리그 | 컵대회 (12-17, 컵대회 추천·조합·성적은 리그와 따로)
-const CUPTEST=`<div><span>컵대회 첫 픽 전체 (지난 경기 시험)</span><b>174경기 48.3%</b></div><div><span>추천 기준 시험</span><b>자료 부족 (3경기)</b></div>`; // 12-17 cuprectest: 배당 남은 컵 경기 22개 중 추천 기준 통과 3경기뿐 → 실제 성적으로 지켜봄
+const CUPTEST=`<div><span>이 기준 (지난 시즌~이번 시즌 시험)</span><b>201경기 67.2%</b></div><div><span>컵 전체 / 1부 팀 없는 경기</span><b>55.8% / 50.0%</b></div>`; // 12-17 cuptest2: 852경기, 같은 돈씩 걸면 이 기준 +4.0% (지난 시즌 +8.5 / 이번 −0.8)
 async function renderRec(){
   if(!BT){try{BT=(await J("data/record.json")).backtest||{}}catch(e){BT={}}}
   const now=Date.now(); let all=[]; const isCup=RECV==="cup";
@@ -1180,7 +1180,7 @@ async function renderRec(){
   const why=g=>g.ns?"A리그 (참고용)":isPass(g.pick)?"패스":isUW(g.pick)?"언더인데 4골+ 33% 이상":(noSI(g)&&FIN(g)<0.6)?"상성·일정 없음 60% 미만":(noSI(g)&&FP(g).mkt==="언오버")?"상성·일정 없는 언오버":(FIN(g)>=0.55&&FIN(g)<0.6&&FP(g).mkt==="언오버")?"확률 55~60% 언오버":(FIN(g)>=0.6&&g.pick.cl!=null&&g.pick.cl<0.03)?"근소 (다른 종류 픽과 3%p 미만)":(FP(g).mkt==="언오버"&&!g.pro.includes("일정"))?"일정 없는 언오버":(g.comp==="esp.2"&&FIN(g)>=0.65)?"라리가2 확률 65% 이상":g.comp==="eng.2"?"챔피언십 (추천 제외 · 시험 성적 나쁨)":"";
   const cand=all.filter(base).sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
   const upG=g=>g.pick&&(!LIVE[g.eid]||LIVE[g.eid].state==="pre")&&g.state==="pre"&&Date.parse(g.kick)>now;
-  const rec=all.filter(g=>upG(g)&&(g.pick.manual||(base(g)&&!why(g)))).sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
+  const rec=all.filter(g=>upG(g)&&(isCup?g.pick.rec===true:(g.pick.manual||(base(g)&&!why(g))))).sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
   const cut={};cand.filter(g=>why(g)).forEach(g=>cut[why(g)]=(cut[why(g)]||0)+1);
   rec.forEach(g=>GINFO[String(g.eid)]=ginfo(g));
   const conf=rec.filter(g=>g.pick.lineup===true);
@@ -1188,9 +1188,8 @@ async function renderRec(){
   const wait=rec.length-conf.length-pre.length;
   let h=`<div class="subtabs kindsw"><a role="button" class="${isCup?"":"on"}" onclick="RECV='lg';renderRec()">리그</a><a role="button" class="${isCup?"on":""}" onclick="RECV='cup';renderRec()">컵대회</a></div>`;
   if(isCup) h+=`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">컵대회 추천 픽</div>
-    <div class="small" style="line-height:1.55">리그와 <b>같은 기준</b>(상성이 그 픽 쪽 + 흐름이나 일정도 같은 쪽, 패스·언더 주의·근소 등 거름)으로 골랐어요. <b>성적과 조합은 리그와 따로</b> 셉니다. 컵대회는 주전을 쉬게 하는 경우가 많아서 라인업이 나온 뒤 보는 게 좋아요.</div>
-    <div class="rstat">${CUPTEST}</div>
-    ${Object.keys(cut).length?`<div class="small" style="color:var(--mute)">이번에 거른 픽: ${Object.entries(cut).map(([k,v])=>`${k} ${v}`).join(", ")}</div>`:""}</div>`;
+    <div class="small" style="line-height:1.55">컵대회는 리그와 기준이 달라요. <b>유럽 10개 1부 리그 팀이 한 팀이라도 있는 경기</b>만 보고(2부·작은 팀끼리 경기는 거름), 그중 <b>승무패 픽이거나 최종 확률 65% 이상</b>인 픽을 골라요. 라인업이 나왔거나 라인업과 상관없는 경기만, 패스는 빼요. <b>성적과 조합은 리그와 따로</b> 셉니다.</div>
+    <div class="rstat">${CUPTEST}</div></div>`;
   else h+=`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">추천 픽</div>
     <div class="small" style="line-height:1.55">고정된 첫 픽 중 <b>상성이 그 픽 쪽이고, 흐름이나 일정도 같은 쪽</b>인 경기에서, 아래 기준으로 걸렀어요.</div>
     <ul class="small" style="margin:6px 0 6px 18px;padding:0;line-height:1.6"><li>패스 (라인업 뒤 승무패·핸디 ↔ 언오버로 바뀐 픽)</li><li>언더 주의: 언더 픽인데 점수 시나리오상 4골 이상이 33% 넘는 경기 (시즌 검증 85경기 49.4%, 실제 7경기 중 1적중)</li><li>근소 픽: 확률 60% 이상인데 종류가 다른 픽(승무패·핸디 ↔ 언오버)과 3%p 안쪽 (검증 51.6%, 나머지 66.6%) · 확정 전후로 뒤집혀 패스가 되기 쉬움</li><li>최종 확률 55~60% 언오버 픽 (검증 52%) · 같은 구간 핸디·승무패는 넣음 (검증 57%, 전체 적중률은 2~3%p 낮아질 수 있어요)</li><li>일정이 받쳐주지 않는 언오버 픽 (검증 50% 안팎)</li></ul>
@@ -1239,7 +1238,7 @@ async function renderRec(){
     list.forEach(g=>{
       const k=dkey(g);
       if(k!==last){last=k;s+=`<div class="lgh">${k} <span class="cnt">${list.filter(x=>dkey(x)===k).length}경기</span></div>`}
-      s+=`<div class="rtag">${mtag(g)}${rtag(g.pro||[])}<span class="t">${esc(g.compKo)}</span></div>`+gameCard(g,false);
+      s+=`<div class="rtag">${mtag(g)}${isCup&&g.pick.crw?`<span class="t">${esc(g.pick.crw)}</span>`:rtag(g.pro||[])}<span class="t">${esc(g.compKo)}</span></div>`+gameCard(g,false);
     });
     return s;
   };

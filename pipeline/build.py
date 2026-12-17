@@ -414,6 +414,48 @@ def rec_ok(p, comp=None):
     return bool(p.get("lineup") or p.get("risk") == "무관")
 
 
+# 12-17 컵대회 추천 기준 (사용자 허락, cuptest2 852경기): 유럽 10개 1부 리그 팀이 한 팀이라도 있는 경기만 (2부·작은 팀끼리 392경기 50.0% −17.0%)
+# 그중 승무패 픽이거나 최종 확률 65% 이상 → 201경기 67.2% +4.0% (지난 시즌 +8.5 / 이번 −0.8). 리그용 rec_ok(상성 기준)는 컵에서 121경기 62.0% −5.2%라 안 씀
+TOP1 = {"eng.1", "esp.1", "ita.1", "ger.1", "fra.1", "por.1", "ned.1", "bel.1", "tur.1", "sco.1"}
+CUP_EXTRA = []   # 나머지(핸디·언오버 65% 미만) 중 겹치면 넣는 상황 — cuptest3 결과로 채움: (이름, 함수(p, f, m, T1))
+
+
+def top1_ids(ms, now):
+    s0 = dt.datetime(now.year if now.month >= 7 else now.year - 1, 7, 1, tzinfo=dt.timezone.utc)
+    return {t["id"] for m in ms if m["comp"] in TOP1 and parse_utc(m["date"]) >= s0 for t in (m["h"], m["a"])}
+
+
+def cup_rec_ok(p, m, T1):
+    """컵대회 추천 여부와 이유 ('' = 아님)"""
+    f = p.get("first") or p
+    fin = f.get("fin") if f.get("fin") is not None else f.get("p")
+    if fin is None or not f.get("mkt") or is_pass(p):
+        return ""
+    if m["h"]["id"] not in T1 and m["a"]["id"] not in T1:
+        return ""
+    if not (p.get("lineup") or p.get("risk") == "무관"):
+        return ""
+    if f["mkt"] == "승무패":
+        return "1부 팀 경기 · 승무패 픽"
+    if fin >= 0.65:
+        return "1부 팀 경기 · 확률 65% 이상"
+    for name, fn in CUP_EXTRA:
+        try:
+            if fn(p, f, m, T1):
+                return "1부 팀 경기 · " + name
+        except Exception:
+            pass
+    return ""
+
+
+def rec_any(pk, m, T1):
+    if m["comp"] in CUPS:
+        why = cup_rec_ok(pk, m, T1)
+        pk["crw"] = why or None
+        return bool(why)
+    return rec_ok(pk, m["comp"])
+
+
 def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
     global MANUAL, SEEN
     MANUAL = load(os.path.join(MODEL, "manual_rec.json"), {}) or {}
@@ -423,6 +465,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
     XG = load(os.path.join(CACHE, "xg.json"), {}) or {}
     EHD = (load(os.path.join(CACHE, "eh.json"), {}) or {}).get("g", {})
     dates = [kst_date(d) for d in days]
+    T1 = top1_ids(ms, now)
     by_date = {d: [] for d in dates}
     for m in ms:
         if m["comp"] not in ANALYZE:
@@ -577,7 +620,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                     print("배당 흐름 실패", eid, e)
             # 추천 여부: 경기 시작 전까지만 갱신 → 시작한 뒤에는 그날 추천했던 그대로 남음
             if pk and not started:
-                pk["rec"] = rec_ok(pk, m["comp"])
+                pk["rec"] = rec_any(pk, m, T1)
                 # 직접 넣은 추천 (model/manual_rec.json): 모델 추천과 성적을 따로 셈
                 if eid in MANUAL and pk.get("first"):
                     pk["rec"] = True; pk["manual"] = True
@@ -589,7 +632,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
             if pk:
                 pk["drop"] = bool(eid in SEEN and not pk.get("rec"))
             elif pk and "rec" not in pk:
-                pk["rec"] = rec_ok(pk, m["comp"])   # 이 기능 이전에 시작한 경기: 고정된 상태로 한 번만 채움
+                pk["rec"] = rec_any(pk, m, T1)   # 이 기능 이전에 시작한 경기: 고정된 상태로 한 번만 채움
             # 로또픽용 후보: 시작 전 경기의 승·무·패, 핸디 양쪽, 언오버 양쪽 (확률·배당)
             cands = None
             if not started and os.path.exists(gfile) and m["comp"] not in CUPS and m["comp"] not in NOSTAT:
@@ -631,7 +674,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 "state": m["state"], "detail": m.get("detail"), "done": m["done"],
                 "score": {"h": m.get("hs"), "a": m.get("as")} if m.get("hs") is not None and m["state"] != "pre" else None,
                 "h": team_js(m["h"]), "a": team_js(m["a"]),
-                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od", "rec", "cl", "sub", "manual", "drop", "g4", "flow")} if pk else None,
+                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od", "rec", "cl", "sub", "manual", "drop", "g4", "flow", "crw")} if pk else None,
                 "c": cands,
                 "pro": ((pk.get("first") or pk).get("pro") if pk else None),
                 "has": os.path.exists(gfile),
