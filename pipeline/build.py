@@ -435,6 +435,10 @@ def cup_rec_ok(p, m, T1):
         return ""
     if not (p.get("lineup") or p.get("risk") == "무관"):
         return ""
+    # 12-17 사용자 허락: 같은 쪽 그림 0~1개는 뺌 (cuptest4: 202경기 +3.5% → 173경기 68.2% +6.2%, 두 시즌 모두 나아짐)
+    al = f.get("aligned") if f.get("aligned") is not None else p.get("aligned")
+    if al is None or al < 2:
+        return ""
     if f["mkt"] == "승무패":
         return "1부 팀 경기 · 승무패 픽"
     if fin >= 0.65:
