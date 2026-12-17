@@ -306,7 +306,7 @@ tr.sel td{background:var(--hl);font-weight:700}
 .topnav a{padding:7px 16px;border-radius:10px;font-size:15px;font-weight:700;color:var(--sub);text-decoration:none}
 .topnav a.on{background:var(--soft);color:var(--main);font-weight:900}
 [data-theme=dark] .topnav a.on{background:#1C2A52;color:#9DB8FF}
-#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px 6px calc(8px + env(safe-area-inset-bottom))}
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px 6px calc(8px + env(safe-area-inset-bottom))}
 #tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:52px;border-radius:14px;font-size:11px;font-weight:700;color:var(--sub);text-decoration:none}
 #tabbar a svg{width:22px;height:22px}
 #tabbar a.on{background:var(--soft);color:var(--main);font-weight:900}
@@ -553,15 +553,99 @@ body.hm main{padding-bottom:16px}
 .hm-pc{height:calc(var(--vh,100vh) - var(--hmtop,136px))}
 body.hasslip .hm-pc{height:calc(var(--vh,100vh) - var(--hmtop,136px) - 64px)}
 .subtabs{display:flex;gap:6px;background:var(--soft);border-radius:12px;padding:4px;max-width:360px}.subtabs a{flex:1;text-align:center;padding:8px 0;border-radius:9px;font-size:14px;font-weight:700;color:var(--sub);text-decoration:none}.subtabs a.on{background:var(--card);color:var(--main);font-weight:900;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+/* 수익률 (#/roi) */
+.ro{display:flex;flex-direction:column;gap:14px;padding-bottom:12px}
+.ro-c{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media(min-width:1000px){.ro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:start}}
+.ro-hero{background:#1A44A8;color:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 24px rgba(26,68,168,.18)}
+.ro-hero .t{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.ro-hero .t b{font-size:15px;font-weight:900}
+.ro-per{display:flex;gap:4px;flex-wrap:wrap}.ro-per button{border:0;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700;background:rgba(255,255,255,.14);color:#DCE5FA}
+.ro-per button.on{background:#F5C518;color:#0A1A45}
+.ro-hs{font-size:12px;font-weight:700;color:#C7D3EE}
+.ro-pl{font-size:40px;font-weight:900;line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.ro-pl.up{color:#F5C518}.ro-pl.dn{color:#FFB4AE}
+.ro-roi{font-size:14px;font-weight:700;color:#DCE5FA;margin-top:2px}.ro-roi b{color:#fff}
+#roCurve{width:100%;height:96px;display:block}
+.ro-kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ro-kp div{background:rgba(255,255,255,.1);border-radius:12px;padding:8px 10px}
+.ro-kp small{display:block;font-size:11px;color:#C7D3EE;font-weight:700}.ro-kp b{display:block;font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}.ro-kp em{font-style:normal;font-size:11px;color:#C7D3EE}
+.ro-box{padding:14px;display:flex;flex-direction:column;gap:0}.ro-box .hm-h{margin-bottom:10px}
+.ro-note{font-size:12px;color:var(--sub);line-height:1.5;margin:0 0 10px}
+.ro-nr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.ro-nr b{display:block;font-size:14px}.ro-nr small{display:block;font-size:12px;color:var(--sub);overflow-wrap:anywhere}
+.ro-nr .sb1,.ro-go .sb1,.ro-go .sb2{border:0;border-radius:10px;padding:10px 14px;font-weight:800;font-size:14px;white-space:nowrap}
+.ro-ed{background:var(--soft);border-radius:14px;padding:12px;margin:6px 0 8px}
+.ro-el{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px;align-items:center;padding:6px 0}
+.ro-el b{display:block;font-size:14px}.ro-el small{display:block;font-size:12px;color:var(--sub)}
+.ro-in{width:100%;height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);color:var(--ink);font-size:16px;font-variant-numeric:tabular-nums}
+.ro-in:focus{outline:2px solid #1A44A8;outline-offset:1px;border-color:transparent}
+.ro-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.ro-f{margin-bottom:12px}.ro-f>span{display:block;font-size:13px;font-weight:800;margin-bottom:5px;color:var(--ink)}
+.ro-q{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}.ro-q button{min-height:36px;padding:0 11px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:700}
+.ro-calc{background:#0A1A45;color:#fff;border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 10px;margin-bottom:10px}
+.ro-calc small{display:block;font-size:12px;color:#C7D3EE}.ro-calc b{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}.ro-calc p{grid-column:1/-1;margin:4px 0 0;font-size:12px;color:#DCE5FA}
+.ro-err{color:#B42318;font-size:13px;font-weight:700;margin:0 0 8px}.ro-err:empty{display:none}
+.ro-go{display:flex;gap:8px}.ro-go .sb1{flex:1;min-height:48px;font-size:16px}.ro-go .sb2{min-height:48px}
+.ro-open{width:100%;text-align:left;border:2px dashed var(--line);background:var(--card);border-radius:16px;padding:14px 16px;font-size:16px;font-weight:900;color:var(--main)}
+.ro-open small{display:block;font-size:12px;font-weight:700;color:var(--sub);margin-top:2px}
+.ro-leg{background:var(--soft);border-radius:14px;padding:12px;margin-bottom:10px}
+.ro-leg .lh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.ro-leg .lh b{font-size:15px;font-weight:900}
+.ro-leg .ro-f:last-child{margin-bottom:0}.ro-leg .ro-two .ro-f{margin-bottom:0}
+.ro-ch{display:flex;flex-wrap:wrap;gap:5px}.ro-ch label{position:relative}
+.ro-ch input{position:absolute;opacity:0;inset:0;margin:0}
+.ro-ch span{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-size:14px;font-weight:700;color:var(--sub);cursor:pointer;white-space:nowrap}
+.ro-ch.hc span{padding:0 9px;font-size:13px;font-variant-numeric:tabular-nums}
+.ro-ch input:checked+span{background:#1A44A8;border-color:#1A44A8;color:#fff}
+.ro-ch input:focus-visible+span{outline:2px solid #F5C518;outline-offset:2px}
+.ro-ch.rs input[value=적중]:checked+span{background:#DCFCE7;border-color:#166534;color:#166534}
+.ro-ch.rs input[value=미적중]:checked+span{background:#FEE2E2;border-color:#991B1B;color:#991B1B}
+.ro-ch.rs input[value=적특]:checked+span{background:#F1F3F8;border-color:#545B6B;color:#545B6B}
+.ro-ch.rs input[value=대기]:checked+span{background:#0A1A45;border-color:#0A1A45;color:#fff}
+.ro-add{width:100%;min-height:46px;border-radius:12px;border:2px dashed var(--line);background:none;font-weight:800;color:var(--main);margin-bottom:12px}
+.ro-gw{position:relative}
+.ro-sug{position:absolute;left:0;right:0;top:100%;z-index:6;margin-top:4px;background:var(--card);border:1.5px solid #1A44A8;border-radius:12px;overflow:hidden;box-shadow:0 10px 28px rgba(10,26,69,.2)}
+.ro-sug button{display:block;width:100%;text-align:left;border:0;background:none;min-height:44px;padding:0 14px;font-size:16px;color:var(--ink)}
+.ro-sug button+button{border-top:1px solid var(--line)}.ro-sug button.on{background:var(--soft)}.ro-sug b{color:#1A44A8;font-weight:900}
+.ro-sug small{float:right;font-size:12px;color:var(--sub);line-height:44px}
+.ro-tabs{display:flex;gap:4px;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:6px;overflow-x:auto}
+.ro-tabs button{flex:1 0 auto;border:0;background:none;border-radius:9px;padding:8px 10px;font-size:13px;font-weight:700;color:var(--sub)}
+.ro-tabs button.on{background:var(--card);color:var(--main);font-weight:900;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.ro-row{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.95fr);gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.ro-row b{display:block;font-size:14px;font-weight:800}.ro-row small{display:block;font-size:11.5px;color:var(--sub);line-height:1.35}
+.ro-bar{display:grid;grid-template-columns:1fr 1fr;height:12px;position:relative}
+.ro-bar:after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.ro-bar>div{display:flex}.ro-bar>div:first-child{justify-content:flex-end}.ro-bar span{height:100%;border-radius:3px}
+.ro-bar .n{background:#B42318}.ro-bar .p{background:#1A44A8}
+.rv{text-align:right;font-weight:900;font-size:14px;font-variant-numeric:tabular-nums}.rv.up{color:#166534}.rv.dn{color:#B42318}.rv small{font-weight:600}
+[data-theme=dark] .rv.up{color:#4ADE80}[data-theme=dark] .rv.dn{color:#F87171}[data-theme=dark] .ro-bar .p{background:#9AB2EC}
+.ro-fl{display:flex;gap:6px;margin:0 0 10px}.ro-sel{flex:1;height:42px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px;background:var(--card);color:var(--ink);font-size:15px}
+.ro-slip{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.ro-slip .sh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.ro-slip .meta{font-size:12px;color:var(--sub);font-weight:700}.ro-slip .ttl{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}
+.ro-slip .amt{text-align:right;font-weight:900;font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}.ro-slip .amt.up{color:#166534}.ro-slip .amt.dn{color:#B42318}
+[data-theme=dark] .ro-slip .amt.up{color:#4ADE80}[data-theme=dark] .ro-slip .amt.dn{color:#F87171}
+.ro-slip .amt small{display:block;font-size:11px;font-weight:600;color:var(--sub)}
+.ro-bn{font-size:12px;font-weight:700;color:var(--sub)}
+.ro-t{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;vertical-align:2px}
+.ro-t.h{background:#DCFCE7;color:#166534}.ro-t.m{background:#FEE2E2;color:#991B1B}.ro-t.v{background:#F1F3F8;color:#545B6B}.ro-t.w{background:var(--soft);color:var(--main)}
+.ro-lg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:9px 0;border-top:1px dashed var(--line)}.ro-lg:first-of-type{margin-top:8px}
+.ro-lg b{display:block;font-size:14px;overflow-wrap:anywhere}.ro-lg small{display:block;font-size:12px;color:var(--sub)}
+.ro-seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.ro-seg button{border:0;background:none;min-height:36px;padding:0 8px;font-size:12px;font-weight:700;color:var(--sub)}.ro-seg button+button{border-left:1px solid var(--line)}
+.ro-seg button.on[data-r=대기]{background:#0A1A45;color:#fff}.ro-seg button.on[data-r=적중]{background:#DCFCE7;color:#166534}
+.ro-seg button.on[data-r=미적중]{background:#FEE2E2;color:#991B1B}.ro-seg button.on[data-r=적특]{background:#F1F3F8;color:#545B6B}
+@media(max-width:430px){.ro-lg{grid-template-columns:minmax(0,1fr)}}
+.ro-acts{display:flex;justify-content:flex-end;gap:2px;margin-top:4px}
+.ro-lk{border:0;background:none;min-height:36px;padding:0 8px;font-size:13px;font-weight:700;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
+.ro-more{width:100%;min-height:42px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:700;color:var(--sub);margin-top:6px}
 </style>
 </head>
 <body>
 <script>try{if(sessionStorage.getItem("msf_ok")!=="1")document.documentElement.classList.add("locked")}catch(e){document.documentElement.classList.add("locked")}</script>
 <header><div class="wrap hd2">
-  <div class="hrow"><a class="brand" href="#/"><svg width="32" height="32" role="img" aria-label="MSF" viewBox="0 0 64 64"><rect width="64" height="64" rx="12.8" fill="#000"/><path fill="#fff" fill-rule="evenodd" d="M18.5 39.0 L18.5 49.8 L32.0 57.6 L45.5 49.8 L45.5 39.0 L39.8 42.2 L39.6 46.7 L32.0 51.1 L24.2 46.5 L24.2 42.2 Z M9.8 23.9 L9.8 44.8 L15.5 48.1 L15.6 33.6 L31.9 43.0 L48.4 33.6 L48.5 48.1 L54.2 44.8 L54.2 23.9 L32.0 36.5 Z M54.2 19.2 L49.3 16.5 L35.1 24.7 L40.9 27.9 L54.0 20.3 Z M32.0 6.4 L9.8 19.2 L10.0 20.3 L32.0 33.0 L37.7 29.7 L29.0 24.6 L46.3 14.6 L40.6 11.4 L23.3 21.4 L20.3 19.7 L20.6 19.3 L37.6 9.6 Z"/></svg><span class="wm"><b>MSF</b></span></a><nav class="topnav" aria-label="메뉴"><a href="#/rec" data-v="rec">추천</a><a href="#/games" data-v="list">경기</a><a href="#/" data-v="home">홈</a><a href="#/my" data-v="my">나의 배팅</a><a href="#/report" data-v="report">성적</a></nav><span class="sp"></span><span class="live" id="live"></span><button class="tb" id="theme" aria-label="다크 모드 전환"></button></div>
+  <div class="hrow"><a class="brand" href="#/"><svg width="32" height="32" role="img" aria-label="MSF" viewBox="0 0 64 64"><rect width="64" height="64" rx="12.8" fill="#000"/><path fill="#fff" fill-rule="evenodd" d="M18.5 39.0 L18.5 49.8 L32.0 57.6 L45.5 49.8 L45.5 39.0 L39.8 42.2 L39.6 46.7 L32.0 51.1 L24.2 46.5 L24.2 42.2 Z M9.8 23.9 L9.8 44.8 L15.5 48.1 L15.6 33.6 L31.9 43.0 L48.4 33.6 L48.5 48.1 L54.2 44.8 L54.2 23.9 L32.0 36.5 Z M54.2 19.2 L49.3 16.5 L35.1 24.7 L40.9 27.9 L54.0 20.3 Z M32.0 6.4 L9.8 19.2 L10.0 20.3 L32.0 33.0 L37.7 29.7 L29.0 24.6 L46.3 14.6 L40.6 11.4 L23.3 21.4 L20.3 19.7 L20.6 19.3 L37.6 9.6 Z"/></svg><span class="wm"><b>MSF</b></span></a><nav class="topnav" aria-label="메뉴"><a href="#/rec" data-v="rec">추천</a><a href="#/games" data-v="list">경기</a><a href="#/" data-v="home">홈</a><a href="#/my" data-v="my">나의 배팅</a><a href="#/roi" data-v="roi">수익률</a><a href="#/report" data-v="report">성적</a></nav><span class="sp"></span><span class="live" id="live"></span><button class="tb" id="theme" aria-label="다크 모드 전환"></button></div>
 </div></header>
 <div class="wrap"><main id="app"><div class="empty">불러오는 중…</div></main></div>
-<nav id="tabbar" aria-label="아래 탭"><a href="#/rec" data-v="rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>추천</a><a href="#/games" data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/></svg>경기</a><a href="#/" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>홈</a><a href="#/my" data-v="my"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>나의 배팅</a><a href="#/report" data-v="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>성적</a></nav>
+<nav id="tabbar" aria-label="아래 탭"><a href="#/rec" data-v="rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>추천</a><a href="#/games" data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/></svg>경기</a><a href="#/" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>홈</a><a href="#/my" data-v="my"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>나의 배팅</a><a href="#/roi" data-v="roi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>수익률</a><a href="#/report" data-v="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>성적</a></nav>
 <script>
 const COMPS=[["eng.1","프리미어리그"],["eng.2","챔피언십"],["sco.1","스코틀랜드 리그"],["esp.1","라리가"],["esp.2","라리가2"],["ita.1","세리에A"],["ita.2","세리에B"],["ger.1","분데스리가"],["fra.1","리그1"],["ned.1","에레디비시"],["bel.1","벨기에 리그"],["por.1","프리메이라리가"],["tur.1","튀르키예 리그"],["uefa.champions","챔피언스리그"],["uefa.europa","유로파리그"],["jpn.1","J1리그"],["ksa.1","사우디 리그"],["aus.1","A리그"]];
 const $=s=>document.querySelector(s), app=$("#app");
@@ -1032,8 +1116,8 @@ async function renderMy(){
       await syncPush();toast(`조합 ${n}개를 담았어요`)}catch(e){toast("가져오기 실패")}}
     history.replaceState(null,"","#/my")}
   if(!SYNC&&BETS.length) await syncPush(); else await syncPull(false);
-  const now=Date.now(); MYG=[];
-  const need=[...new Set(BETS.flatMap(b=>b.legs.map(L=>kday(L.kick))))];
+  const now=Date.now(); MYG=[]; const MB=BETS.filter(b=>!b.man); // 수익률 탭의 직접 기록(man)은 나의 배팅에 안 보임
+  const need=[...new Set(MB.flatMap(b=>b.legs.map(L=>kday(L.kick))))];
   await Promise.all(need.map(async d=>{try{await loadDay(d)}catch(e){}}));
   const gOf=L=>{const D=DAY[kday(L.kick)];return D&&(D.games||[]).concat(D.cups||[]).find(g=>String(g.eid)===L.eid)};
   let changed=false;
@@ -1061,12 +1145,12 @@ async function renderMy(){
     if(out)t+=` 추천 밖 픽 ${out}개도 같은 방식으로 구도만 봤어요.`;
     if(cu)t+=` 직접 고른 픽 ${cu}개도 같은 방식으로 봤어요.`;
     if(n>=4)t+=` 폴더가 ${n}개라 모두 맞기는 어려워요.`;return t};
-  await Promise.all([...new Set(BETS.flatMap(b=>b.legs.filter(L=>L.res==null&&LIVE[L.eid]&&LIVE[L.eid].state==="in").map(L=>L.eid)))].map(glam));
-  const all=BETS.map(b=>{const s=stat(b);return{b,s,A:ana(b)}});
+  await Promise.all([...new Set(MB.flatMap(b=>b.legs.filter(L=>L.res==null&&LIVE[L.eid]&&LIVE[L.eid].state==="in").map(L=>L.eid)))].map(glam));
+  const all=MB.map(b=>{const s=stat(b);return{b,s,A:ana(b)}});
   const live=all.filter(x=>x.s[0]==="p"||x.s[0]==="w"), done=all.filter(x=>x.s[0]==="h"||x.s[0]==="m");
   // 요약
   const dn=done.length, dh=done.filter(x=>x.s[0]==="h").length;
-  let lh=0,lm=0;BETS.forEach(b=>b.legs.forEach(L=>{const r=lres(L);if(r==null||r===0)return;r>0?lh++:lm++}));
+  let lh=0,lm=0;MB.forEach(b=>b.legs.forEach(L=>{const r=lres(L);if(r==null||r===0)return;r>0?lh++:lm++}));
   const odn=done.filter(x=>x.b.od), roi=odn.length?odn.reduce((a,x)=>a+(x.s[0]==="h"?x.b.od:0),0)/odn.length:null;
   const rate=dn?dh/dn:null, lr=lh+lm?lh/(lh+lm):null;
   const bar=(l,p,c,txt)=>`<div class="hm-bar"><span>${l}</span><div class="tr"><i style="width:${p==null?0:Math.min(100,Math.round(p*100))}%;background:${c}"></i><em></em></div><b>${txt!=null?txt:p==null?"–":Math.round(p*100)+"%"}</b></div>`;
@@ -1106,6 +1190,275 @@ async function renderMy(){
   if(changed){LS.set("msf_bets",BETS);syncPush()}
   hmFitH();paintPush();
 }
+// ── 수익률 (#/roi, 12-18 사용자 요청): 나의 배팅 조합에 금액·배트맨 배당·보너스를 넣으면 경기 결과로 자동 계산,
+//    사이트에 없는 경기·다른 종목은 직접 기록(BETS 안에 man:true로 저장 → 기기 연결로 같이 이어짐, 나의 배팅 화면엔 안 나옴)
+const RO={per:"all",tab:"date",fs:"",fr:"",form:false,ed:null,soc:null,shown:30,draft:null};
+const RO_SP=["축구","농구","야구","배구","하키","미식축구","기타"];
+const RO_TY=["승무패","핸디","언오버"];
+const RO_RS=["대기","적중","미적중","적특"];
+const RO_HC=[-3,-2.5,-2,-1.5,-1,-0.5,0.5,1,1.5,2,2.5,3];
+const RO_SEP=/\s*\bvs\b\.?\s*|\s*[:+,\/]\s*/gi;
+const RRES={"적중":1,"미적중":-1,"적특":0};
+const roNum=v=>{const n=parseFloat(String(v==null?"":v).replace(/[,\s원]/g,""));return isFinite(n)?n:NaN};
+const roFl2=x=>Math.floor(x*100+1e-6)/100;
+const roFmt=n=>Math.round(n).toLocaleString("ko-KR");
+const roWon=n=>roFmt(n)+"원";
+const roSg=n=>(n>0?"+":n<0?"−":"")+roFmt(Math.abs(n))+"원";
+const roPc=x=>x==null||!isFinite(x)?"–":(x>0?"+":"")+(x*100).toFixed(1)+"%";
+const roHp=x=>x==null?"–":(x*100).toFixed(1)+"%";
+const roCl=n=>n>0?"up":n<0?"dn":"";
+const roToday=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const roHcL=v=>(v>0?"+":"")+v;
+const roDay=d=>{const [y,m,dd]=String(d).split("-").map(Number);if(!dd)return esc(d);return `${m}월 ${dd}일 (${DOW[new Date(Date.UTC(y,m-1,dd)).getUTCDay()]})`};
+const roNewLeg=(p={})=>({sport:p.sport||"",game:"",type:"",line:"",pick:"",od:"",res:"대기",hc:false});
+const roDraft=()=>({date:roToday(),amt:"",total:"",bon:"",legs:[roNewLeg({sport:"축구"})]});
+let roLres=L=>L.res==null?null:L.res;
+
+// 축구 조합: 끝난 경기 결과를 채워 둠 (나의 배팅과 같은 방식)
+async function roPrep(){
+  const S=BETS.filter(b=>!b.man&&b.legs.some(L=>L.res==null));
+  const need=[...new Set(S.flatMap(b=>b.legs.filter(L=>L.res==null&&L.kick).map(L=>kday(L.kick))))];
+  await Promise.all(need.map(async d=>{try{await loadDay(d)}catch(e){}}));
+  const gOf=L=>{const D=DAY[kday(L.kick)];return D&&(D.games||[]).concat(D.cups||[]).find(g=>String(g.eid)===L.eid)};
+  let changed=false;
+  roLres=L=>{if(L.res!=null)return L.res;const g=L.kick?gOf(L):null;const r=g?liveRes(g,L):null;
+    if(r!=null&&(g.state==="post"||(LIVE[g.eid]&&LIVE[g.eid].state==="post"))){L.res=r;changed=true;BETS.forEach(b=>{if(b.legs.includes(L))b.u=Date.now()});return r}return null};
+  BETS.forEach(b=>{if(!b.man)b.legs.forEach(roLres)});
+  if(changed){LS.set("msf_bets",BETS);syncPush()}
+}
+// 한 장 계산: 미적중 하나면 미적중, 대기 남으면 대기, 전부 적특이면 본전, 나머지는 경기 배당을 곱함(반적중·반미적중도 계산)
+function roCalc(x){const b=x.b,rs=x.rs,ods=x.ods,amt=x.amt,bon=+b.bon>1?+b.bon:1,tot=+b.total>1?+b.total:null;
+  const full=roFl2((tot||roFl2(ods.reduce((a,o)=>a*o,1)))*bon),fullPay=Math.floor(amt*full+1e-6);
+  if(rs.some(r=>r===-1))return{st:"m",pay:0,pl:-amt,odds:full,fullPay};
+  if(rs.some(r=>r==null))return{st:"w",pay:0,pl:0,odds:full,fullPay};
+  if(rs.every(r=>r===0))return{st:"v",pay:amt,pl:0,odds:full,fullPay};
+  let m;
+  if(rs.every(r=>r===1||r===0)){m=rs.every(r=>r===1)&&tot?tot:roFl2(ods.reduce((a,o,i)=>a*(rs[i]===1?o:1),1));m=roFl2(m*bon)}
+  else m=rs.reduce((a,r,i)=>a*(r===1?ods[i]:r===0.5?(1+ods[i])/2:r===0?1:r===-0.5?0.5:0),1)*bon;
+  const pay=Math.floor(amt*m+1e-6),pl=pay-amt;
+  return{st:pl>0?"h":pl<0?"m":"v",pay,pl,odds:full,fullPay}}
+function roItems(){const out=[];
+  for(const b of BETS){
+    if(b.man){out.push({b,man:true,date:b.date||roToday(),amt:+b.amt||0,rs:b.legs.map(L=>L.res in RRES?RRES[L.res]:null),ods:b.legs.map(L=>+L.od||1),
+      sp:b.legs.map(L=>L.sport||"기타"),ty:b.legs.map(L=>L.type),lg:b.legs.map(()=>null)});continue}
+    if(!(+b.amt>0))continue;
+    const k=b.legs.reduce((a,L)=>Math.min(a,Date.parse(L.kick)||Infinity),Infinity);
+    out.push({b,man:false,date:isFinite(k)?bday(new Date(k).toISOString()):roToday(),kick:k,amt:+b.amt,rs:b.legs.map(roLres),ods:b.legs.map(L=>+(L.bod||L.od)||1),
+      sp:b.legs.map(()=>"축구"),ty:b.legs.map(L=>L.mkt==="3way핸디"?"핸디":L.mkt),lg:b.legs.map(L=>L.compKo||(COMPS.find(c=>c[0]===L.comp)||[])[1]||L.comp||"")})}
+  out.forEach(x=>Object.assign(x,roCalc(x)));
+  return out.sort((a,z)=>a.date===z.date?z.b.id-a.b.id:(a.date<z.date?1:-1))}
+function roStats(xs){const s={n:0,w:0,l:0,v:0,stake:0,ret:0,pend:0,pn:0,lw:0,ll:0};
+  for(const x of xs){x.rs.forEach(r=>{if(r==null||r===0)return;r>0?s.lw++:s.ll++});
+    if(x.st==="w"){s.pend+=x.amt;s.pn++;continue}
+    s.n++;s.stake+=x.amt;s.ret+=x.pay;x.st==="h"?s.w++:x.st==="m"?s.l++:s.v++}
+  s.pl=s.ret-s.stake;s.hit=s.w+s.l?s.w/(s.w+s.l):null;s.leg=s.lw+s.ll?s.lw/(s.lw+s.ll):null;s.roi=s.stake?s.pl/s.stake:null;return s}
+function roIn(d){const p=RO.per,t=roToday();if(p==="all")return true;if(p==="month")return d.slice(0,7)===t.slice(0,7);
+  if(p==="last"){const [y,m]=t.split("-").map(Number);return d.slice(0,7)===(m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,"0")}`)}
+  return d>=new Date(Date.parse(t)-6*864e5).toISOString().slice(0,10)&&d<=t}
+function roSave(){LS.set("msf_bets",BETS);syncPush()}
+
+// ── 분석 줄
+function roRows(xs){
+  const G=f=>{const m=new Map();for(const x of xs){const k=f(x);if(k==null)continue;if(!m.has(k))m.set(k,[]);m.get(k).push(x)}return m};
+  const one=a=>{const s=new Set(a);return s.size===1?a[0]:"__mix"};
+  const legHit=(f,k)=>{let w=0,l=0;for(const x of xs)f(x).forEach((v,i)=>{if(v!==k)return;const r=x.rs[i];if(r==null||r===0)return;r>0?w++:l++});return ` · 이 ${RO.tab==="sport"?"종목":RO.tab==="league"?"리그":"종류"} 경기 적중 ${w}/${w+l}`};
+  const base=st=>`${st.n}건 정산${st.pn?` · 대기 ${st.pn}`:""} · 적중률 ${roHp(st.hit)}`;
+  let items=[],note="";
+  if(RO.tab==="date")items=[...G(x=>x.date)].map(([k,v])=>{const st=roStats(v);return[roDay(k),base(st),st]});
+  else if(RO.tab==="fold"){const g=G(x=>Math.min(x.b.legs.length,4));items=[1,2,3,4].filter(k=>g.has(k)).map(k=>{const st=roStats(g.get(k));return[k===1?"단폴":k===4?"4폴더 이상":k+"폴더",base(st)+(k>1?` · 경기 적중률 ${roHp(st.leg)}`:""),st]})}
+  else{
+    const f=RO.tab==="sport"?x=>x.sp:RO.tab==="league"?x=>x.lg:x=>x.ty;
+    const pool=RO.tab==="league"?xs.filter(x=>!x.man):xs;
+    const g=new Map();for(const x of pool){const k=one(f(x));if(!g.has(k))g.set(k,[]);g.get(k).push(x)}
+    const keys=RO.tab==="sport"?RO_SP.filter(k=>g.has(k)):RO.tab==="type"?RO_TY.filter(k=>g.has(k)):[...g.keys()].filter(k=>k!=="__mix").sort((a,z)=>g.get(z).length-g.get(a).length);
+    items=keys.map(k=>{const st=roStats(g.get(k));return[esc(k),base(st)+legHit(f,k),st]});
+    if(g.has("__mix")){const st=roStats(g.get("__mix"));items.push([RO.tab==="sport"?"여러 종목 섞인 조합":RO.tab==="league"?"여러 리그 섞인 조합":"여러 종류 섞인 조합",base(st),st])}
+    note=RO.tab==="league"?"나의 배팅에 담아서 금액을 넣은 축구 조합만 리그로 나눠요. 직접 기록한 축구는 종목별에서 보여요.":"손익은 한 종목·한 종류로만 묶은 배팅 기준이고, 섞인 다폴더는 따로 모았어요. 경기 적중은 다폴더 안의 경기까지 모두 세요."}
+  const max=Math.max(0,...items.map(r=>Math.abs(r[2].pl)));
+  return (items.length?items.map(([l,sub,st])=>{const w=max?Math.abs(st.pl)/max*100:0;
+    return `<div class="ro-row"><div><b>${l}</b><small>${sub}</small></div><div class="ro-bar"><div>${st.pl<0?`<span class="n" style="width:${w}%"></span>`:""}</div><div>${st.pl>0?`<span class="p" style="width:${w}%"></span>`:""}</div></div><div class="rv ${roCl(st.pl)}">${roSg(st.pl)}<small>수익률 ${roPc(st.roi)}</small></div></div>`}).join("")
+    :`<div class="hm-empty"><b>이 기간에 정산된 기록이 없어요</b><span>금액을 넣은 조합과 직접 기록이 여기에 모여요</span></div>`)+(items.length&&note?`<p class="ro-note">${note}</p>`:"")}
+
+// ── 기록 카드
+const RO_ST={h:"적중",m:"미적중",v:"적특",w:"대기"};
+function roSocEd(b){const amt=+b.amt>0?roFmt(b.amt):"";
+  return `<div class="ro-ed" data-sid="${b.id}">
+    ${b.legs.map((L,i)=>`<div class="ro-el"><div><b>${esc(sn(L.h))} - ${esc(sn(L.a))}</b><small>${esc(L.mkt)} ${esc(sLab(L.label))} · 사이트 배당 ${L.od?(+L.od).toFixed(2):"–"}</small></div><input class="ro-in" data-eo="${i}" inputmode="decimal" value="${esc(L.bod||L.od||"")}" aria-label="배트맨 배당"></div>`).join("")}
+    <div class="ro-two">${b.legs.length>1?`<div class="ro-f"><span>보너스 배당</span><input class="ro-in" data-eb inputmode="decimal" value="${esc(b.bon||"")}" placeholder="없으면 비움"></div>`:""}<div class="ro-f"><span>배팅금액 (원)</span><input class="ro-in" data-ea inputmode="numeric" value="${amt}" placeholder="10,000"></div></div>
+    <div class="ro-q">${[1000,5000,10000,50000].map(a=>`<button type="button" data-eq="${a}">+${a>=10000?a/10000+"만":a/1000+"천"}</button>`).join("")}<button type="button" data-eq="0">지우기</button></div>
+    <div class="ro-calc" data-ec></div><p class="ro-err" data-ee></p>
+    <div class="ro-go"><button type="button" class="sb2" data-ecan>취소</button><button type="button" class="sb1" data-esave>저장</button></div></div>`}
+function roSocRow(b){const n=b.legs.length,k=b.legs.reduce((a,L)=>Math.min(a,Date.parse(L.kick)||Infinity),Infinity);
+  return `<div class="ro-nr"><div><b>${isFinite(k)?roDay(bday(new Date(k).toISOString())):""} · ${n>1?n+"폴더":"단폴"}</b><small>${b.legs.map(L=>esc(sn(L.h))+" - "+esc(sn(L.a))).join(" · ")}</small></div><button type="button" class="sb1" data-soc="${b.id}">금액 넣기</button></div>${RO.soc===b.id?roSocEd(b):""}`}
+function roCard(x){const b=x.b,n=b.legs.length,st=x.st,bon=+b.bon>1?` <small class="ro-bn">보너스 ${+b.bon} 포함</small>`:"";
+  const right=st==="w"?`대기 중<small>맞추면 ${roWon(x.fullPay)}</small>`:`${roSg(x.pl)}<small>${st==="h"?"받은 돈 "+roWon(x.pay):st==="v"?"돌려받음 "+roWon(x.pay):""}</small>`;
+  const legs=b.legs.map((L,i)=>{
+    if(x.man)return `<div class="ro-lg"><div><b>${esc(L.game)||esc(L.sport)+" 경기"}</b><small>${esc(L.sport)} · ${esc(L.type)}${L.line!=null&&L.line!==""?" "+esc(L.type==="핸디"?roHcL(+L.line):L.line):""} · 픽 ${esc(L.pick)} · 배당 ${(+L.od||0).toFixed(2)}</small></div>
+      <div class="ro-seg">${RO_RS.map(r=>`<button type="button" data-r="${r}" data-li="${i}" class="${L.res===r?"on":""}">${r}</button>`).join("")}</div></div>`;
+    const r=x.rs[i],od=+(L.bod||L.od)||0;
+    return `<div class="ro-lg"><div><b>${esc(sn(L.h))} - ${esc(sn(L.a))}</b><small>${esc(x.lg[i])} · ${esc(L.mkt)} ${esc(sLab(L.label))} · 배당 ${od.toFixed(2)}${L.bod&&+L.bod!==+L.od?" (배트맨)":""}</small></div><div>${r==null?`<span class="ro-t w">대기</span>`:resTag(r)}</div></div>`}).join("");
+  return `<div class="ro-slip" data-id="${b.id}"><div class="sh"><div><div class="meta">${roDay(x.date)} · ${x.man?"직접 기록":"나의 배팅"}</div>
+    <div class="ttl">${n>1?n+"폴더":"단폴"} · ${x.odds.toFixed(2)}배 · ${roWon(x.amt)} <span class="ro-t ${st}">${RO_ST[st]}</span>${bon}</div></div>
+    <div class="amt ${st==="w"?"":roCl(x.pl)}">${right}</div></div>${legs}
+    ${RO.soc===b.id&&!x.man?roSocEd(b):""}
+    <div class="ro-acts">${x.man?`<button type="button" class="ro-lk" data-me>수정</button><button type="button" class="ro-lk" data-mx>삭제</button>`:`<button type="button" class="ro-lk" data-soc="${b.id}">금액·배당 고치기</button><button type="button" class="ro-lk" data-sx>수익률에서 빼기</button>`}</div></div>`}
+
+// ── 직접 기록 입력
+function roLegHtml(L,i,n){
+  const ch=(nm,v,cur,lab)=>`<label><input type="radio" name="${nm}" value="${esc(v)}"${String(v)===String(cur)?" checked":""}><span>${lab==null?esc(v):lab}</span></label>`;
+  const picks=L.type==="언오버"?["오버","언더"]:["승","무","패"];
+  const hcCur=L.hc?"custom":(String(L.line).trim()!==""&&isFinite(roNum(L.line))?String(roNum(L.line)):"");
+  return `<div class="ro-leg" data-i="${i}"><div class="lh"><b>${n>1?"경기 "+(i+1):"경기"}</b>${n>1?`<button type="button" class="ro-lk" data-rm>이 경기 빼기</button>`:""}</div>
+  <div class="ro-f"><span>종목</span><div class="ro-ch">${RO_SP.map(s=>ch("rs-"+i,s,L.sport)).join("")}</div></div>
+  <div class="ro-f"><span>경기 (팀명)</span><div class="ro-gw"><input class="ro-in" data-k="game" value="${esc(L.game)}" placeholder="예: 토트넘 vs 아스널" autocomplete="off"><div class="ro-sug" hidden></div></div></div>
+  <div class="ro-f"><span>베팅 종류</span><div class="ro-ch">${RO_TY.map(t=>ch("rt-"+i,t,L.type)).join("")}</div></div>
+  ${L.type==="핸디"?`<div class="ro-f"><span>핸디 기준점</span><div class="ro-ch hc">${RO_HC.map(v=>ch("rh-"+i,String(v),hcCur,roHcL(v))).join("")}${ch("rh-"+i,"custom",hcCur,"직접 입력")}</div>${L.hc?`<input class="ro-in" data-k="line" value="${esc(L.line)}" inputmode="decimal" placeholder="예: -5.5 / +7.5" style="margin-top:6px">`:""}</div>`:""}
+  ${L.type==="언오버"?`<div class="ro-f"><span>언오버 기준점</span><input class="ro-in" data-k="line" value="${esc(L.line)}" inputmode="decimal" placeholder="예: 2.5 / 220.5"></div>`:""}
+  <div class="ro-f"><span>내 픽</span><div class="ro-ch">${picks.map(p=>ch("rp-"+i,p,L.pick)).join("")}</div></div>
+  <div class="ro-two"><div class="ro-f"><span>배당</span><input class="ro-in" data-k="od" value="${esc(L.od)}" inputmode="decimal" placeholder="1.85"></div>
+  <div class="ro-f"><span>이 경기 결과</span><div class="ro-ch rs">${RO_RS.map(r=>ch("rr-"+i,r,L.res)).join("")}</div></div></div></div>`}
+function roFormHtml(){const d=RO.draft,n=d.legs.length;
+  return `<div class="hm-h"><h2>${RO.ed?"직접 기록 고치기":"직접 기록하기"}</h2><small>다른 종목 · 사이트에 없는 경기</small></div>
+  <div class="ro-f"><span>날짜</span><input class="ro-in" type="date" id="roDate" value="${esc(d.date)}"></div>
+  <div id="roLegs">${d.legs.map((L,i)=>roLegHtml(L,i,n)).join("")}</div>
+  <button type="button" class="ro-add" data-addleg>+ 경기 추가 (다폴더)</button>
+  <div class="ro-f"><span>배팅금액 (원)</span><input class="ro-in" id="roAmt" inputmode="numeric" value="${esc(d.amt)}" placeholder="10,000"></div>
+  <div class="ro-q">${[1000,5000,10000,50000].map(a=>`<button type="button" data-q="${a}">+${a>=10000?a/10000+"만":a/1000+"천"}</button>`).join("")}<button type="button" data-q="0">지우기</button></div>
+  ${n>1?`<div class="ro-two"><div class="ro-f"><span>총 배당 (선택)</span><input class="ro-in" id="roTot" inputmode="decimal" value="${esc(d.total)}" placeholder="비우면 곱해서 계산"></div><div class="ro-f"><span>보너스 배당 (선택)</span><input class="ro-in" id="roBon" inputmode="decimal" value="${esc(d.bon)}" placeholder="예: 1.05"></div></div><p class="ro-note" style="margin:-4px 0 10px">총 배당은 곱한 값과 배트맨 표시값이 다를 때만 넣어요. 적특으로 폴더 수가 줄어 보너스가 빠지면 보너스 칸을 지워 주세요.</p>`:""}
+  <div class="ro-calc" id="roCalc"></div><p class="ro-err" id="roErr"></p>
+  <div class="ro-go">${RO.ed?`<button type="button" class="sb2" data-fcan>취소</button>`:`<button type="button" class="sb2" data-fclose>닫기</button>`}<button type="submit" class="sb1">${RO.ed?"고친 내용 저장":"저장"}</button></div>`}
+function roDrawForm(){const f=document.getElementById("roF");if(!f)return;f.innerHTML=roFormHtml();roCalcForm()}
+function roCalcBox(el,x,n){if(!el)return;el.innerHTML=`<div><small>${n>1?n+"폴더":"단폴"} 총 배당${x.b.bon>1?" (보너스 포함)":""}</small><b>${x.ods.every(o=>o>1)?x.odds.toFixed(2):"–"}</b></div><div><small>${x.st==="w"?"맞추면 받는 돈":"받는 돈"}</small><b>${roWon(x.st==="w"?x.fullPay:x.pay)}</b></div><p>${x.st==="w"?"결과 대기 중":"전체 결과: "+RO_ST[x.st]+" · 손익 "+roSg(x.pl)}</p>`}
+function roCalcForm(){const d=RO.draft,n=d.legs.length;const x={b:{bon:n>1?roNum(d.bon):1,total:n>1?roNum(d.total):null},amt:roNum(d.amt)||0,rs:d.legs.map(L=>L.res in RRES?RRES[L.res]:null),ods:d.legs.map(L=>roNum(L.od)>1?roNum(L.od):1)};
+  Object.assign(x,roCalc(x));roCalcBox(document.getElementById("roCalc"),x,n)}
+function roEdCalc(ed){const b=BETS.find(z=>z.id===+ed.dataset.sid);if(!b)return;
+  const ods=b.legs.map((L,i)=>{const v=roNum(ed.querySelector(`[data-eo="${i}"]`).value);return v>1?v:1});const be=ed.querySelector("[data-eb]");
+  const x={b:{bon:be?roNum(be.value):1},amt:roNum(ed.querySelector("[data-ea]").value)||0,rs:b.legs.map(roLres),ods};Object.assign(x,roCalc(x));
+  roCalcBox(ed.querySelector("[data-ec]"),x,b.legs.length)}
+
+// ── 팀명 자동완성: 한 번 입력했던 팀(직접 기록 + 나의 배팅 축구 팀)
+function roTeams(){const m=new Map(),add=t=>{t=String(t||"").trim();if(t.length>=2)m.set(t,(m.get(t)||0)+1)};
+  for(const b of BETS)for(const L of b.legs){if(b.man)String(L.game||"").split(RO_SEP).forEach(add);else{add(L.h);add(L.a)}}return m}
+function roHideSug(box){if(!box)return;box.hidden=true;box.innerHTML=""}
+function roSug(inp){const box=inp.nextElementSibling,v=inp.value;let end=0;for(const m of v.matchAll(RO_SEP))end=m.index+m[0].length;
+  const seg=v.slice(end).replace(/^\s+/,""),pre=v.slice(0,v.length-seg.length),q=seg.toLowerCase();
+  if(!q){roHideSug(box);return}
+  const arr=[...roTeams()].filter(([t])=>{const x=t.toLowerCase();return x!==q&&x.includes(q)}).sort((a,z)=>(z[0].toLowerCase().startsWith(q)-a[0].toLowerCase().startsWith(q))||z[1]-a[1]).slice(0,6);
+  if(!arr.length){roHideSug(box);return}
+  box.dataset.pre=pre;box.innerHTML=arr.map(([t,c],j)=>{const k=t.toLowerCase().indexOf(q);return `<button type="button" data-n="${esc(t)}" class="${j?"":"on"}">${esc(t.slice(0,k))}<b>${esc(t.slice(k,k+q.length))}</b>${esc(t.slice(k+q.length))}<small>${c}번</small></button>`}).join("");box.hidden=false}
+function roPickSug(box,t){const inp=box.previousElementSibling;inp.value=(box.dataset.pre||"")+t;RO.draft.legs[+inp.closest(".ro-leg").dataset.i].game=inp.value;roHideSug(box);inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length)}
+
+// ── 그리기
+function roCurve(xs){const svg=document.getElementById("roCurve");if(!svg)return;const W=svg.clientWidth||320,H=96;svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const st=xs.filter(x=>x.st!=="w").slice().reverse();
+  if(st.length<2){svg.innerHTML=`<text x="0" y="${H/2}" fill="#C7D3EE" font-size="12">정산된 배팅이 2건 넘으면 누적 손익 흐름이 그려져요</text>`;return}
+  let c=0;const p=[0,...st.map(x=>c+=x.pl)],mn=Math.min(0,...p),mx=Math.max(0,...p),rg=mx-mn||1;
+  const X=i=>4+i*(W-8)/(p.length-1),Y=v=>4+(mx-v)/rg*(H-8);
+  const d=p.map((v,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1)).join("");
+  svg.innerHTML=`<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#C7D3EE" stroke-opacity=".5" stroke-dasharray="3 4"/><path d="${d}L${X(p.length-1)} ${Y(0)}L${X(0)} ${Y(0)}Z" fill="#F5C518" fill-opacity=".14"/><path d="${d}" fill="none" stroke="${c>=0?"#F5C518":"#FFB4AE"}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(p.length-1)}" cy="${Y(c)}" r="4.5" fill="${c>=0?"#F5C518":"#FFB4AE"}"/>`}
+function roPaint(){
+  const all=roItems(),xs=all.filter(x=>roIn(x.date)),s=roStats(xs);
+  const noAmt=BETS.filter(b=>!b.man&&!(+b.amt>0));
+  const list=xs.filter(x=>(!RO.fs||x.sp.includes(RO.fs))&&(!RO.fr||x.st===RO.fr));
+  const per=[["all","전체"],["month","이번 달"],["last","지난 달"],["week","최근 7일"]].map(([k,t])=>`<button type="button" data-per="${k}" class="${RO.per===k?"on":""}">${t}</button>`).join("");
+  const hero=`<div class="ro-hero"><div class="t"><b>나의 수익률</b><div class="ro-per">${per}</div></div>
+    <div><small class="ro-hs">순손익</small><div class="ro-pl ${roCl(s.pl)}">${roSg(s.pl)}</div><div class="ro-roi">수익률 <b>${roPc(s.roi)}</b> · 정산 ${s.n}건</div></div>
+    <svg id="roCurve" aria-label="누적 손익 흐름"></svg>
+    <div class="ro-kp"><div><small>배팅 적중률</small><b>${roHp(s.hit)}</b><em>적중 ${s.w} · 미적중 ${s.l}</em></div><div><small>경기 적중률</small><b>${roHp(s.leg)}</b><em>${s.lw+s.ll}경기 중 ${s.lw}</em></div>
+    <div><small>총 배팅금</small><b>${roWon(s.stake)}</b><em>받은 돈 ${roWon(s.ret)}</em></div><div><small>결과 대기</small><b>${roWon(s.pend)}</b><em>${s.pn}건</em></div></div></div>`;
+  const na=noAmt.length?`<div class="hm-card ro-box"><div class="hm-h"><h2>금액을 넣어 주세요</h2><small>나의 배팅 조합 ${noAmt.length}개</small></div>
+    <p class="ro-note">금액을 넣은 조합만 수익률에 들어가요. 배트맨 배당이 사이트와 다르면 배당도 고치고, 보너스가 있으면 넣어 주세요. 결과는 경기가 끝나면 자동으로 채점돼요.</p>
+    ${noAmt.slice(0,RO.allNo?999:3).map(roSocRow).join("")}${noAmt.length>3&&!RO.allNo?`<button type="button" class="ro-more" data-allno>${noAmt.length-3}개 더 보기</button>`:""}</div>`:"";
+  const form=RO.form||RO.ed?`<form id="roF" class="hm-card ro-box" autocomplete="off" novalidate></form>`:`<button type="button" class="ro-open" data-fopen>+ 직접 기록하기 <small>농구·야구 등 다른 종목, 사이트에 없는 경기</small></button>`;
+  const tabs=[["date","날짜별"],["sport","종목별"],["league","리그별"],["fold","폴더별"],["type","종류별"]].map(([k,t])=>`<button type="button" data-rtab="${k}" class="${RO.tab===k?"on":""}">${t}</button>`).join("");
+  const ana=`<div class="hm-card ro-box"><div class="hm-h"><h2>어디서 벌고 잃었나</h2></div><div class="ro-tabs">${tabs}</div><div id="roRows">${roRows(xs)}</div></div>`;
+  const sel=(k,o,v)=>`<select class="ro-sel" data-lf="${k}">${o.map(([a,t])=>`<option value="${a}"${a===v?" selected":""}>${t}</option>`).join("")}</select>`;
+  const lst=`<div class="ro-box2"><div class="hm-h"><h2>기록</h2><small>${list.length}건</small></div>
+    <div class="ro-fl">${sel("fs",[["","모든 종목"],...RO_SP.map(a=>[a,a])],RO.fs)}${sel("fr",[["","모든 결과"],["w","대기"],["h","적중"],["m","미적중"],["v","적특"]],RO.fr)}</div>
+    ${list.length?list.slice(0,RO.shown).map(roCard).join(""):`<div class="hm-empty"><b>아직 기록이 없어요</b><span>나의 배팅 조합에 금액을 넣거나 직접 기록해 보세요</span></div>`}
+    ${list.length>RO.shown?`<button type="button" class="ro-more" data-more>더 보기</button>`:""}</div>`;
+  app.innerHTML=`<div class="ro"><div class="ro-c">${hero}${na}${form}</div><div class="ro-c">${ana}${lst}</div></div>`;
+  if(RO.form||RO.ed)roDrawForm();
+  roCurve(xs);
+  const ed=document.querySelector(".ro-ed");if(ed)roEdCalc(ed);
+}
+async function renderRoi(){
+  if(!SYNC&&BETS.length)await syncPush();else await syncPull(false);
+  await roPrep();
+  if(!RO.draft)RO.draft=roDraft();
+  if(!BETS.length)RO.form=true;
+  roPaint();
+}
+const roOn=()=>route().v==="roi";
+app.addEventListener("click",e=>{if(!roOn())return;const t=e.target.closest("button");if(!t)return;const D=t.dataset;
+  const sb=t.closest(".ro-sug");if(sb){roPickSug(sb,D.n);return}
+  if(D.per){RO.per=D.per;RO.shown=30;roPaint();return}
+  if(D.rtab){RO.tab=D.rtab;const xs=roItems().filter(x=>roIn(x.date));document.getElementById("roRows").innerHTML=roRows(xs);document.querySelectorAll("[data-rtab]").forEach(b=>b.classList.toggle("on",b===t));return}
+  if("allno" in D){RO.allNo=true;roPaint();return}
+  if("more" in D){RO.shown+=30;roPaint();return}
+  if("fopen" in D){RO.form=true;roPaint();document.getElementById("roF")?.scrollIntoView({behavior:"smooth",block:"start"});return}
+  if("fclose" in D){RO.form=false;roPaint();return}
+  if("fcan" in D){RO.ed=null;RO.draft=roDraft();roPaint();return}
+  if(D.soc){RO.soc=RO.soc===+D.soc?null:+D.soc;roPaint();document.querySelector(".ro-ed")?.scrollIntoView({behavior:"smooth",block:"center"});return}
+  if("ecan" in D){RO.soc=null;roPaint();return}
+  if(D.eq!=null){const ed=t.closest(".ro-ed"),a=ed.querySelector("[data-ea]"),c=roNum(a.value);a.value=D.eq==="0"?"":roFmt((isFinite(c)?c:0)+ +D.eq);roEdCalc(ed);return}
+  if("esave" in D){const ed=t.closest(".ro-ed"),b=BETS.find(z=>z.id===+ed.dataset.sid);if(!b)return;const er=ed.querySelector("[data-ee]");
+    const amt=roNum(ed.querySelector("[data-ea]").value),be=ed.querySelector("[data-eb]"),bon=be?roNum(be.value):NaN;
+    const ods=b.legs.map((L,i)=>roNum(ed.querySelector(`[data-eo="${i}"]`).value));
+    const miss=!(amt>0)?"배팅금액을 넣어 주세요.":ods.some(o=>!(o>1))?"배당은 1보다 큰 숫자로 넣어 주세요.":be&&be.value.trim()!==""&&!(bon>1&&bon<2)?"보너스 배당은 1.05처럼 1과 2 사이 숫자로 넣거나 비워 두세요.":"";
+    if(miss){er.textContent=miss;return}
+    b.amt=Math.round(amt);b.bon=bon>1&&bon<2?Math.round(bon*1000)/1000:null;
+    b.legs.forEach((L,i)=>{const o=Math.round(ods[i]*100)/100;if(L.od&&Math.abs(o-(+L.od))<0.005)delete L.bod;else L.bod=o});
+    b.u=Date.now();RO.soc=null;roSave();toast("수익률에 넣었어요");roPaint();return}
+  if("sx" in D){const b=BETS.find(z=>z.id===+t.closest(".ro-slip").dataset.id);if(!b||!confirm("이 조합을 수익률에서 뺄까요? (나의 배팅에는 그대로 남아요)"))return;b.amt=null;b.u=Date.now();roSave();roPaint();return}
+  if(D.r){const b=BETS.find(z=>z.id===+t.closest(".ro-slip").dataset.id),L=b&&b.legs[+D.li];if(!L||L.res===D.r)return;L.res=D.r;b.u=Date.now();roSave();roPaint();return}
+  if("me" in D){const b=BETS.find(z=>z.id===+t.closest(".ro-slip").dataset.id);if(!b)return;RO.ed=b.id;
+    RO.draft={date:b.date,amt:roFmt(b.amt),total:b.total?String(b.total):"",bon:b.bon?String(b.bon):"",legs:b.legs.map(L=>({...L,line:L.line==null?"":String(L.line),od:String(L.od),hc:L.type==="핸디"&&L.line!=null&&L.line!==""&&!RO_HC.includes(+L.line)}))};
+    roPaint();document.getElementById("roF")?.scrollIntoView({behavior:"smooth",block:"start"});return}
+  if("mx" in D){const id=+t.closest(".ro-slip").dataset.id;if(!confirm("이 기록을 지울까요?"))return;BETS=BETS.filter(z=>z.id!==id);DELS.push(id);LS.set("msf_del",DELS);roSave();roPaint();return}
+  if("addleg" in D){const d=RO.draft;d.legs.push(roNewLeg({sport:d.legs[d.legs.length-1]?.sport}));roDrawForm();const ls=document.querySelectorAll(".ro-leg");ls[ls.length-1].scrollIntoView({behavior:"smooth",block:"nearest"});return}
+  if("rm" in D){RO.draft.legs.splice(+t.closest(".ro-leg").dataset.i,1);roDrawForm();return}
+  if(D.q!=null){const d=RO.draft,c=roNum(d.amt);d.amt=D.q==="0"?"":roFmt((isFinite(c)?c:0)+ +D.q);document.getElementById("roAmt").value=d.amt;roCalcForm();return}
+});
+app.addEventListener("pointerdown",e=>{if(roOn()&&e.target.closest(".ro-sug"))e.preventDefault()});
+app.addEventListener("input",e=>{if(!roOn())return;const t=e.target,d=RO.draft;
+  if(t.closest(".ro-ed")){if(t.matches("[data-ea]")){const n=roNum(t.value);if(isFinite(n))t.value=roFmt(n)}roEdCalc(t.closest(".ro-ed"));return}
+  if(t.id==="roDate"){d.date=t.value;return}
+  if(t.id==="roAmt"){const n=roNum(t.value);if(isFinite(n))t.value=roFmt(n);d.amt=t.value;roCalcForm();return}
+  if(t.id==="roTot"){d.total=t.value;roCalcForm();return}
+  if(t.id==="roBon"){d.bon=t.value;roCalcForm();return}
+  const k=t.dataset.k;if(k){d.legs[+t.closest(".ro-leg").dataset.i][k]=t.value;if(k==="game")roSug(t);roCalcForm()}});
+app.addEventListener("change",e=>{if(!roOn())return;const t=e.target;
+  if(t.dataset.lf){RO[t.dataset.lf]=t.value;RO.shown=30;roPaint();return}
+  if(t.type!=="radio"||!t.closest("#roF"))return;const [p,i]=t.name.split("-"),L=RO.draft.legs[+i];if(!L)return;
+  if(p==="rh"){if(t.value==="custom"){L.hc=true;L.line=""}else{L.hc=false;L.line=t.value}roDrawForm();
+    const f=L.hc?document.querySelector(`.ro-leg[data-i="${i}"] [data-k=line]`):document.querySelector(`input[name="rh-${i}"]:checked`);f&&f.focus();return}
+  const key={rs:"sport",rt:"type",rp:"pick",rr:"res"}[p];if(!key)return;L[key]=t.value;
+  if(key==="type"){const ok=L.type==="언오버"?["오버","언더"]:["승","무","패"];if(!ok.includes(L.pick))L.pick="";L.line="";L.hc=false;roDrawForm();document.querySelector(`input[name="rt-${i}"]:checked`)?.focus();return}
+  roCalcForm()});
+app.addEventListener("keydown",e=>{if(!roOn()||e.target.dataset.k!=="game")return;const box=e.target.nextElementSibling;if(!box||box.hidden)return;
+  const bs=[...box.children];let j=bs.findIndex(b=>b.classList.contains("on"));
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();bs[j]&&bs[j].classList.remove("on");j=(j+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length;bs[j].classList.add("on")}
+  else if(e.key==="Enter"&&bs[j]){e.preventDefault();roPickSug(box,bs[j].dataset.n)}
+  else if(e.key==="Escape")roHideSug(box)});
+app.addEventListener("focusout",e=>{if(!roOn()||e.target.dataset.k!=="game")return;const t=e.target,box=t.nextElementSibling;setTimeout(()=>{if(document.activeElement!==t)roHideSug(box)},150)});
+app.addEventListener("submit",e=>{if(!roOn()||e.target.id!=="roF")return;e.preventDefault();const d=RO.draft,n=d.legs.length,er=document.getElementById("roErr");
+  const amt=roNum(d.amt),tot=roNum(d.total),bon=roNum(d.bon);let miss="";
+  if(!d.date)miss="날짜를 넣어 주세요.";
+  d.legs.forEach((L,i)=>{if(miss)return;const w=n>1?`경기 ${i+1}: `:"";
+    if(!L.sport)miss=w+"종목을 골라 주세요.";else if(!L.type)miss=w+"베팅 종류를 골라 주세요.";else if(L.type==="핸디"&&String(L.line).trim()==="")miss=w+"핸디 기준점을 골라 주세요.";
+    else if(L.type!=="승무패"&&String(L.line).trim()!==""&&!isFinite(roNum(L.line)))miss=w+"기준점은 숫자로 넣어 주세요.";else if(!L.pick)miss=w+"내 픽을 골라 주세요.";else if(!(roNum(L.od)>1))miss=w+"배당을 1보다 큰 숫자로 넣어 주세요."});
+  if(!miss&&!(amt>0))miss="배팅금액을 넣어 주세요.";
+  if(!miss&&n>1&&String(d.total).trim()!==""&&!(tot>1))miss="총 배당은 1보다 큰 숫자로 넣거나 비워 두세요.";
+  if(!miss&&n>1&&String(d.bon).trim()!==""&&!(bon>1&&bon<2))miss="보너스 배당은 1.05처럼 1과 2 사이 숫자로 넣거나 비워 두세요.";
+  if(miss){er.textContent=miss;return}
+  const old=RO.ed&&BETS.find(z=>z.id===RO.ed),k=kst(new Date().toISOString());
+  const b={id:old?old.id:Date.now(),man:true,u:Date.now(),at:old?old.at:`${k.getUTCMonth()+1}/${k.getUTCDate()} ${String(k.getUTCHours()).padStart(2,"0")}:${String(k.getUTCMinutes()).padStart(2,"0")}`,
+    date:d.date,amt:Math.round(amt),total:n>1&&tot>1?Math.round(tot*100)/100:null,bon:n>1&&bon>1&&bon<2?Math.round(bon*1000)/1000:null,
+    legs:d.legs.map(L=>({sport:L.sport,game:String(L.game||"").trim(),type:L.type,line:L.type!=="승무패"&&String(L.line).trim()!==""?roNum(L.line):null,pick:L.pick,od:Math.round(roNum(L.od)*100)/100,res:L.res||"대기"}))};
+  if(old)BETS[BETS.indexOf(old)]=b;else BETS.unshift(b);
+  const keep=d.legs[0].sport;RO.ed=null;RO.draft=roDraft();RO.draft.legs[0].sport=keep;RO.draft.date=d.date;
+  roSave();toast(old?"고친 내용을 저장했어요":"기록했어요");roPaint()});
 // ── 추천: 첫 픽 중 상성·흐름이 둘 다 그 픽을 받쳐주는 경기만 모아 보기
 // ── 로또픽: 한 회차 경기들의 모든 후보(승·무·패, 핸디, 언오버)로 목표 배당 이상 다폴더(최대 10)를 만들고, 맞을 확률이 높은 순으로
 let LT={day:null,target:100,res:[],all:[]};
@@ -1862,7 +2215,7 @@ async function renderCupRec(){
   h+=`<div class="small" style="margin-top:10px">지난 경기 시험: 이번 시즌 컵 경기를 지금 모델로 다시 분석해 채점한 결과 (174경기 ${pctR(T.all[1])}). 12/17부터 리그와 같은 기준으로 컵대회 추천도 따로 내요.</div>`;
   app.innerHTML=h+`<div class="note" style="margin-top:6px">갱신 ${esc(R.updated||"")}</div></div>`;
 }
-function route(){const h=location.hash||"#/";let m;if(h.startsWith("#/cuprec"))return{v:"cuprec"};if(h.startsWith("#/rec"))return{v:"rec"};if(h.startsWith("#/my"))return{v:"my"};if(h.startsWith("#/picks"))return{v:"picks"};if(m=h.match(/^#\/g\/(\d+)/))return{v:"game",id:m[1]};if(h.startsWith("#/report"))return{v:"report"};if(h.startsWith("#/notes"))return{v:"notes"};if(m=h.match(/^#\/d\/(\d{4}-\d\d-\d\d)/))return{v:"list",d:m[1]};if(h.startsWith("#/games"))return{v:"list"};return{v:"home"}}
+function route(){const h=location.hash||"#/";let m;if(h.startsWith("#/roi"))return{v:"roi"};if(h.startsWith("#/cuprec"))return{v:"cuprec"};if(h.startsWith("#/rec"))return{v:"rec"};if(h.startsWith("#/my"))return{v:"my"};if(h.startsWith("#/picks"))return{v:"picks"};if(m=h.match(/^#\/g\/(\d+)/))return{v:"game",id:m[1]};if(h.startsWith("#/report"))return{v:"report"};if(h.startsWith("#/notes"))return{v:"notes"};if(m=h.match(/^#\/d\/(\d{4}-\d\d-\d\d)/))return{v:"list",d:m[1]};if(h.startsWith("#/games"))return{v:"list"};return{v:"home"}}
 async function render(){
   const r=route();
   const tabV=r.v==="game"||r.v==="list"?"list":r.v==="picks"||r.v==="cuprec"?"report":r.v==="notes"?"home":r.v;
@@ -1876,6 +2229,7 @@ async function render(){
     else if(r.v==="picks") await renderPicks();
     else if(r.v==="rec") await renderRec();
     else if(r.v==="my") await renderMy();
+    else if(r.v==="roi") await renderRoi();
     else if(r.v==="notes") await renderNotes();
     else if(r.v==="cuprec") await renderCupRec();
     else await renderReport();

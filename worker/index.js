@@ -144,7 +144,7 @@ export default {
       }
       if (req.method === "POST") {
         const body = await req.text();
-        if (body.length > 300000) return json({ ok: false, err: "너무 큼" }, 413);
+        if (body.length > 2000000) return json({ ok: false, err: "너무 큼" }, 413);
         let b; try { b = JSON.parse(body); } catch (e) { return json({ ok: false, err: "형식 오류" }, 400); }
         if (!/^[A-Z2-9]{8}$/.test(b.c || "")) return json({ ok: false, err: "코드 오류" }, 400);
         const key = "bets:" + b.c;
@@ -156,7 +156,7 @@ export default {
           const o = m[x.id]; if (!o || (x.u || 0) > (o.u || 0)) m[x.id] = x;
         }
         const ds = new Set(del);
-        const bets = Object.values(m).filter(x => !ds.has(x.id)).sort((a, z) => z.id - a.id).slice(0, 300);
+        const bets = Object.values(m).filter(x => !ds.has(x.id)).sort((a, z) => z.id - a.id).slice(0, 2000);
         const out = { bets, del, at: Date.now() };
         await env.KV.put(key, JSON.stringify(out));
         return json({ ok: true, ...out });
