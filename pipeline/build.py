@@ -452,7 +452,21 @@ def cup_rec_ok(p, m, T1):
     return ""
 
 
+def val_ok(p, comp):
+    """12-18 배당 1.7+ 추천 (사용자 허락, valtest 1,626경기): 첫 픽이 핸디 −0.5·−1이고 배당 1.7 이상
+    → 111개 68.5% +26.5% (앞 +28.6 / 뒤 +24.7), 챔피언십·A리그 빼면 102개 +28.6%. 기존 추천과 따로 셈."""
+    f = p.get("first") or {}
+    if comp in CUPS or comp in NOSTAT or comp in REC_SKIP or is_pass(p):
+        return False
+    if f.get("mkt") != "핸디" or f.get("line") is None or float(f["line"]) not in (-0.5, -1.0):
+        return False
+    if not f.get("od") or f["od"] < 1.7:
+        return False
+    return bool(p.get("lineup") or p.get("risk") == "무관")
+
+
 def rec_any(pk, m, T1):
+    pk["vrec"] = val_ok(pk, m["comp"])
     if m["comp"] in CUPS:
         why = cup_rec_ok(pk, m, T1)
         pk["crw"] = why or None
@@ -678,7 +692,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 "state": m["state"], "detail": m.get("detail"), "done": m["done"],
                 "score": {"h": m.get("hs"), "a": m.get("as")} if m.get("hs") is not None and m["state"] != "pre" else None,
                 "h": team_js(m["h"]), "a": team_js(m["a"]),
-                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od", "rec", "cl", "sub", "manual", "drop", "g4", "flow", "crw")} if pk else None,
+                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od", "rec", "cl", "sub", "manual", "drop", "g4", "flow", "crw", "vrec")} if pk else None,
                 "c": cands,
                 "pro": ((pk.get("first") or pk).get("pro") if pk else None),
                 "has": os.path.exists(gfile),
@@ -943,6 +957,10 @@ def record(picks):
                   "test": {"all": [174, 0.483], "comp": {"카라바오컵": [84, 0.488], "코파델레이": [59, 0.508], "코파이탈리아": [31, 0.419]}},
                   "recent": [{"d": p["date"], "c": CUPS.get(p["comp"]), "m": f"{p['h']} - {p['a']}", "pick": p["label"], "mkt": p["mkt"],
                               "s": p.get("score"), "res": p["res"]} for p in sorted(cf, key=lambda p: p["date"] or "", reverse=True)[:30]]}
+    # 12-18: 배당 1.7+ 추천 성적 (기존 추천과 따로)
+    _vf = [p["first"] for p in picks.values() if p.get("vrec") and p.get("first") and p["first"].get("res") is not None]
+    _vp = [((x.get("od") or 0) - 1) * x["res"] if x["res"] > 0 else x["res"] for x in _vf if x["res"] != 0]
+    out["vrec"] = dict(agg(_vf), roi=round(sum(_vp) / len(_vf), 3) if _vf else None)
     # 12-17: 컵대회 추천 성적 (리그 추천과 따로)
     _cg = [(e, p) for e, p in allp.items() if p.get("comp") in CUPS and p.get("first") and p["first"].get("res") is not None]
     out["cup"]["rec"] = {"모델 추천": agg([p["first"] for e, p in _cg if p.get("rec") and not p.get("manual")]),
