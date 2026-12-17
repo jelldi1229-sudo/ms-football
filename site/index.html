@@ -904,7 +904,8 @@ function startLive(){if(liveTimer)return;pollLive();liveTimer=setInterval(()=>{i
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const GOBJ={}; let SLIP=LS.get("msf_slip",[]), BETS=LS.get("msf_bets",[]), slipOpen=false;
 const kday=s=>{const d=kst(s);return d.toISOString().slice(0,10)};
-const bday=s=>new Date(Date.parse(s)+9*3600e3-10*3600e3).toISOString().slice(0,10); // 회차(한국 시간 오전 10시 기준)
+const bday=s=>new Date(Date.parse(s)+9*3600e3-10*3600e3+864e5).toISOString().slice(0,10); // 회차: 한국 시간 오전 10시 기준, 새벽이 끝나는 날짜로 부름 (17일 낮 ~ 18일 새벽 = 18일 회차, 12-17 사용자 규칙)
+const rlab=d=>{const [y,m,dd]=d.split("-").map(Number);const t=new Date(Date.UTC(y,m-1,dd)),p=new Date(t.getTime()-864e5);return {t:`${m}월 ${dd}일 회차`,r:`${p.getUTCMonth()+1}/${p.getUTCDate()} 낮 ~ ${m}/${dd} 새벽`}};
 const canAdd=g=>g.pick&&g.state==="pre"&&Date.parse(g.kick)>Date.now()&&!(LIVE[g.eid]&&LIVE[g.eid].state!=="pre");
 const MKLEG={}; // 경기 상세 시장별 확률에서 직접 고른 픽
 const legOf=(g,w)=>{if(w&&w.startsWith("m:")){const m=(MKLEG[String(g.eid)]||{})[w];if(m)return {eid:String(g.eid),w,comp:g.comp,compKo:g.compKo,kick:g.kick,h:g.h.ko,a:g.a.ko,mkt:m.mkt,sel:m.sel,label:m.label,line:m.line,od:m.od,fin:m.fin,rec:false,custom:true}}const p=g.pick,f=w==="n"?p:(p.first||p);return {eid:String(g.eid),w,comp:g.comp,compKo:g.compKo,kick:g.kick,h:g.h.ko,a:g.a.ko,mkt:f.mkt,sel:f.sel,label:f.label,line:f.line,od:f.od||null,fin:f.fin!=null?f.fin:f.p,rec:!!p.rec}};
@@ -1204,8 +1205,8 @@ async function renderRec(){
   const ccard=(t,c,locked)=>`<div class="card cbox">${chead(t,c,locked)}${c.legs.map(L=>cline(L,false)).join("")}${c.sub?cline(c.sub,true):""}${locked&&c.locked_at?`<div class="small" style="color:var(--mute);margin-top:4px">${esc(c.locked_at)} 첫 경기 시작으로 고정</div>`:""}</div>`;
   const PASSBOX=`<div class="card empty" style="padding:14px"><span class="passb">패스</span> 조건에 맞는 조합이 없어요. 억지로 만들지 않고 쉬어요.</div>`;
   const U=CB.upcoming||[], DAYS=CB.days||[];
-  const dlab=d=>{const [y,m,dd]=d.split("-").map(Number);const t=new Date(Date.UTC(y,m-1,dd));return `${m}월 ${dd}일 회차`+` <small style="font-weight:600;color:var(--sub)">(${m}/${dd} 낮 ~ ${new Date(t.getTime()+864e5).getUTCMonth()+1}/${new Date(t.getTime()+864e5).getUTCDate()} 새벽, ${DOW[t.getUTCDay()]})</small>`};
-  h+=`<div class="small" style="margin:10px 2px 0;color:var(--mute)">조합은 같은 회차 경기끼리만 묶어요. 회차는 한국 시간 오전 10시 기준이에요(13일 낮·저녁 ~ 14일 새벽 = 13일 회차).</div>`;
+  const dlab=d=>{const L=rlab(d);return `${L.t} <small style="font-weight:600;color:var(--sub)">(${L.r})</small>`};
+  h+=`<div class="small" style="margin:10px 2px 0;color:var(--mute)">조합은 같은 회차 경기끼리만 묶어요. 회차는 한국 시간 오전 10시 기준이고, 새벽이 끝나는 날로 불러요(17일 낮·저녁 ~ 18일 새벽 = 18일 회차).</div>`;
   if(!DAYS.length) h+=`<div class="rsec"><b>조합</b><span>0개</span></div>`+PASSBOX;
   DAYS.forEach(([d,n,lgs])=>{
     const UD=U.filter(c=>c.day===d), c2=UD.filter(c=>!c.league&&c.kind==="two"), c3=UD.filter(c=>!c.league&&c.kind==="three");
@@ -1223,7 +1224,7 @@ async function renderRec(){
     }
   });
   h+=`<div class="small" style="margin:4px 2px 0;color:var(--mute)">'모두 맞을 확률'은 각 픽 최종 확률을 곱한 값이에요. 확정 전 픽은 라인업이 나온 뒤 패스로 바뀌면 조합에서 빠져요.</div>`;
-  const dkey=g=>{const d=kst(g.kick);return (d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+DOW[d.getUTCDay()]+")"};
+  const dkey=g=>{const L=rlab(bday(g.kick));return `${L.t} <small style="font-weight:600;color:var(--sub)">(${L.r})</small>`};
   const sect=(title,sub,list)=>{
     let s=`<div class="rsec"><b>${title}</b><span>${list.length}경기</span></div><div class="small rsub">${sub}</div>`;
     if(!list.length) return s+`<div class="card empty" style="padding:14px">지금은 없어요.</div>`;

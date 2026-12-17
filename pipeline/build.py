@@ -762,9 +762,9 @@ def combos(picks, byid, now):
                         out.append({"kind": "three", "league": lg, "legs": [P[i], P[j], P[k]], "od": round(od, 3),
                                     "pr": round(P[i]["fin"] * P[j]["fin"] * P[k]["fin"], 4)})
         return top(out, lim, seen)
-    # 회차: 한국 시간 오전 10시 기준 (13일 낮·저녁 ~ 14일 새벽 = 13일 회차). 같은 회차 경기끼리만 묶음
+    # 회차: 한국 시간 오전 10시 기준, 새벽이 끝나는 날짜로 부름 (17일 낮·저녁 ~ 18일 새벽 = 18일 회차, 12-17 사용자 규칙). 같은 회차 경기끼리만 묶음
     def bday(L):
-        return (parse_utc(L["kick"]).astimezone(KST) - dt.timedelta(hours=10)).strftime("%Y-%m-%d")
+        return (parse_utc(L["kick"]).astimezone(KST) - dt.timedelta(hours=10) + dt.timedelta(days=1)).strftime("%Y-%m-%d")
     for L in pool:
         L["day"] = bday(L)
     up = []
