@@ -463,6 +463,10 @@ body.hm .wrap{max-width:1440px}
 
 /* 서브 픽 · 점수 시나리오 */
 .madd{width:30px;height:26px;border-radius:8px;border:1.5px solid #1A44A8;background:var(--card);color:#1A44A8;font-weight:900;font-size:14px;line-height:1;cursor:pointer}.madd.on{background:#1A44A8;color:#fff}td.mc{text-align:center}
+.rbx{margin:6px 0 2px;font-size:12px}.rbx summary{cursor:pointer;opacity:.95}.rbx summary b{color:var(--gold)}.rbx summary small{opacity:.6;margin-left:4px}
+.rbr{display:flex;gap:6px;align-items:flex-start;margin-top:5px;line-height:1.35}.rbr small{opacity:.6}
+.rbu,.rbd{flex:none;font-size:10.5px;font-weight:800;border-radius:5px;padding:1px 6px}.rbu{background:#DCFCE7;color:#166534}.rbd{background:#FEE2E2;color:#991B1B}
+.rbn{margin-top:6px;font-size:11px;opacity:.7}
 .uwb{display:inline-flex;align-items:center;font-size:11px;font-weight:800;border-radius:5px;padding:1px 7px;background:#FFEDD5;color:#9A3412;white-space:nowrap}
 .pwdl{width:100%;max-width:420px;margin:12px auto 0}.pwdl .wt{font-size:11px;font-weight:700;color:var(--sub);text-align:center;margin-bottom:5px}.pwdl .wb{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}.pwdl .wb i.c0{background:#1A44A8}.pwdl .wb i.c1{background:#C7D3EE}.pwdl .wb i.c2{background:#F5C518}
 .pwdl .wl{display:flex;justify-content:space-between;margin-top:6px;gap:4px}.pwdl .wl span{display:flex;flex-direction:column;font-size:11px;font-weight:700;color:var(--sub);line-height:1.25;min-width:0}.pwdl .wl span b{font-size:20px;font-weight:900;color:var(--ink)}
@@ -1310,6 +1314,7 @@ async function renderGame(eid){
    ${(L?L.state:(DG&&DG.state)||G.state)!=="post"?`<div style="text-align:center;margin-top:12px"><button id="gbell" aria-label="즐겨찾기·골 알림" class="gbell${FOL[String(G.eid)]?" on":""}" onclick="toggleGoal('${G.eid}',event)">${BELL}<span>${FOL[String(G.eid)]?"즐겨찾기 됨":"즐겨찾기"}</span></button></div>`:""}
    </div><div id="htbox"></div>`;
   if(!NOTES)NOTES=await J("data/notes.json?z="+Date.now()).catch(()=>null);
+  let RECS=[];
   {const T=await loadTrec(), tm=T&&T.teams||{};
    // 상황 기록(직전 결과·휴식·상대 강도)은 이 경기에 해당할 때만
    const pickT=(id,v)=>{const x=tm[String(id)];if(!x)return [];const nx=x.next&&String(x.next.eid)===String(G.eid)?x.next.ctx||[]:[];
@@ -1317,6 +1322,7 @@ async function renderGame(eid){
      const all=[...ns,...x.items.filter(it=>!(v==="h"?/원정/.test(it.scope):/홈/.test(it.scope))&&(!it.ctx||nx.includes(it.ctx)))],seen=new Set();
      return all.filter(it=>!seen.has(it.text)&&seen.add(it.text)).sort((a,b)=>b.s-a.s).slice(0,6)};
    const hs=pickT(G.h.id,"h"),as=pickT(G.a.id,"a"),h2=((NOTES&&NOTES.items)||[]).filter(x=>String(x.eid)===String(G.eid)&&x.scope==="상대 전적");
+   RECS=hs.map(it=>[it,true]).concat(as.map(it=>[it,false]),h2.map(it=>[it,String(it.tid)===String(G.h.id)]));
    const col=(t,xs,v)=>`<div class="tr-col"><div class="tr-ch">${t.logo?img(t,"nl"):""}<b>${esc(t.ko)}</b><span>${v}</span></div>${xs.map(nrow).join("")||'<div class="small">눈에 띄는 기록 없음</div>'}</div>`;
    if(hs.length||as.length||h2.length)h+=`<div class="card pad"><h2 style="margin:0 0 8px">눈여겨볼 기록 <span class="small">참고용 · 모델과 별개 · <a href="#/notes">전 구단 기록 ›</a></span></h2><div class="tr-two">${col(G.h,hs,"홈 쪽 기록")}${col(G.a,as,"원정 쪽 기록")}</div>${h2.length?`<div class="tr-col" style="margin-top:10px">${h2.map(nrow).join("")}</div>`:""}</div>`}
   // 픽: 첫 픽(고정)이 메인, 지금 판단은 달라졌을 때 따로
@@ -1326,6 +1332,7 @@ async function renderGame(eid){
    ${isO35(F)?`<div style="margin:4px 0"><span class="uwb">오버 3.5 주의</span> <span style="font-size:11px;opacity:.85">지금 모델로 지난 경기를 다시 봤을 때 오버 3.5 픽은 24경기 중 7경기만 맞았어요 (29%).</span></div>`:""}
    ${F.luck&&F.luck.y&&F.res!=null&&F.res<0?`<div class="lkwhy"><b>억까</b> — 아래 '결과 복기'에 이유가 있어요</div>`:""}
    <div class="meta"><span>최종 확률 <b>${pct(F.fin!=null?F.fin:F.p)}</b></span><span>모델 ${pct(F.p)}</span>${F.imp!=null?`<span>배당 ${pct(F.imp)}</span><span>모델−배당 ${sgn(Math.round(F.edge*1000)/10)}%p</span>`:`<span>배당 없음(모델만)</span>`}${F.gap!=null?`<span>모델 기대값의 라인 대비 ${sgn(F.gap)}골</span>`:""}</div>
+   ${recBox(F,RECS,an.lam)}
    ${same?`<div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"gon":"goff"}">${g}</span>`).join("")}<span class="gcnt">그림 ${F.aligned!=null?F.aligned:an.story.aligned}/5</span>${hasF?chgTag(F.aligned,an.story.aligned,stt.at,true):""}</div>`:`<div class="grps"><span class="gcnt">그림 ${F.aligned}/5</span></div>`}
    ${same&&hasF?`<div style="font-size:11px;color:#DCE5FA">${stt.lineup?"라인업 반영 후에도":"지금 데이터로 다시 봐도"} 같은 픽 · 지금 최종 확률 ${pct(p.fin)}</div>`:""}
    <div style="font-size:11px;opacity:.8">최종 확률 = 모델 분석 50% + 배당 50%. 이번 시즌 검증에서 같은 방향 갈래 3개 이상인 픽 적중률 65%대, 2개 이하는 51%대.</div></div>`;
@@ -1399,6 +1406,18 @@ async function renderGame(eid){
 }
 // ── 전반 끝 기준: 전반 점수 + 경기 전 기대 득점의 후반 몫(시험 1,607경기: 승무패는 전체 평균표보다 잘 맞음, 2.5골은 표와 반반)
 let HTST=null, HTD={};
+// 12-17 눈여겨볼 기록 ↔ 픽: 점수 시나리오(기대 득점 포아송)에서 기록대로 되는 경우와 픽이 맞는 경우가 같이 일어나면 받쳐 줌(같이 일어날 확률/따로 곱 1.1 이상), 엇갈리면 반대(0.9 이하). notes.support와 같은 계산
+const KPJ={"승":(f,a)=>f>a,"패":(f,a)=>f<a,"무패":(f,a)=>f>=a,"무승":(f,a)=>f<=a,"오버":(f,a)=>f+a>=3,"언더":(f,a)=>f+a<=2,"양팀득점":(f,a)=>f>0&&a>0,
+ "마핸":(f,a)=>f-a>=2,"플핸":(f,a)=>f-a>=-1,"무실점":(f,a)=>a===0,"무득점":(f,a)=>f===0,"다득점":(f,a)=>f>=2,"다실점":(f,a)=>a>=2,"완승":(f,a)=>f-a>=2&&a===0,"크게짐":(f,a)=>f-a<=-2};
+function evPred(k,sc){if(k==="무득점"&&/무승부$/.test(sc||""))return (f,a)=>f===0&&a===0;if(k==="무실점"&&/승리$/.test(sc||""))return (f,a)=>f>a&&a===0;return KPJ[k]}
+function recSup(it,home,pk,lam){const fn=evPred(it.kind,it.scope);if(!fn||!lam||lam.h==null||!pk)return 0;let W=0,E=0,WE=0;
+  for(let i=0;i<11;i++){const pi=htPois(+lam.h,i);for(let j=0;j<11;j++){const q=pi*htPois(+lam.a,j),e=(home?fn(i,j):fn(j,i))?1:0,w=Math.max(settleJs(pk,i,j)||0,0);W+=q*w;E+=q*e;WE+=q*w*e}}
+  if(W<=1e-6||E<0.02||E>0.98)return 0;const l=WE/(W*E);return l>=1.1?1:l<=0.9?-1:0}
+function recBox(F,R,lam){if(!R||!R.length||!lam||lam.h==null||!F||!F.mkt)return "";
+  const xs=R.map(([it,h])=>({it,v:recSup(it,h,F,lam)})).filter(x=>x.v);if(!xs.length)return "";
+  const up=xs.filter(x=>x.v>0),dn=xs.filter(x=>x.v<0);
+  const row=x=>`<div class="rbr"><span class="${x.v>0?"rbu":"rbd"}">${x.v>0?"받침":"반대"}</span><span>${esc(x.it.text||((x.it.scope||"")+" "+x.it.k+"/"+x.it.n))}</span></div>`;
+  return `<details class="rbx"><summary>눈여겨볼 기록으로 보면 · 받쳐 주는 기록 <b>${up.length}</b> · 반대 기록 <b>${dn.length}</b> <small>펼치기</small></summary>${up.concat(dn).map(row).join("")}<div class="rbn">기록대로 되면 이 픽이 맞기 쉬워지는지(받침), 어려워지는지(반대)를 점수 시나리오로 따졌어요. 참고용이고 픽은 그대로예요.</div></details>`}
 function htPois(l,k){let f=1;for(let i=2;i<=k;i++)f*=i;return Math.exp(-l)*Math.pow(l,k)/f}
 function htCalc(lh,la,hh,ha){const r={h:0,d:0,a:0,o:0,m:{}};for(let i=0;i<9;i++){const pi=htPois(lh,i);for(let j=0;j<9;j++){const q=pi*htPois(la,j),fh=hh+i,fa=ha+j;
   if(fh>fa)r.h+=q;else if(fh===fa)r.d+=q;else r.a+=q;if(fh+fa>2.5)r.o+=q;const g=fh-fa;r.m[g]=(r.m[g]||0)+q}}const s=r.h+r.d+r.a;r.h/=s;r.d/=s;r.a/=s;r.o/=s;return r}
