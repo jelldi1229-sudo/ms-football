@@ -60,7 +60,7 @@ def main(start="2026-09-20", end=None):
                      "date": m["date"], "hs": m["hs"], "as": m["as"], "bl": an.get("bl"), "mg": an.get("mg"), "db": an.get("db"),
                      "alts": p.get("alts"), "odds": o, "line": p.get("line"), "mkt": p["mkt"], "res": res, "profit": profit, "edge": p["edge"], "gap": p.get("gap"),
                      "comp": m["comp"], "aligned": an["story"]["aligned"], "p": p["p"], "fin": p.get("fin", p["p"]),
-                     "pro": an["story"].get("groups") or []})
+                     "pro": an["story"].get("groups") or [], "lam": an.get("lam"), "gdir": an.get("gdir")})
     def agg(lst):
         n = len(lst)
         if not n:

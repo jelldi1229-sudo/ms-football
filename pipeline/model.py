@@ -980,6 +980,8 @@ def analyze(m, book, R, absent_src, now, play=None):
             out["markets"]["ou"]["new"] = nu
             out["pick"] = choose_pick(out["markets"], F, hn, an, only_mkt="언오버")
     out["story"] = story(out["pick"], F, hn, an)
+    if os.environ.get("BT_GDIR"):   # 시험용: 픽 후보마다 같은 방향 그림 (기록 시험 notetest)
+        out["gdir"] = {f"{c['mkt']}:{c['sel']}": story(c, F, hn, an)["groups"] for c in out["pick"].get("alts") or []}
     return out
 
 

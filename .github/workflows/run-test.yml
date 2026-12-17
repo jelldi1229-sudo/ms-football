@@ -31,6 +31,7 @@ jobs:
         env:
           TZ: Asia/Seoul
           NO_EXT: "1"
+          BT_GDIR: "1"
           S: ${{ inputs.script }}
           APISPORTS_KEY: ${{ secrets.APISPORTS_KEY }}
         run: |

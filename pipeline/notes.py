@@ -185,6 +185,60 @@ def find(rows, comp, tk, venue=None, cut=0.12, now_ctx=None):
     return res
 
 
+# ── 기록 ↔ 픽 연결 (12-17): 기록이 말하는 일과 픽이 맞는 일이 점수 시나리오에서 같이 일어나는지(같이 일어날 확률 / 따로 곱) ──
+KP = {k: fn for k, fn, _, _ in KINDS}
+KP.update({"완승": lambda f, a: f - a >= 2 and a == 0, "크게짐": lambda f, a: f - a <= -2})
+
+
+def ev_pred(kind, scope=""):
+    if kind == "무득점" and (scope or "").endswith("무승부"):
+        return lambda f, a: f == 0 and a == 0
+    if kind == "무실점" and (scope or "").endswith("승리"):
+        return lambda f, a: f > a and a == 0
+    return KP.get(kind)
+
+
+def _pm(lam, n=11):
+    lh, la = float(lam["h"]), float(lam["a"])
+    ph = [math.exp(-lh) * lh ** i / math.factorial(i) for i in range(n)]
+    pa = [math.exp(-la) * la ** j / math.factorial(j) for j in range(n)]
+    return [(i, j, ph[i] * pa[j]) for i in range(n) for j in range(n)]
+
+
+def support(kind, scope, home, pick, lam, PM=None):
+    """+1 기록이 이 픽을 받쳐 줌, −1 반대, 0 상관없음. home=기록 주인이 홈 팀인지."""
+    import build
+    fn = ev_pred(kind, scope)
+    if not fn or not lam or lam.get("h") is None:
+        return 0
+    W = E = WE = 0.0
+    for i, j, q in PM or _pm(lam):
+        e = fn(i, j) if home else fn(j, i)
+        w = max(build.settle(pick, i, j), 0)
+        W += q * w; E += q * e; WE += q * w * e
+    if W <= 1e-6 or E < 0.02 or E > 0.98:
+        return 0
+    lift = WE / (W * E)
+    return 1 if lift >= 1.1 else (-1 if lift <= 0.9 else 0)
+
+
+def game_records(IX, m, lim=6):
+    """경기 전 기준 두 팀 기록(그 경기 쪽 범위·상황만, 팀마다 lim개) + 상대 전적. [(item, 홈 팀 기록?)]"""
+    k = parse_utc(m["date"]); out = []
+    for t, o, side in ((m["h"], m["a"], "h"), (m["a"], m["h"], "a")):
+        rows = IX.rows(t["id"], k)
+        comp = m["comp"] if m["comp"] in LEAGUES else team_comp(rows)
+        for x in find(rows, comp, MD.tko(t), venue=side, now_ctx=ctx_now(IX, t["id"], k, o["id"]))[:lim]:
+            out.append((x, side == "h"))
+    h2h = [r for r in IX.rows(m["h"]["id"], k) if r["opp"] == m["a"]["id"]][:10]
+    if len(h2h) >= 5:
+        for who in (1, -1):
+            w = sum(1 for r in h2h if (r["f"] - r["a"]) * who > 0)
+            if w / len(h2h) >= 0.7:
+                out.append((dict(kind="승", scope="상대 전적", k=w, n=len(h2h), s=round(lb(w, len(h2h)) - 0.3, 3)), who == 1))
+    return out
+
+
 def team_comp(rows):
     c = defaultdict(int)
     for r in rows[:30]:
