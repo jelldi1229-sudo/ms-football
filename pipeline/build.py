@@ -219,6 +219,41 @@ def pick_sub(an, first):
             "fin": a.get("fin"), "od": round(od, 2), "at": now_kst().strftime("%m-%d %H:%M")}
 
 
+_IX = None
+
+
+def pick_sub2(an, first, m, ms):
+    """서브 픽 (12-17 바꿈, 사용자 허락): 메인(첫 픽)과 다른 종류 중 최종 확률이 가장 높은 픽.
+    최종 확률 3%p 안 후보끼리면 '눈여겨볼 기록'이 더 받쳐 주는 쪽(notes.support 합).
+    시험 1,626경기: 53.4% 수익률 −7.1% (예전 고배당 방식 37.5% −8.8%, 앞·뒤 기간 모두 나음)."""
+    global _IX
+    import notes as NT
+    mk = an.get("markets") or {}
+    xs = []
+    for a in (an.get("pick") or {}).get("alts") or []:
+        if "sel" not in a or a.get("fin") is None or a["sel"] == "d" or a["mkt"] == first.get("mkt"):
+            continue
+        od = pick_dec(a, mk)
+        if not od or (a["mkt"] == "승무패" and od < MD.MIN_X12_DEC):
+            continue
+        xs.append(dict(a, od=round(od, 2)))
+    if not xs:
+        return None
+    top = max(x["fin"] for x in xs)
+    near = [x for x in xs if x["fin"] >= top - 0.03]
+    lam = an.get("lam")
+    if len(near) > 1 and lam and lam.get("h") is not None:
+        if _IX is None:
+            _IX = NT.Index(ms)
+        recs = NT.game_records(_IX, m)
+        PM = NT._pm(lam)
+        for x in near:
+            x["net"] = sum(NT.support(it["kind"], it.get("scope"), hm, x, lam, PM) for it, hm in recs)
+    a = max(near, key=lambda x: (x.get("net", 0), x["fin"]))
+    return {"v": 2, "mkt": a["mkt"], "sel": a["sel"], "label": a["label"], "line": a.get("line"), "p": a["p"], "imp": a.get("imp"),
+            "fin": a["fin"], "od": a["od"], "net": a.get("net"), "at": now_kst().strftime("%m-%d %H:%M")}
+
+
 def is_pass(p):
     """패스: 라인업 발표 뒤 픽 종류가 바뀐 경기 (승무패·핸디 ↔ 언오버, 라인 이동 없음). 사이트의 isPass와 같은 기준."""
     f = p.get("first")
@@ -447,12 +482,13 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                     if first and pick_key(first) == pick_key(cur):
                         first["pro"] = pro
                     # 서브 픽: 첫 픽이 생긴 뒤 처음 고른 것을 고정
+                    # 12-17: 새 방식(v 2)으로 바꿈 — 아직 시작 안 한 경기는 예전 방식으로 고정된 것도 한 번 다시 고름 (사용자 허락)
                     sub = old.get("sub")
-                    if first and not sub:
+                    if first and (not sub or sub.get("v") != 2):
                         try:
-                            sub = pick_sub(an, first)
-                        except Exception:
-                            sub = None
+                            sub = pick_sub2(an, first, m, ms) or sub
+                        except Exception as e:
+                            print("서브 픽 실패", eid, e)
                     picks[eid] = dict(cur, comp=m["comp"], cup=m["comp"] in CUPS, date=m["date"], h=m["h"]["name"], a=m["a"]["name"],
                                       locked=bool(lock), lineup=bool(lu), has_odds=p.get("has_odds"),
                                       al_prev=al_prev, al_chg=al_chg, first=first, sub=sub)
@@ -812,7 +848,10 @@ def record(picks):
                             "직접 넣은 추천": agg([p["first"] for e, p in _g if p.get("manual")]),
                             "떴다가 빠진 추천": agg([p["first"] for e, p in _g if e in _seen and not p.get("rec")]),
                             "추천에 한 번이라도 뜬 전체": agg([p["first"] for e, p in _g if p.get("rec") or e in _seen])}
-    subs = [p["sub"] for p in picks.values() if p.get("sub") and p["sub"].get("res") is not None]
+    subs = [p["sub"] for p in picks.values() if p.get("sub") and p["sub"].get("res") is not None and p["sub"].get("v") == 2]
+    olds = [p["sub"] for p in picks.values() if p.get("sub") and p["sub"].get("res") is not None and p["sub"].get("v") != 2]
+    _po = [((x.get("od") or 0) - 1) * x["res"] if x["res"] > 0 else x["res"] for x in olds if x["res"] != 0]
+    out["sub_old"] = dict(agg(olds), roi=round(sum(_po) / len(_po), 3) if _po else None)
     _pf = [((x.get("od") or 0) - 1) * x["res"] if x["res"] > 0 else x["res"] for x in subs if x["res"] != 0]
     out["sub"] = dict(agg(subs), roi=round(sum(_pf) / len(_pf), 3) if _pf else None, mkt={k: agg([x for x in subs if x["mkt"] == k]) for k in ("승무패", "핸디", "언오버")})
     out["first"]["pass"] = {"패스 붙은 첫 픽": agg([p["first"] for p in pas]),

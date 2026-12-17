@@ -731,7 +731,7 @@ function go(k){const ds=IDX.dates;const i=ds.indexOf(cur)+k;if(i>=0&&i<ds.length
 async function setDay(d){cur=d;location.hash="#/d/"+d}
 async function loadDay(d){if(!DAY[d]||Date.now()-DAY[d]._t>60e3){const x=await J("data/"+d+".json");const all=x.games||[];x.cups=all.filter(g=>g.cup);x.games=all.filter(g=>!g.cup);x._t=Date.now();DAY[d]=x}return DAY[d]}
 let BT=null;
-// 서브 픽(고배당 참고): 메인과 다른 픽 중 배당 1.9 이상 · 모델이 시장보다 높게 본 것, 처음 고른 것 고정
+// 서브 픽: 12-17부터 메인과 다른 종류 중 최종 확률 최대(3%p 안이면 눈여겨볼 기록 점수 높은 쪽, v 2). 예전 것(고배당 1.9+ · 모델−배당 최대)은 끝난 경기에만 남음
 // 언더 주의: 언더 픽인데 점수 시나리오상 4골 이상이 33% 넘음 (시즌 85경기 49.4%, 실제 7경기 14%) → 추천에서 거름
 const isUW=p=>{const f=(p&&(p.first||p))||{};return f.mkt==="언오버"&&f.sel==="under"&&(p.g4||0)>=0.33};
 // 12-17: 오버 3.5 이상 첫 픽 주의 (지금 모델 시험 24경기 중 7경기 적중, 29%) — 픽은 그대로
@@ -1337,9 +1337,11 @@ async function renderGame(eid){
    ${same&&hasF?`<div style="font-size:11px;color:#DCE5FA">${stt.lineup?"라인업 반영 후에도":"지금 데이터로 다시 봐도"} 같은 픽 · 지금 최종 확률 ${pct(p.fin)}</div>`:""}
    <div style="font-size:11px;opacity:.8">최종 확률 = 모델 분석 50% + 배당 50%. 이번 시즌 검증에서 같은 방향 갈래 3개 이상인 픽 적중률 65%대, 2개 이하는 51%대.</div></div>`;
   {const SB=(DG&&DG.pick&&DG.pick.sub)||an.sub;
-   if(SB)h+=`<div class="card pad subcard"><div class="sbh"><span class="sbk"><em>서브</em>고배당 참고</span><span class="small">${esc(SB.at||"")} 고정 · 추천·조합 기준엔 안 들어가요</span>${subTag(SB)}</div>
+   if(SB){const v2=SB.v===2;
+    h+=`<div class="card pad subcard"><div class="sbh"><span class="sbk"><em>서브</em>${v2?"두 번째 픽":"고배당 참고"}</span><span class="small">${esc(SB.at||"")} 고정 · 추천·조합 기준엔 안 들어가요</span>${subTag(SB)}</div>
      <div class="sbl">${esc(SB.mkt)} · ${esc(SB.label)} <b>${(+SB.od).toFixed(2)}배</b></div>
-     <div class="small">모델 ${pct(SB.p)} · 배당이 본 확률 ${pct(SB.imp)} → 모델이 <b>${Math.round((SB.p-SB.imp)*1000)/10}%p</b> 더 높게 봤어요. 메인과 다른 종류에서만 골라요. 메인보다 덜 맞지만 맞으면 배당이 커요. (지난 시즌 시험 665경기: 적중 39%, 같은 돈씩 걸면 메인과 비슷하게 조금 손해)</div></div>`;
+     ${v2?`<div class="small">최종 확률 <b>${pct(SB.fin)}</b> (모델 ${pct(SB.p)} · 배당 ${pct(SB.imp)})${SB.net!=null?` · 눈여겨볼 기록 점수 <b>${SB.net>0?"+":""}${SB.net}</b>`:""}. 메인과 다른 종류 중 최종 확률이 가장 높은 픽이에요. 확률이 3%p 안으로 비슷한 후보가 있으면 눈여겨볼 기록이 더 받쳐 주는 쪽을 골랐어요. (시험 1,626경기: 적중 53%, 같은 돈씩 걸면 −7% — 메인보다는 약해요)</div>`
+     :`<div class="small">모델 ${pct(SB.p)} · 배당이 본 확률 ${pct(SB.imp)} → 모델이 <b>${Math.round((SB.p-SB.imp)*1000)/10}%p</b> 더 높게 봤어요. 예전 방식(12-17 전)으로 고른 서브 픽이에요.</div>`}</div>`}
    {const W=WX[String(eid)], st=(L?L.state:(DG&&DG.state)||G.state);
     if(W&&st==="pre"){const f=W.f||[], ou=F.mkt==="언오버"?F.sel:null;
      const warn=f.includes("wind")?(ou==="over"?"<b>오버 픽인데 강풍 예보</b> — ":"")+"지난 시험(유럽 13개 리그 489경기)에서 강풍 경기는 골이 배당 예상보다 적었어요 (2.5골 넘김 44% vs 배당 49%).":"";
@@ -1607,7 +1609,8 @@ async function renderReport(){
   let h=repTabs("r")+`<div class="card pad"><h2>모델 성적</h2><div class="small">반적중·반미적중 포함, 적특 제외 적중률</div>`;
   const FR=R.first;
   const SR=R.sub;
-  if(SR&&SR.n){h+=`<h2 style="margin-top:12px">서브 픽 (고배당 참고) 성적</h2><div class="small">메인과 다른 종류 중 배당 1.9 이상 · 모델이 시장보다 가장 높게 본 것. 같은 돈씩 걸었을 때 수익률 ${SR.roi!=null?(SR.roi>0?"+":"")+Math.round(SR.roi*1000)/10+"%":"–"}</div>`+t("전체",{"서브 픽 전체":SR})+t("종류별",SR.mkt)}
+  if(SR&&SR.n){h+=`<h2 style="margin-top:12px">서브 픽 성적</h2><div class="small">12-17부터: 메인과 다른 종류 중 두 번째로 좋은 픽(확률 3%p 안이면 눈여겨볼 기록이 더 받쳐 주는 쪽). 같은 돈씩 걸었을 때 수익률 ${SR.roi!=null?(SR.roi>0?"+":"")+Math.round(SR.roi*1000)/10+"%":"–"}</div>`+t("전체",{"서브 픽 전체":SR})+t("종류별",SR.mkt)}
+  {const SO=R.sub_old;if(SO&&SO.n)h+=(SR&&SR.n?"":`<h2 style="margin-top:12px">서브 픽 성적</h2>`)+`<div class="small" style="margin-top:6px">예전 방식(고배당 1.9+ · 모델−배당 최대, 12-17 전) ${SO.n}경기 적중률 ${SO.rate!=null?Math.round(SO.rate*1000)/10+"%":"–"} · 수익률 ${SO.roi!=null?(SO.roi>0?"+":"")+Math.round(SO.roi*1000)/10+"%":"–"}</div>`}
   if(FR){h+=`<h2 style="margin-top:12px">첫 픽 (고정) 성적</h2><div class="small">경기마다 처음 나온 픽을 그 라인으로 채점 — 사이트의 메인 픽</div>`+t("전체",{"첫 픽 전체":FR.all})+t("시장별",FR.mkt)+t("그림",FR.aligned)+(FR.fin?t("최종 확률 구간",FR.fin):"")+t("라인업 위험도",FR.risk)+(FR.comp?t("대회별",FR.comp):"")+t("첫 픽 vs 지금 판단",FR.vs)+(FR.recx?t("추천 픽 (경기 시작 전에 정해진 대로)",FR.recx)+`<div class="small">직접 넣은 추천과 확정 전에 떴다가 빠진 추천은 모델 추천 성적과 나눠서 세요. 결과를 보고 빼는 경기는 없어요.</div>`:FR.rec&&FR.rec.n?t("추천 탭에 올랐던 첫 픽",{"추천 픽":FR.rec}):"")+(FR.luck?`<div class="small" style="margin-top:6px">첫 픽 미적중 ${FR.luck.miss}개 중 억까 ${FR.luck.luck}개 — 85분 이후 골로 뒤집혔거나, 기대득점(xG)·유효슈팅으로는 적중 쪽이었거나, 고른 팀이 일찍 퇴장당한 경기예요. 운이 나빴던 거라 모델은 고치지 않아요.</div>`:"")+(FR.pass?`<h3>패스 신호</h3><div class="small">라인업 발표 뒤 픽 종류가 바뀐 경기(승무패·핸디 ↔ 언오버, 라인 이동 없음). 반반 근처면 신호가 맞는 거예요. 시즌 검증: 첫 픽 51.4%, 바뀐 픽 51.9%</div>`+t("",FR.pass).replace("<h3></h3>",""):"");
     if(FR.recent&&FR.recent.length) h+=`<h3>첫 픽</h3><div class="small">경기마다 처음 고정된 픽 · 날짜를 누르면 경기가 펼쳐져요</div>`+dayList(FR.recent,true);}
   h+=`<h2 style="margin-top:18px">라인업 반영 판단 성적</h2><div class="small">라인업 발표(또는 킥오프 40분 전) 시점 판단으로 채점</div>`;
