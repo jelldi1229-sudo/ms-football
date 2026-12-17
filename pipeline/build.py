@@ -390,13 +390,14 @@ REC_SKIP = {"eng.2"}   # 12-17 사용자 허락: 챔피언십은 추천에서 �
 
 
 def rec_ok(p, comp=None):
-    """추천 탭 기준 (사이트 renderRec과 같게). 경기 시작 전까지 매번 다시 보고, 시작 뒤에는 그대로 둔다."""
+    """추천 탭 기준 (사이트 renderRec과 같게). 경기 시작 전까지 매번 다시 보고, 시작 뒤에는 그대로 둔다.
+    12-17: 컵대회도 같은 기준으로 추천(사용자 요청) — 성적·조합은 리그와 따로 셈 (record cup.rec, combos cup)."""
     f = p.get("first") or p
     pro = f.get("pro")
     if not isinstance(pro, list) or "상성" not in pro or ("흐름" not in pro and "일정" not in pro):
         return False
     fin = f.get("fin") if f.get("fin") is not None else f.get("p")
-    if fin is None or is_pass(p) or comp in CUPS or comp in NOSTAT or comp in REC_SKIP:
+    if fin is None or is_pass(p) or comp in NOSTAT or comp in REC_SKIP:
         return False
     if 0.55 <= fin < 0.6 and f["mkt"] == "언오버":
         return False
@@ -690,7 +691,7 @@ def combos(picks, byid, now):
     def leg(eid):
         pk, m = picks[eid], byid[eid]
         f = pk.get("first") or pk
-        return {"eid": eid, "comp": m["comp"], "compKo": COMP_KO.get(m["comp"], m["comp"]), "kick": m["date"],
+        return {"eid": eid, "comp": m["comp"], "compKo": ALL_COMP_KO.get(m["comp"], m["comp"]), "kick": m["date"],
                 "h": MD.tko(m["h"]), "a": MD.tko(m["a"]), "mkt": f["mkt"], "sel": f["sel"], "label": f["label"],
                 "line": f.get("line"), "od": f.get("od"), "fin": f.get("fin") if f.get("fin") is not None else f.get("p"),
                 "lineup": bool(pk.get("lineup"))}
@@ -707,22 +708,39 @@ def combos(picks, byid, now):
     locked = [grade(c) for c in old.get("locked", [])
               if now - parse_utc(max(L["kick"] for L in c["legs"] + ([c["sub"]] if c.get("sub") else []))) < dt.timedelta(hours=26)]   # 마지막 경기 끝나고 하루 지나면 지움
     lk_ids = {c["id"] for c in locked}
-    for c in old.get("upcoming", []):
+    for c in (old.get("cup") or {}).get("upcoming", []):
+        c["cup"] = True
+    for c in old.get("upcoming", []) + (old.get("cup") or {}).get("upcoming", []):
         if c["id"] in lk_ids:
             continue
         kicks = [parse_utc(L["kick"]) for L in c["legs"] + ([c["sub"]] if c.get("sub") else [])]
         if min(kicks) <= now:
             c["locked_at"] = now_kst().strftime("%Y-%m-%d %H:%M"); locked.append(grade(c)); lk_ids.add(c["id"])
-    # 2) 아직 시작 안 한 추천 픽으로 새로 만들기
-    pool = []
+    # 끝난 고정 조합은 결과를 영구 기록 (model/combo_hist.json, 성적 탭 리그·컵 따로)
+    HIST = os.path.join(MODEL, "combo_hist.json")
+    hist = load(HIST, {}) or {}
+    FAC = {1: lambda o: o, 0.5: lambda o: (o + 1) / 2, 0: lambda o: 1.0, -0.5: lambda o: 0.5, -1: lambda o: 0.0}
+    for c in locked:
+        gs = c["legs"] + ([c["sub"]] if c.get("sub") else [])
+        if c["id"] in hist or any(L.get("res") is None for L in gs):
+            continue
+        ret = 1.0
+        for L in gs:
+            ret *= FAC[L["res"]](L["od"] or 1)
+        hist[c["id"]] = {"cup": bool(c.get("cup")), "kind": c["kind"], "league": c.get("league"), "sub": bool(c.get("sub")),
+                         "day": c.get("day"), "od": c["od"], "pr": c["pr"], "ret": round(ret, 3), "n": len(gs),
+                         "m": " / ".join(f"{L['h']}-{L['a']} {L['label']}" for L in gs)}
+    save(HIST, hist)
+    # 2) 아직 시작 안 한 추천 픽으로 새로 만들기 (리그·컵대회 따로)
+    pool, cpool = [], []
     for eid, pk in picks.items():
         m = byid.get(eid)
         if not m or not pk.get("rec") or m["state"] != "pre" or parse_utc(m["date"]) <= now:
             continue
         L = leg(eid)
         if L["od"] and L["fin"]:
-            pool.append(L)
-    pool.sort(key=lambda L: L["kick"])
+            (cpool if m["comp"] in CUPS else pool).append(L)
+    pool.sort(key=lambda L: L["kick"]); cpool.sort(key=lambda L: L["kick"])
     def ckey(c):
         return ",".join(sorted(L["eid"] for L in c["legs"] + ([c["sub"]] if c.get("sub") else [])))
     def top(cands, lim, seen):
@@ -765,29 +783,37 @@ def combos(picks, byid, now):
     # 회차: 한국 시간 오전 10시 기준, 새벽이 끝나는 날짜로 부름 (17일 낮·저녁 ~ 18일 새벽 = 18일 회차, 12-17 사용자 규칙). 같은 회차 경기끼리만 묶음
     def bday(L):
         return (parse_utc(L["kick"]).astimezone(KST) - dt.timedelta(hours=10) + dt.timedelta(days=1)).strftime("%Y-%m-%d")
-    for L in pool:
-        L["day"] = bday(L)
-    up = []
-    for day in sorted({L["day"] for L in pool}):
-        D = [L for L in pool if L["day"] == day]
-        got = two(D, 5, set(), None) + three(D, 5, set(), None)
-        for comp in sorted({L["comp"] for L in D}):
-            P = [L for L in D if L["comp"] == comp]
-            got += two(P, 2, set(), comp) + three(P, 2, set(), comp)
-        for c in got:
-            c["day"] = day
-        up += got
-    for c in up:
-        c["id"] = c.get("day", "") + ":" + (c["league"] or "all") + ":" + c["kind"] + ":" + ckey(c) + (":s" + c["sub"]["eid"] if c.get("sub") else "")
+    def gen(pool, cup):
+        for L in pool:
+            L["day"] = bday(L)
+        up = []
+        for day in sorted({L["day"] for L in pool}):
+            D = [L for L in pool if L["day"] == day]
+            got = two(D, 5, set(), None) + three(D, 5, set(), None)
+            for comp in sorted({L["comp"] for L in D}):
+                P = [L for L in D if L["comp"] == comp]
+                got += two(P, 2, set(), comp) + three(P, 2, set(), comp)
+            for c in got:
+                c["day"] = day
+                if cup:
+                    c["cup"] = True
+            up += got
+        for c in up:
+            c["id"] = ("cup:" if cup else "") + c.get("day", "") + ":" + (c["league"] or "all") + ":" + c["kind"] + ":" + ckey(c) + (":s" + c["sub"]["eid"] if c.get("sub") else "")
+        KO = ALL_COMP_KO if cup else COMP_KO
+        days = [[d, sum(1 for L in pool if L["day"] == d),
+                 [[c, KO.get(c, c), sum(1 for L in pool if L["day"] == d and L["comp"] == c)] for c in sorted({L["comp"] for L in pool if L["day"] == d})]]
+                for d in sorted({L["day"] for L in pool})]
+        return up, days
+    up, days = gen(pool, False)
+    cup_up, cup_days = gen(cpool, True)
     leagues = sorted({L["comp"] for L in pool})
     out = {"at": now_kst().strftime("%Y-%m-%d %H:%M"), "upcoming": up, "locked": locked,
            "leagues": [[c, COMP_KO.get(c, c), sum(1 for L in pool if L["comp"] == c)] for c in leagues],
-           "days": [[d, sum(1 for L in pool if L["day"] == d),
-                     [[c, COMP_KO.get(c, c), sum(1 for L in pool if L["day"] == d and L["comp"] == c)] for c in sorted({L["comp"] for L in pool if L["day"] == d})]]
-                    for d in sorted({L["day"] for L in pool})]}
+           "days": days, "cup": {"upcoming": cup_up, "days": cup_days}}
     save(COMBOS, out)
     save(os.path.join(DATA, "combos.json"), out, compact=True)
-    print("조합: 새로", len(up), "· 고정", len(locked))
+    print("조합: 새로", len(up), "· 컵", len(cup_up), "· 고정", len(locked), "· 결과 기록", len(hist))
 
 
 def record(picks):
@@ -870,6 +896,21 @@ def record(picks):
                   "test": {"all": [174, 0.483], "comp": {"카라바오컵": [84, 0.488], "코파델레이": [59, 0.508], "코파이탈리아": [31, 0.419]}},
                   "recent": [{"d": p["date"], "c": CUPS.get(p["comp"]), "m": f"{p['h']} - {p['a']}", "pick": p["label"], "mkt": p["mkt"],
                               "s": p.get("score"), "res": p["res"]} for p in sorted(cf, key=lambda p: p["date"] or "", reverse=True)[:30]]}
+    # 12-17: 컵대회 추천 성적 (리그 추천과 따로)
+    _cg = [(e, p) for e, p in allp.items() if p.get("comp") in CUPS and p.get("first") and p["first"].get("res") is not None]
+    out["cup"]["rec"] = {"모델 추천": agg([p["first"] for e, p in _cg if p.get("rec") and not p.get("manual")]),
+                         "떴다가 빠진 추천": agg([p["first"] for e, p in _cg if e in _seen and not p.get("rec")])}
+    # 조합 결과 (고정된 조합이 다 끝난 것, model/combo_hist.json) — 리그·컵 따로
+    _h = list((load(os.path.join(MODEL, "combo_hist.json"), {}) or {}).values())
+    def cagg(xs):
+        n = len(xs); hit = sum(1 for x in xs if x["ret"] > 1); miss = sum(1 for x in xs if x["ret"] < 1)
+        return {"n": n, "hit": hit, "miss": miss, "push": n - hit - miss, "rate": round(hit / max(hit + miss, 1), 3) if hit + miss else None,
+                "roi": round(sum(x["ret"] for x in xs) / n - 1, 3) if n else None}
+    for key, cup in (("combo", False), ("cup_combo", True)):
+        xs = [x for x in _h if bool(x.get("cup")) == cup]
+        out[key] = {"전체": cagg(xs), "두 경기": cagg([x for x in xs if x["kind"] == "two" and not x.get("league")]),
+                    "세 경기": cagg([x for x in xs if x["kind"] == "three" and not x.get("league")]),
+                    "리그별 조합": cagg([x for x in xs if x.get("league")])}
     out["backtest"] = load(os.path.join(MODEL, "backtest.json"))
     out["updated"] = now_kst().strftime("%Y-%m-%d %H:%M")
     save(os.path.join(DATA, "record.json"), out, compact=True)

@@ -4,7 +4,7 @@ python3 pipeline/backtest.py [시작일 YYYY-MM-DD]"""
 import os, sys, json, math, datetime as dt
 from collections import defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import CACHE, MODEL, MAIN, COMP_KO, load, save, parse_utc
+from common import CACHE, MODEL, MAIN, CUPS, COMP_KO, load, save, parse_utc
 import model as MD
 import build
 
@@ -21,7 +21,8 @@ def main(start="2026-09-20", end=None):
     book = MD.Book(ms)
     t0 = dt.datetime.fromisoformat(start).replace(tzinfo=dt.timezone.utc)
     t1 = dt.datetime.fromisoformat(end).replace(tzinfo=dt.timezone.utc) if end else dt.datetime.now(dt.timezone.utc)
-    games = [m for m in ms if m["comp"] in MAIN and m["done"] and m.get("hs") is not None and t0 <= parse_utc(m["date"]) < t1]
+    SET = CUPS if os.environ.get("BT_CUPS") else MAIN   # 컵대회 시험 (cuprectest)
+    games = [m for m in ms if m["comp"] in SET and m["done"] and m.get("hs") is not None and t0 <= parse_utc(m["date"]) < t1]
     rows = []; Rcache = {}
     ll_m = ll_k = 0.0; nll = 0
     for m in sorted(games, key=lambda m: m["date"]):
@@ -95,7 +96,8 @@ def main(start="2026-09-20", end=None):
                        "three": js([r for r in rows if "상성" in r["pro"] and "흐름" in r["pro"] and "일정" in r["pro"]]),
                        "rest": js([r for r in rows if not ("상성" in r["pro"] and "흐름" in r["pro"])])},
                "logloss": {"model": round(ll_m / max(nll, 1), 4), "market": round(ll_k / max(nll, 1), 4), "n": nll}}
-    save(os.path.join(MODEL, "backtest.json"), summary)
+    if not os.environ.get("BT_CUPS"):
+        save(os.path.join(MODEL, "backtest.json"), summary)
     return rows
 
 
