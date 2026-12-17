@@ -573,5 +573,29 @@
  "Valenciennes|France": [
   50.359,
   3.525
+ ],
+ "Falmer|England": [
+  50.865,
+  -0.077
+ ],
+ "Nottingham|England": [
+  52.954,
+  -1.15
+ ],
+ "Sunderland|England": [
+  54.905,
+  -1.382
+ ],
+ "Torino|Italy": [
+  45.07,
+  7.687
+ ],
+ "Venezia|Italy": [
+  45.753,
+  11.591
+ ],
+ "Catanzaro|Italy": [
+  38.882,
+  16.601
  ]
 }
