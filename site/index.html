@@ -1988,10 +1988,11 @@ function secLU(an){
   h+=pcm?`<div class="lu-top">${luBar("h",H)}${luBar("a",A)}</div>${pitch}`:`${luBar("a",A)}${pitch}${luBar("h",H)}`;
   h+=`<div class="small" style="margin:6px 0 10px">${pcm?"왼쪽 = 홈(남색), 오른쪽 = 원정(흰색)":"아래쪽 = 홈(남색), 위쪽 = 원정(흰색)"}. 원 안 숫자는 등번호, 자리는 포메이션 위치 그대로예요.</div><div class="grid2">`;
   ["h","a"].forEach(s=>{const x=an.lineup[s];h+=`<div><h3>${esc(teamName(s))} <span class="small">${esc(x.how)}</span></h3>
+   ${x.xs&&x.xs.n>=2?`<div class="small" style="margin-top:4px">예상 선발 <b>${x.xs.n}곳</b>에서 맞춰 봄${x.xs.diff&&x.xs.diff.length?` · 출처마다 다른 선수: ${x.xs.diff.map(d=>`${esc(kn(d[0]))} ${d[1]}/${x.xs.n}${d[2]?"":" (뺌)"}`).join(", ")}`:" · 모두 같음"}</div>`:""}
    ${x.miss.length?`<div class="small" style="margin-top:4px">평소 주전 중 빠짐: ${x.miss.map(n=>esc(kn(n))).join(", ")} → 공격 ${Math.round(x.att_loss*100)}%↓ · 수비 ${Math.round(x.def_loss*100)}% 약화</div>`:""}
    <h3>결장자</h3>${x.abs.length?`<ul class="fl abs">${x.abs.map(a=>`<li><span class="tg ${a.reg?"con":""}">${esc(a.w)}</span><span>${esc(kn(a.n))}${a.reg?" (주전)":""}${a.g?` ${a.g}골`:""}${a.c!=null?` · 출전 확률 ${a.c}%`:""}${a.b?` · 복귀 ${esc(a.b)}`:""}${a.news?` · ${esc(a.news)}`:""} <span class="small">${esc(a.src||"")}</span></span></li>`).join("")}</ul>`:`<div class="small">알려진 결장자 없음</div>`}
    ${x.scorers.length?`<div class="small" style="margin-top:6px">득점 기여: ${x.scorers.map(q=>`${esc(kn(q.n))} ${q.g}골 ${q.a}도움`).join(" · ")}</div>`:""}</div>`});
-  return h+`</div><div class="note" style="margin-top:6px">결장자: FotMob(전 대회)·FPL(프리미어리그)·ESPN 명단 추정. 예상 라인업은 최근 선발 기록과 결장자를 반영해 모델이 세워요.</div></div>`;
+  return h+`</div><div class="note" style="margin-top:6px">결장자: FotMob(전 대회)·FPL(프리미어리그)·ESPN 명단 추정. 예상 라인업은 FotMob·Sportsgambler·Sports Mole·RotoWire 예상 선발을 맞춰 보고 많이 꼽힌 11명으로 세워요(어느 한 곳이라도 선발로 꼽은 주전이 빠지면 결장 영향은 절반만). 출처가 없으면 최근 선발 기록으로 모델이 세워요.</div></div>`;
 }
 // ── 그림별 픽 (날짜별 3/5·4/5·5/5 필터)
 let alF="all", pDay=null;

@@ -22,6 +22,12 @@ try:
 except Exception as e:
     print("결장자 수집 실패(분석은 계속):", e)
     absent = (load(os.path.join(CACHE, "absences.json"), {}) or {}).get("teams", {})
+# 12-19 예상 라인업 교차 확인용 다른 출처 (Sportsgambler·Sports Mole·RotoWire)
+try:
+    import xsrc
+    xsrc.run([m for m in ms if m["comp"] in MAIN or m["comp"] in CUPS], now)
+except Exception as e:
+    print("다른 출처 예상 라인업 실패(계속):", repr(e)[:200])
 # 픽이 있었던 끝난 경기(최근 4일)의 기대득점 — 억까 판단용
 try:
     _pk = load(os.path.join(MODEL, "picks.json"), {}) or {}

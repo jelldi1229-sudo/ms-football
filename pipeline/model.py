@@ -491,6 +491,64 @@ def predicted_xi(P, absent_ids, ext_pred):
     return xi, "모델 예상(최근 선발 기준)"
 
 
+_XS = None
+
+
+def xsrc_for(mid, side):
+    """12-19 다른 출처 예상 라인업 (cache/xsrc.json, xsrc.py가 만듦)"""
+    global _XS
+    if _XS is None:
+        _XS = load(os.path.join(CACHE, "xsrc.json"), {}) or {}
+    return ((_XS.get(str(mid)) or {}).get(side)) or {}
+
+
+def consensus_xi(P, absent_ids, ep, others):
+    """12-19 예상 라인업 교차 확인: FotMob + 다른 출처들의 예상 선발을 선수별로 몇 곳이 꼽았는지 세서 많이 꼽힌 11명.
+    돌려줌: (xi, how, info) — info: 출처 목록, 출처마다 다른 선수(몇 곳 중 몇 곳), 덜 확실한 선수 id"""
+    srcs = {}
+    if ep:
+        srcs["FotMob"] = ep
+    for k, v in (others or {}).items():
+        if v and len(v) >= 9:
+            srcs[{"sportsgambler": "Sportsgambler", "sportsmole": "Sports Mole", "rotowire": "RotoWire"}.get(k, k)] = v
+    if len(srcs) < 2:
+        xi, how = predicted_xi(P, absent_ids, ep)
+        return xi, how, {"srcs": list(srcs), "n": len(srcs), "diff": [], "part": set()}
+    votes, byid = {}, {}
+    for k, names in srcs.items():
+        ids = set()
+        for nm in names:
+            q = find_player(P, nm)
+            if q and q["id"] not in ids:
+                ids.add(q["id"]); byid[q["id"]] = q
+        for i in ids:
+            votes[i] = votes.get(i, 0) + 1
+    n = len(srcs)
+    order = sorted(votes, key=lambda i: (-votes[i], i in absent_ids, -(byid[i].get("share_r") or 0)))
+    xi, gk = [], 0
+    for i in order:
+        q = byid[i]
+        if q["pos"] == "GK":
+            if gk:
+                continue
+            gk = 1
+        xi.append(q)
+        if len(xi) == 11:
+            break
+    if len(xi) < 11:   # 이름을 다 못 맞추면 모델 예상으로 채움
+        have = {q["id"] for q in xi}
+        for q in predicted_xi(P, absent_ids | have, None)[0]:
+            if q["id"] in have or (q["pos"] == "GK" and gk):
+                continue
+            xi.append(q); have.add(q["id"])
+            if len(xi) == 11:
+                break
+    xs = {q["id"] for q in xi}
+    diff = sorted(([byid[i]["name"], votes[i], i in xs] for i in votes if votes[i] < n), key=lambda x: (-x[1], x[0]))
+    part = {i for i in votes if i not in xs}   # 어느 한 곳이라도 선발로 꼽았는데 빠진 선수 → 결장 계산 때 절반만
+    return xi, f"예상 라인업 {n}곳 교차 ({' · '.join(srcs)})", {"srcs": list(srcs), "n": n, "diff": diff, "part": part}
+
+
 # ───────────────────────── 경기 분석 ─────────────────────────
 def fmt_rec(x):
     return f"{x['w']}승 {x['d']}무 {x['l']}패"
@@ -605,6 +663,7 @@ def analyze(m, book, R, absent_src, now, play=None):
         ro = (s_up.get("rost") or {}).get(tid)
         confirmed = bool(ro and sum(p[3] for p in ro["p"]) >= 11)
         reg = regular_xi(P)
+        xinfo = {"srcs": [], "n": 0, "diff": [], "part": set()}
         # FotMob이 '확정 라인업'이라고 알려주면(ESPN보다 먼저 나올 수 있음) 그 11명으로 확정 처리.
         # 공식 라인업은 킥오프 75분 전보다 일찍 나오지 않으므로, 100분보다 멀면 믿지 않고, 이름이 10명 이상 맞을 때만 씀.
         fm_xi = None
@@ -646,7 +705,7 @@ def analyze(m, book, R, absent_src, now, play=None):
             # 출전 가정 선수가 외부 예상 라인업에 없으면 모델 예상 라인업으로 계산
             if play and ep and not all(any(name_match(n, x) for n in ep) for x in play if find_player(P, x)):
                 ep = None
-            xi, how = predicted_xi(P, absent_ids, ep)
+            xi, how, xinfo = consensus_xi(P, absent_ids, ep, xsrc_for(m["id"], side))
         # FotMob 라인업이면 FotMob이 준 선수 좌표로 포메이션 자리를 맞춘다 (직전 경기 자리보다 정확)
         fmfp, fmform = {}, None
         plu = ext.get("plu") or {}
@@ -674,7 +733,7 @@ def analyze(m, book, R, absent_src, now, play=None):
         xi_set = {q["id"] for q in xi}
         missing = [q for q in reg if q["id"] not in xi_set]
         guessed = {x["id"] for x in abs_list if x.get("guess")}
-        wq = lambda q: 0.5 if (not confirmed and q["id"] in guessed) else 1.0
+        wq = lambda q: 0.5 if (not confirmed and (q["id"] in guessed or q["id"] in xinfo["part"])) else 1.0
         att_loss = sum(imp_att(q) * wq(q) for q in missing)
         def_loss = sum(imp_def(q) * wq(q) for q in missing)
         # 결장자 중 주전이 아닌데 득점 비중이 큰 선수(교체 자원 득점원)
@@ -706,6 +765,7 @@ def analyze(m, book, R, absent_src, now, play=None):
                      "src": x.get("src"), "reg": bool(x.get("q") and x["q"]["id"] in {r["id"] for r in reg}),
                      "g": (x.get("q") or {}).get("g", 0)} for x in abs_list],
             "miss": [q["name"] for q in missing], "att_loss": round(att_loss, 3), "def_loss": round(def_loss, 3),
+            "xs": {"srcs": xinfo["srcs"], "n": xinfo["n"], "diff": xinfo["diff"][:10]} if xinfo["n"] >= 2 else None,
             "scorers": [{"n": q["name"], "g": q["g"], "a": q["a"]} for q in sorted(P.values(), key=lambda q: (q["g"], q["a"]), reverse=True)[:4] if q["g"] or q["a"]],
             "_P": P, "_lineups": lineups, "_reg": reg,
         }
