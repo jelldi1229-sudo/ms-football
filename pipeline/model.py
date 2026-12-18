@@ -983,6 +983,10 @@ def analyze(m, book, R, absent_src, now, play=None):
         "lu": {s_: lineup[s_]["lu"] for s_ in "ha"},
     }
     out["markets"] = markets(M, lh, la, s_up.get("odds"))
+    try:
+        out["fair"] = fair_table(M, out["markets"])
+    except Exception as e:
+        print("적정 배당 실패", e)
     out["pick"] = choose_pick(out["markets"], F, hn, an)
     if out["pick"]["mkt"] == "언오버":
         try:
@@ -1088,6 +1092,66 @@ def style_matchup(book, hid, aid, kick, hn, an):
             out["_F"].append(Factor("상성(스타일)", f"최근 맞대결 {len(recent)}경기 평균 점유율 {hn} {ph_:.0f}%, 슈팅 {shh:.0f} 대 {sha:.0f} — {dom} 쪽이 경기를 주도",
                                     side=0.02 if dom == hn else -0.02, w=0.8))
     return out
+
+
+# ───────────── 적정 배당 (2026-12-18) ─────────────
+def market_matrix(mk):
+    """배당(승무패 홈·원정 확률 + 언오버 확률)에 가장 잘 맞는 점수 확률표. 배당이 없으면 None."""
+    x, o = mk["x12"].get("imp"), mk["ou"].get("imp")
+    if not x:
+        return None
+    best = None
+    for T in np.arange(1.4, 4.6, 0.1):
+        for sh in np.arange(0.2, 0.81, 0.02):
+            M = score_matrix(T * sh, T * (1 - sh))
+            ph, pd, pa = probs(M)
+            err = (ph - x[0]) ** 2 + (pa - x[2]) ** 2
+            if o:
+                w, push = p_over(M, mk["ou"]["line"])
+                err += (w / (1 - push) - o[0]) ** 2 if push < 1 else 0
+            if best is None or err < best[0]:
+                best = (err, M)
+    return best[1]
+
+
+def _parts(M, line, kind):
+    """한 줄의 (이김, 반 이김, 적특, 반 짐, 짐) → (이김 몫, 짐 몫). kind: ah(홈 기준 핸디) / ou(오버 기준)"""
+    N = M.shape[0]
+    D = np.subtract.outer(np.arange(N), np.arange(N)) if kind == "ah" else np.add.outer(np.arange(N), np.arange(N))
+    def one(l):
+        d = D + l if kind == "ah" else D - l
+        return float(M[d > 1e-9].sum()), float(M[d < -1e-9].sum())
+    if abs(line * 4) % 2 == 1:
+        a, b = one(line - 0.25), one(line + 0.25)
+        return (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+    return one(line)
+
+
+def fair_table(Mm, mk):
+    """최종 확률(모델 점수표와 배당 점수표 반반) 기준 적정 배당 재료. 사이트에서 적정 배당 = 1 + 짐/이김."""
+    Mk = market_matrix(mk)
+    M = Mm if Mk is None else (Mm + Mk) / 2
+    r = lambda v: round(float(v), 4)
+    ph, pd, pa = probs(M)
+    N = M.shape[0]; D = np.subtract.outer(np.arange(N), np.arange(N))
+    h3 = []
+    for h in (-2, -1, 1, 2):   # 베트맨식 핸디(무 포함): 홈 골에 h를 더함
+        h3.append([h, r(M[D + h > 0].sum()), r(M[D + h == 0].sum()), r(M[D + h < 0].sum())])
+    gd = float((D * M).sum())
+    c = -round(gd * 4) / 4
+    ah = []
+    for k in range(-6, 7):
+        line = c + k * 0.25
+        w, l = _parts(M, line, "ah")
+        if 0.12 < w < 0.88:
+            ah.append([line, r(w), r(l), r(l), r(w)])   # 원정은 반대
+    ou = []
+    for k in range(2, 19):
+        line = k * 0.25
+        w, l = _parts(M, line, "ou")
+        if 0.12 < w < 0.88:
+            ou.append([line, r(w), r(l)])
+    return {"x12": [r(ph), r(pd), r(pa)], "h3": h3, "ah": ah, "ou": ou, "mix": Mk is not None}
 
 
 # ───────────────────────── 시장·픽 ─────────────────────────

@@ -389,6 +389,33 @@ def fscore(m):
 REC_SKIP = {"eng.2"}   # 12-17 사용자 허락: 챔피언십은 추천에서 뺌 (시험 추천 68경기 48.5% −22%, 앞뒤 기간 모두 나쁨). 픽은 그대로
 
 
+def close_imp(f, eid):
+    """첫 픽과 같은 선택·같은 라인의 마감 배당 확률 (경기 뒤 ESPN 요약의 배당 = 마감 배당). 없으면 None."""
+    s = MD.summ(eid)
+    o = (s or {}).get("odds") or {}
+    if not o:
+        return None
+    P = MD.am_to_p
+    try:
+        if f["mkt"] == "승무패":
+            q = [P(o.get("h")), P(o.get("d")), P(o.get("a"))]
+            if not all(q): return None
+            return round(q["hda".index(f["sel"])] / sum(q), 3)
+        if f["mkt"] == "언오버":
+            if o.get("ou") is None or abs(float(o["ou"]) - float(f["line"])) > 1e-9: return None
+            a, b = P(o.get("over")), P(o.get("under"))
+            if not (a and b): return None
+            return round((a if f["sel"] == "over" else b) / (a + b), 3)
+        if f["mkt"] == "핸디":
+            if o.get("spread") is None or abs(float(o["spread"]) - float(f["line"])) > 1e-9: return None
+            a, b = P(o.get("hs")), P(o.get("as"))
+            if not (a and b): return None
+            return round((a if f["sel"] == "h" else b) / (a + b), 3)
+    except Exception:
+        return None
+    return None
+
+
 def rec_ok(p, comp=None):
     """추천 탭 기준 (사이트 renderRec과 같게). 경기 시작 전까지 매번 다시 보고, 시작 뒤에는 그대로 둔다.
     12-17: 컵대회도 같은 기준으로 추천(사용자 요청) — 성적·조합은 리그와 따로 셈 (record cup.rec, combos cup)."""
@@ -993,6 +1020,21 @@ def record(picks):
     out["first"]["recent"] = [{"d": p["date"], "c": COMP_KO.get(p["comp"]), "m": f"{p['h']} - {p['a']}", "pick": p["label"],
                                "mkt": p["mkt"], "s": p.get("score"), "res": p["res"], "al": p.get("aligned"), "risk": p.get("risk"), "lk": bool((p.get("luck") or {}).get("y"))}
                               for p in sorted(frows, key=lambda p: p["date"] or "", reverse=True) if (p["date"] or "") >= _cut][:1500]
+    # 마감 배당 비교: 첫 픽을 잡을 때 배당 확률(imp) vs 마감 배당 확률(cimp). 플러스면 마감보다 좋은 배당을 잡은 것
+    for k, p in allp.items():
+        f = p.get("first")
+        if f and f.get("res") is not None and "cimp" not in f and f.get("imp") is not None:
+            f["cimp"] = close_imp(f, k)
+    cl = [p["first"] for p in picks.values() if p.get("first") and p["first"].get("cimp") is not None and p["first"].get("imp") is not None]
+    def clagg(L):
+        if not L:
+            return {"n": 0}
+        d = [f["cimp"] - f["imp"] for f in L]
+        up = [f for f in L if f["cimp"] - f["imp"] > 0.005]; dn = [f for f in L if f["cimp"] - f["imp"] < -0.005]
+        return {"n": len(L), "avg": round(sum(d) / len(d), 4), "up": len(up), "dn": len(dn), "same": len(L) - len(up) - len(dn),
+                "up_rate": agg(up).get("rate"), "dn_rate": agg(dn).get("rate")}
+    out["clv"] = {"all": clagg(cl), "mkt": {k: clagg([f for f in cl if f["mkt"] == k]) for k in ("승무패", "핸디", "언오버")},
+                  "rec": clagg([picks[k]["first"] for k in picks if picks[k].get("rec") and picks[k].get("first") and picks[k]["first"].get("cimp") is not None])}
     # 컵대회 따로 (첫 픽 기준)
     cf = [dict(p["first"], comp=p.get("comp"), date=p.get("date"), h=p.get("h"), a=p.get("a"), score=p.get("score"))
           for p in allp.values() if p.get("comp") in CUPS and p.get("first") and p["first"].get("res") is not None]
