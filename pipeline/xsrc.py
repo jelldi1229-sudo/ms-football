@@ -82,8 +82,17 @@ def sg_league(slug, ttl):
         return []
     t = re.sub(r"\s+", " ", t)
     out = []
-    for m in re.finditer(r'<span class="fxs-team home">(.*?)</span>.*?<span class="fxs-team">(.*?)</span>.*?reply_click\((\d+)\)', t):
-        out.append((strip(m.group(1)), strip(m.group(2)), m.group(3)))
+    # 정규식이 큰 페이지에서 멈춘 적이 있어(12-19 쿠프드프랑스) 문자열 나누기로 찾음
+    for chunk in t.split('<span class="fxs-team home">')[1:]:
+        h = chunk.split("</span>", 1)[0]
+        i = chunk.find('<span class="fxs-team">')
+        k = chunk.find("reply_click(")
+        if i < 0 or k < 0 or k < i:
+            continue
+        a = chunk[i + 23:].split("</span>", 1)[0]
+        g = re.match(r"(\d+)", chunk[k + 12:k + 30])
+        if g:
+            out.append((strip(h), strip(a), g.group(1)))
     return out
 
 
