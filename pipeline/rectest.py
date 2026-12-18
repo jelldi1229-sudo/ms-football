@@ -8,9 +8,9 @@ import build
 rows = load(os.path.join(CACHE, "backtest_rows.json"), []) or []
 rec = []
 for r in rows:
-    f = {"mkt": r["mkt"], "sel": r.get("sel"), "fin": r.get("fin"), "p": r.get("p"), "pro": r.get("pro") or []}
+    f = {"mkt": r["mkt"], "sel": r.get("sel"), "fin": r.get("fin"), "p": r.get("p"), "pro": r.get("pro") or [], "od": r.get("od"), "line": r.get("line")}
     p = dict(f, first=f, cl=r.get("cl"), g4=r.get("g4"), lineup=True)
-    if build.rec_ok(p, r.get("comp")):
+    if build.rec_ok(p, r.get("comp")) or build.val_ok(p, r.get("comp")):
         rec.append(r)
 
 
@@ -22,7 +22,7 @@ def agg(lst):
     return f"{n}경기 적중률 {hit/max(hit+miss,1)*100:.1f}% 수익률 {sum(r['profit'] for r in lst)/n*100:+.1f}%"
 
 
-print("추천 기준 통과:", agg(rec))
+print("추천 기준 통과(원래+1.7+ 합침, 지금 기준):", agg(rec))
 for k in ("승무패", "핸디", "언오버"):
     print("  ", k, agg([r for r in rec if r["mkt"] == k]))
 
@@ -32,3 +32,20 @@ ms = {m["id"]: m for m in (load(os.path.join(CACHE, "matches.json"), []) or [])}
 cut = "2026-11-05"
 for lab, cond in (("앞 기간(~11-04)", lambda r: ms[r["id"]]["date"] < cut), ("뒤 기간(11-05~)", lambda r: ms[r["id"]]["date"] >= cut)):
     print(f"[{lab}] 전체 {agg([r for r in rows if cond(r)])} | 추천 기준 {agg([r for r in rec if cond(r)])}")
+
+# 12-18 승무패 확률 정확도 (경기마다 모델·최종 승무패 확률의 틀린 정도, 낮을수록 좋음)
+import math
+def x12(r):
+    x = {a["sel"]: a for a in r.get("alts") or [] if a["mkt"] == "승무패"}
+    if not all(k in x for k in "hda"): return None
+    hs, as_ = r["hs"], r["as"]; k = "h" if hs > as_ else ("d" if hs == as_ else "a")
+    pm = [x[c]["p"] for c in "hda"]; t = sum(pm); pm = [v / t for v in pm]
+    out = {"m": -math.log(max(1e-6, pm["hda".index(k)]))}
+    if all(x[c].get("imp") is not None for c in "hda"):
+        q = [(x[c]["p"] + x[c]["imp"]) / 2 for c in "hda"]; t = sum(q); q = [v / t for v in q]
+        out["f"] = -math.log(max(1e-6, q["hda".index(k)]))
+    return out
+for lab, cond in (("전체", lambda r: True), ("앞", lambda r: ms[r["id"]]["date"] < cut), ("뒤", lambda r: ms[r["id"]]["date"] >= cut)):
+    L = [v for v in (x12(r) for r in rows if cond(r)) if v]
+    F = [v["f"] for v in L if "f" in v]
+    print(f"승무패 틀린 정도 [{lab}] 모델 {sum(v['m'] for v in L)/len(L):.4f} ({len(L)}경기) 최종 {sum(F)/max(len(F),1):.4f}")

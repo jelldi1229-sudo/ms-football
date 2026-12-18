@@ -37,6 +37,19 @@ def season_start(d):
 
 # ───────────────────────── 레이팅 ─────────────────────────
 XG_W = float(os.environ.get("XG_W") or 0)   # 슈팅 기대 득점 섞는 비율 (시험용, 기본 0)
+XGF_W = float(os.environ.get("XGF_W") or 0)   # 12-18 FotMob 진짜 기대 득점(model/xg_hist.json) 섞는 비율 (시험용, 기본 0)
+_XGF = None
+
+
+def fm_xg(m):
+    global _XGF
+    if _XGF is None:
+        try:
+            _XGF = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "model", "xg_hist.json")))
+        except Exception:
+            _XGF = {}
+    x = _XGF.get(str(m["id"]))
+    return (float(x[0]), float(x[1])) if x and x[0] is not None and x[1] is not None else None
 _XG = {}
 
 
@@ -70,17 +83,18 @@ def fit_ratings(ms, now, years=3.0, half_life=240.0):
     H = np.array([ix[m["h"]["id"]] for m in rows]); A = np.array([ix[m["a"]["id"]] for m in rows])
     C = np.array([cx[m["comp"]] for m in rows])
     gh = np.array([m["hs"] for m in rows], float); ga = np.array([m["as"] for m in rows], float)
-    if XG_W > 0:   # 시험용: 실제 골 대신 슈팅으로 만든 기대 득점을 일부 섞는다 (기본 0 = 안 씀)
+    if XG_W > 0 or XGF_W > 0:   # 시험용: 실제 골 대신 기대 득점을 일부 섞는다 (기본 0 = 안 씀)
         xh = np.full(n, np.nan); xa = np.full(n, np.nan)
         for i, m in enumerate(rows):
-            x = shot_xg(m)
+            x = fm_xg(m) if XGF_W > 0 else shot_xg(m)
             if x:
                 xh[i], xa[i] = x
         ok = ~np.isnan(xh)
         if ok.sum() > 50:
             sc = (gh[ok].sum() + ga[ok].sum()) / max(xh[ok].sum() + xa[ok].sum(), 1e-9)   # 전체 골 수에 맞춤
-            gh[ok] = (1 - XG_W) * gh[ok] + XG_W * sc * xh[ok]
-            ga[ok] = (1 - XG_W) * ga[ok] + XG_W * sc * xa[ok]
+            W_ = XGF_W if XGF_W > 0 else XG_W
+            gh[ok] = (1 - W_) * gh[ok] + W_ * sc * xh[ok]
+            ga[ok] = (1 - W_) * ga[ok] + W_ * sc * xa[ok]
     age =np.array([(now - parse_utc(m["date"])).days for m in rows], float)
     w = 0.5 ** (age / half_life)
     neu = np.array([0.0 if m.get("neutral") else 1.0 for m in rows])
