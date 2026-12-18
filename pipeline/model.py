@@ -387,9 +387,11 @@ def find_player(P, name):
         sh, lo = (sn, sq) if len(sn) <= len(sq) else (sq, sn)
         if sh <= lo and (len(sh) >= 2 or len(next(iter(sh))) >= 4):
             hits.append((2, q)); continue
-        com = [w for w in sn & sq if len(w) >= 5 and not (w == tn[0] and w == tq[0])]   # 이름(첫 단어)만 같은 건 안 침
-        if com and tn[0][0] == tq[0][0]:
+        com = [w for w in sn & sq if len(w) >= 4 and not (w == tn[0] and w == tq[0])]   # 이름(첫 단어)만 같은 건 안 침
+        if com and len(max(com, key=len)) >= 5 and tn[0][0] == tq[0][0]:
             hits.append((1, q))
+        elif com:   # ⑤ 성은 같은데 이름이 다르게 적힘(Kike ↔ Enrique Salas, Tasos ↔ Anastasios Douvikas) — 그 팀에 한 명뿐일 때만
+            hits.append((0, q))
     if not hits:
         return None
     top = max(h[0] for h in hits)
