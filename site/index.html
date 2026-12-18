@@ -484,6 +484,11 @@ body.hm .wrap{max-width:1440px}
 .scg>div:not(.sct){display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 38px;gap:8px;align-items:center;font-size:12px;font-weight:700}
 .scg .tr{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}.scg .tr i{display:block;height:8px;background:#1A44A8;border-radius:4px}
 .scg>div>b{text-align:right;font-weight:900}
+.oul,.cg{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 4px}.oul th,.cg th{font-size:11px;color:var(--sub);font-weight:700;padding:4px 2px;text-align:center}
+.oul td,.cg td{padding:5px 2px;text-align:center;border-top:1px solid var(--line);font-weight:700}.oul .l,.cg .l{text-align:left;font-weight:800}
+.oul td.b{color:var(--main);font-weight:900}.oul tr.ml td{background:var(--soft)}.oul small{font-size:10px;color:var(--sub);font-weight:600}
+.cgw{overflow-x:auto}.cg td b{display:block;font-size:13px}.cg td small{display:block;font-size:10px;color:var(--sub);font-weight:600}
+.cg td.bt{outline:2px solid #1A44A8;outline-offset:-2px;border-radius:6px}.cg td.hi b{color:#1A44A8}.cg tr.sep td{border-top:2px solid var(--line)}
 
 /* 구단 기록 */
 .hm-h a.more{font-size:12px;font-weight:800;color:var(--main);text-decoration:none}
@@ -1642,7 +1647,7 @@ function ouMu(line,po){const P=(m,k)=>{let f=1;for(let i=2;i<=k;i++)f*=i;return 
   const ov=(m,L)=>{if(Math.abs(L*2-Math.round(L*2))>1e-9)return (ov(m,L-0.25)+ov(m,L+0.25))/2;const d=[];for(let k=0;k<15;k++)d.push(P(m,k));
     if(Math.abs(L-Math.round(L))<1e-9){const n=Math.round(L);let o=0,u=0;d.forEach((v,k)=>{if(k>n)o+=v;else if(k<n)u+=v});return o/(o+u)}let o=0;d.forEach((v,k)=>{if(k>L)o+=v});return o};
   let lo=0.3,hi=7;for(let t=0;t<50;t++){const mid=(lo+hi)/2;if(ov(mid,line)<po)lo=mid;else hi=mid}return (lo+hi)/2}
-function scoreBox(lam0,H,A,ou){
+function scoreBox(lam0,H,A,ou,x12){
   let lam=lam0,adj="";
   try{if(ou&&ou.line!=null&&ou.imp&&ou.imp[0]){const mm=+lam0.h+ +lam0.a,mk=ouMu(+ou.line,ou.imp[0]/(ou.imp[0]+ou.imp[1])),k=(0.2*mm+0.8*mk)/mm;
     if(isFinite(k)&&k>0){lam={h:+(lam0.h*k).toFixed(2),a:+(lam0.a*k).toFixed(2)};adj=` → 언오버 배당 반영 ${lam.h} : ${lam.a}`}}}catch(e){}
@@ -1655,7 +1660,25 @@ function scoreBox(lam0,H,A,ou){
     <div class="scs">${top.map(([i,j,v])=>`<span><b>${i}:${j}</b>${Math.round(v*1000)/10}%</span>`).join("")}</div>
     <div class="small" style="margin:-4px 0 8px">점수 하나하나는 확률이 여러 점수로 나뉘어서 낮게 보여요. 골이 많은 경기는 3:1, 2:2, 4:0처럼 점수 종류가 많아 각각은 작지만 합치면 커요. 그래서 골 수·묶음 확률을 같이 보세요.</div><div class="scgs">${grp("결과",[[H+" 승",s((i,j)=>i>j)],["무승부",s((i,j)=>i==j)],[A+" 승",s((i,j)=>i<j)]])}
     ${grp("골 수",[["0~1골",s((i,j)=>i+j<=1)],["2골",s((i,j)=>i+j==2)],["3골",s((i,j)=>i+j==3)],["4골 이상",s((i,j)=>i+j>=4)]])}
-    ${grp("묶음",[[H+" 승 + 3골 이상",s((i,j)=>i>j&&i+j>=3)],[H+" 안 짐 + 3골 이상",s((i,j)=>i>=j&&i+j>=3)],[A+" 안 짐 + 2골 이하",s((i,j)=>j>=i&&i+j<=2)],["양팀 득점",s((i,j)=>i>0&&j>0)],["0:0 또는 1:1",s((i,j)=>i==j&&i<=1)]])}</div></div>`}
+    ${grp("그 밖",[["양팀 득점",s((i,j)=>i>0&&j>0)],["0:0 또는 1:1",s((i,j)=>i==j&&i<=1)]])}</div>${ouLines(s,ou)}${comboGrid(M,H,A,x12)}</div>`}
+// 12-18 언오버 기준선별 합친 확률 (골 수 칸을 합친 값) + 배당이 본 오버 확률(배당 라인만)
+function ouLines(s,ou){const ml=ou&&ou.line!=null?+ou.line:null,mo=ou&&ou.imp&&ou.imp[0]?ou.imp[0]/(ou.imp[0]+ou.imp[1]):null;
+  const r=[1.5,2.5,3.5,4.5].map(l=>{const o=s((i,j)=>i+j>l),u=1-o,hl=ml===l;return `<tr${hl?' class="ml"':""}><td class="l">${l}${hl?' <small>배당 라인</small>':""}</td><td${u>=o?' class="b"':""}>${Math.round(u*100)}%</td><td${o>u?' class="b"':""}>${Math.round(o*100)}%</td><td>${hl&&mo!=null?Math.round(mo*100)+"%":"–"}</td></tr>`}).join("");
+  return `<div class="sct" style="margin-top:12px">언오버 기준선별</div><table class="oul"><tr><th class="l">기준</th><th>언더</th><th>오버</th><th>배당이 본 오버</th></tr>${r}</table><div class="small">골 수 칸을 합친 값이에요(2.5 언더 = 0~2골). 배당 라인이 아닌 줄은 배당 칸이 비어 있어요.</div>`}
+// 12-18 승무패 × 언오버 묶음 표: 점수 시나리오에서 같이 일어날 확률. 결과 쪽은 최종 승무패 확률(모델 50% + 배당 50%)에 맞춰 줄마다 비율 조정
+function comboGrid(M,H,A,x12){
+  const R=[[H+" 승",(i,j)=>i>j,0],["무",(i,j)=>i==j,1],[A+" 승",(i,j)=>i<j,2]];
+  let fin=null;try{const p=x12&&x12.p;if(p&&p.length===3){const q=x12.imp&&x12.imp.length===3?p.map((v,k)=>(v+x12.imp[k])/2):p,t=q[0]+q[1]+q[2];fin=q.map(v=>v/t)}}catch(e){}
+  const pr=f=>M.reduce((a,[i,j,v])=>a+(f(i,j)?v:0),0),base=R.map(r=>pr(r[1])),kf=R.map((r,k)=>fin&&base[k]>0?fin[k]/base[k]:1);
+  const cell=(rf,lf)=>R.reduce((a,r,k)=>a+(rf(k)?kf[k]*pr((i,j)=>r[1](i,j)&&lf(i,j)):0),0);
+  const C=[["2.5 언더",(i,j)=>i+j<=2],["2.5 오버",(i,j)=>i+j>=3],["3.5 언더",(i,j)=>i+j<=3],["3.5 오버",(i,j)=>i+j>=4]];
+  const rows=[[H+" 승",k=>k==0],["무",k=>k==1],[A+" 승",k=>k==2],[H+" 안 짐",k=>k<=1],[A+" 안 짐",k=>k>=1]];
+  const V=rows.map(([n,rf])=>C.map(([c,lf])=>cell(rf,lf)));
+  // 승·무·패 세 줄 안에서 기준선마다 가장 높은 칸 표시 (서로 겹치지 않는 6칸 중 1등)
+  const best=[0,1,2,3].map(ci=>{let b=0;for(let r=1;r<3;r++)if(V[r][ci]>V[b][ci])b=r;return b});
+  const td=(v,r,ci)=>`<td class="${r<3&&best[ci]===r?"bt":""}${v>=0.5?" hi":""}"><b>${Math.round(v*100)}%</b><small>${v>0.01?(1/v).toFixed(2):"–"}</small></td>`;
+  return `<div class="sct" style="margin-top:12px">승무패 × 언오버 묶음</div><div class="cgw"><table class="cg"><tr><th class="l"></th>${C.map(c=>`<th>${c[0]}</th>`).join("")}</tr>${rows.map(([n],r)=>`<tr${r==3?' class="sep"':""}><td class="l">${esc(n)}</td>${V[r].map((v,ci)=>td(v,r,ci)).join("")}</tr>`).join("")}</table></div>
+   <div class="small">칸마다 위는 두 가지가 같이 맞을 확률, 아래 작은 숫자는 그 확률로 계산한 <b>본전 배당</b>(이보다 높은 배당이면 이득 쪽)이에요. 승·무·패 세 줄에서 기준선마다 가장 높은 칸에 테두리를 쳤어요. 결과 쪽은 ${fin?"최종 승무패 확률(모델 50% + 배당 50%)에 맞췄어요":"모델 확률이에요"}. 대략값이에요.</div>`}
 // 맨 위 승·무·패 확률 (최종 확률 = 모델 50% + 배당 50%, 배당 없으면 모델만). 정수 예상 스코어는 시즌 검증에서 판단용으로 약해서 뺌
 function wdlBar(an,small){const x=(an.markets||{}).x12||{},p=x.p||[];if(p.length<3)return "";
   const q=x.imp&&x.imp.length===3?p.map((v,i)=>(v+x.imp[i])/2):p,t=q[0]+q[1]+q[2],v=q.map(z=>Math.round(z/t*100));
@@ -1714,7 +1737,7 @@ async function renderGame(eid){
       ${warn||warn2?`<div style="margin-top:6px">${f.map(x=>x==="wind"?'<span class="uwb">강풍 예보</span> ':'<span class="uwb">폭우 예보</span> ').join("")}</div><div class="small" style="margin-top:4px">${warn}${warn&&warn2?"<br>":""}${warn2}</div>`:""}</div>`}}
    {const M=MOT[String(eid)], st=(L?L.state:(DG&&DG.state)||G.state);
     if(M&&st==="pre")h+=`<div class="card pad"><h2 style="margin:0 0 6px">시즌 막판 동기 <span class="small">남은 ${M.rem}경기 · 순위표 기준 · 참고용</span></h2>${M.t.map(x=>`<div class="small" style="margin-top:3px">${esc(x)}</div>`).join("")}<div class="small" style="margin-top:4px;opacity:.75">지난 6시즌 유럽 11개 리그 시험 결과예요. 픽은 바꾸지 않아요.</div></div>`}
-   if(an.lam&&an.lam.h!=null)h+=scoreBox(an.lam,sn(G.h.ko),sn(G.a.ko),(an.markets||{}).ou);}
+   if(an.lam&&an.lam.h!=null)h+=scoreBox(an.lam,sn(G.h.ko),sn(G.a.ko),(an.markets||{}).ou,(an.markets||{}).x12);}
   // ── 결과 복기: 미적중이면 운 탓(억까)이었는지, 경기 기록과 함께
   if(F.luck&&F.res!=null&&F.res<0){
     const L=F.luck, H=esc(G.h.ko), A=esc(G.a.ko);
