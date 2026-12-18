@@ -1744,7 +1744,7 @@ async function renderGame(eid){
   let RECS=[];
   {const T=await loadTrec(), tm=T&&T.teams||{};
    // 상황 기록(직전 결과·휴식·상대 강도)은 이 경기에 해당할 때만
-   const pickT=(id,v)=>{const x=tm[String(id)];if(!x)return [];const nx=x.next&&String(x.next.eid)===String(G.eid)?x.next.ctx||[]:[];
+   const pickT=(id,v)=>{const x=tm[String(id)];if(!x)return {v:[],o:[]};const nx=x.next&&String(x.next.eid)===String(G.eid)?x.next.ctx||[]:[];
      const ns=((NOTES&&NOTES.items)||[]).filter(n=>String(n.eid)===String(G.eid)&&String(n.tid)===String(id)&&n.scope!=="상대 전적");
      const all=[...ns,...x.items.filter(it=>!(v==="h"?/원정/.test(it.scope):/홈/.test(it.scope))&&(!it.ctx||nx.includes(it.ctx)))],seen=new Set();
      const u=all.filter(it=>!seen.has(it.text)&&seen.add(it.text)).sort((a,b)=>b.s-a.s);
