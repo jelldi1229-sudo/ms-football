@@ -1265,7 +1265,7 @@ const roToday=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const roHcL=v=>(v>0?"+":"")+v;
 const roDay=d=>{const [y,m,dd]=String(d).split("-").map(Number);if(!dd)return esc(d);return `${m}월 ${dd}일 (${DOW[new Date(Date.UTC(y,m-1,dd)).getUTCDay()]})`};
 const roNewLeg=(p={})=>({sport:p.sport||"",game:"",type:"",line:"",pick:"",od:"",res:"대기",hc:false});
-const roDraft=()=>({date:roToday(),amt:"",total:"",bon:"",legs:[roNewLeg({sport:"축구"})]});
+const roDraft=()=>({date:roToday(),amt:"",fm:"",total:"",bon:"",legs:[roNewLeg({sport:"축구"})]});
 let roLres=L=>L.res==null?null:L.res;
 
 // 축구 조합: 끝난 경기 결과를 채워 둠 (나의 배팅과 같은 방식)
@@ -1281,16 +1281,18 @@ async function roPrep(){
   if(changed){LS.set("msf_bets",BETS);syncPush()}
 }
 // 한 장 계산: 미적중 하나면 미적중, 대기 남으면 대기, 전부 적특이면 본전, 나머지는 경기 배당을 곱함(반적중·반미적중도 계산)
-function roCalc(x){const b=x.b,rs=x.rs,ods=x.ods,amt=x.amt,bon=+b.bon>1?+b.bon:1,tot=+b.total>1?+b.total:null;
+// 12-19 공짜 머니(보너스 뱃머니): 적중이면 당첨금·손익 그대로, 지면(받은 돈 < 배팅금) 공짜 머니만큼은 내 돈이 아니라 손실에서 뺌(0 아래로만)
+const roFree=(pl,pay,amt,fm)=>fm>0&&pay<amt?Math.min(0,pay-(amt-fm)):pl;
+function roCalc(x){const b=x.b,rs=x.rs,ods=x.ods,amt=x.amt,bon=+b.bon>1?+b.bon:1,tot=+b.total>1?+b.total:null,fm=Math.min(amt,Math.max(0,+(x.fm!=null?x.fm:b.fm)||0));x.fm=fm;
   const full=roFl2((tot||roFl2(ods.reduce((a,o)=>a*o,1)))*bon),fullPay=Math.floor(amt*full+1e-6);
-  if(rs.some(r=>r===-1))return{st:"m",pay:0,pl:-amt,odds:full,fullPay};
+  if(rs.some(r=>r===-1))return{st:"m",pay:0,pl:fm>=amt?0:-(amt-fm),odds:full,fullPay};
   if(rs.some(r=>r==null))return{st:"w",pay:0,pl:0,odds:full,fullPay};
   if(rs.every(r=>r===0))return{st:"v",pay:amt,pl:0,odds:full,fullPay};
   let m;
   if(rs.every(r=>r===1||r===0)){m=rs.every(r=>r===1)&&tot?tot:roFl2(ods.reduce((a,o,i)=>a*(rs[i]===1?o:1),1));m=roFl2(m*bon)}
   else m=rs.reduce((a,r,i)=>a*(r===1?ods[i]:r===0.5?(1+ods[i])/2:r===0?1:r===-0.5?0.5:0),1)*bon;
-  const pay=Math.floor(amt*m+1e-6),pl=pay-amt;
-  return{st:pl>0?"h":pl<0?"m":"v",pay,pl,odds:full,fullPay}}
+  const pay=Math.floor(amt*m+1e-6),pl0=pay-amt;
+  return{st:pl0>0?"h":pl0<0?"m":"v",pay,pl:roFree(pl0,pay,amt,fm),odds:full,fullPay}}
 function roItems(){const out=[];
   for(const b of BETS){
     if(b.man){out.push({b,man:true,date:b.date||roToday(),amt:+b.amt||0,rs:b.legs.map(L=>L.res in RRES?RRES[L.res]:null),ods:b.legs.map(L=>+L.od||1),
@@ -1301,11 +1303,11 @@ function roItems(){const out=[];
       sp:b.legs.map(()=>"축구"),ty:b.legs.map(L=>L.mkt==="3way핸디"?"핸디":L.mkt),lg:b.legs.map(L=>L.compKo||(COMPS.find(c=>c[0]===L.comp)||[])[1]||L.comp||"")})}
   out.forEach(x=>Object.assign(x,roCalc(x)));
   return out.sort((a,z)=>a.date===z.date?z.b.id-a.b.id:(a.date<z.date?1:-1))}
-function roStats(xs){const s={n:0,w:0,l:0,v:0,stake:0,ret:0,pend:0,pn:0,lw:0,ll:0};
+function roStats(xs){const s={n:0,w:0,l:0,v:0,stake:0,ret:0,pend:0,pn:0,lw:0,ll:0,pl:0,free:0};
   for(const x of xs){x.rs.forEach(r=>{if(r==null||r===0)return;r>0?s.lw++:s.ll++});
     if(x.st==="w"){s.pend+=x.amt;s.pn++;continue}
-    s.n++;s.stake+=x.amt;s.ret+=x.pay;x.st==="h"?s.w++:x.st==="m"?s.l++:s.v++}
-  s.pl=s.ret-s.stake;s.hit=s.w+s.l?s.w/(s.w+s.l):null;s.leg=s.lw+s.ll?s.lw/(s.lw+s.ll):null;s.roi=s.stake?s.pl/s.stake:null;return s}
+    s.n++;s.stake+=x.amt;s.ret+=x.pay;s.pl+=x.pl;if(x.pl>x.pay-x.amt)s.free+=x.pl-(x.pay-x.amt);x.st==="h"?s.w++:x.st==="m"?s.l++:s.v++}
+  s.hit=s.w+s.l?s.w/(s.w+s.l):null;s.leg=s.lw+s.ll?s.lw/(s.lw+s.ll):null;s.roi=s.stake?s.pl/s.stake:null;return s}
 function roIn(d){const p=RO.per,t=roToday();if(p==="all")return true;if(p==="month")return d.slice(0,7)===t.slice(0,7);
   if(p==="last"){const [y,m]=t.split("-").map(Number);return d.slice(0,7)===(m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,"0")}`)}
   return d>=new Date(Date.parse(t)-6*864e5).toISOString().slice(0,10)&&d<=t}
@@ -1339,12 +1341,13 @@ function roSocEd(b){const amt=+b.amt>0?roFmt(b.amt):"";
   return `<div class="ro-ed" data-sid="${b.id}">
     ${b.legs.map((L,i)=>`<div class="ro-el"><div><b>${esc(sn(L.h))} - ${esc(sn(L.a))}</b><small>${esc(L.mkt)} ${esc(sLab(L.label))} · 사이트 배당 ${L.od?(+L.od).toFixed(2):"–"}</small></div><input class="ro-in" data-eo="${i}" inputmode="decimal" value="${esc(L.bod||L.od||"")}" aria-label="배트맨 배당"></div>`).join("")}
     <div class="ro-two">${b.legs.length>1?`<div class="ro-f"><span>보너스 배당</span><input class="ro-in" data-eb inputmode="decimal" value="${esc(b.bon||"")}" placeholder="없으면 비움"></div>`:""}<div class="ro-f"><span>배팅금액 (원)</span><input class="ro-in" data-ea inputmode="numeric" value="${amt}" placeholder="10,000"></div></div>
+    <div class="ro-f"><span>그중 공짜 머니 (원, 선택)</span><input class="ro-in" data-ef inputmode="numeric" value="${+b.fm>0?roFmt(b.fm):""}" placeholder="보너스로 받은 뱃머니만큼, 없으면 비움"></div>
     <div class="ro-q">${[1000,5000,10000,50000].map(a=>`<button type="button" data-eq="${a}">+${a>=10000?a/10000+"만":a/1000+"천"}</button>`).join("")}<button type="button" data-eq="0">지우기</button></div>
     <div class="ro-calc" data-ec></div><p class="ro-err" data-ee></p>
     <div class="ro-go"><button type="button" class="sb2" data-ecan>취소</button><button type="button" class="sb1" data-esave>저장</button></div></div>`}
 function roSocRow(b){const n=b.legs.length,k=b.legs.reduce((a,L)=>Math.min(a,Date.parse(L.kick)||Infinity),Infinity);
   return `<div class="ro-nr"><div><b>${isFinite(k)?roDay(bday(new Date(k).toISOString())):""} · ${n>1?n+"폴더":"단폴"}</b><small>${b.legs.map(L=>esc(sn(L.h))+" - "+esc(sn(L.a))).join(" · ")}</small></div><button type="button" class="sb1" data-soc="${b.id}">금액 넣기</button></div>${RO.soc===b.id?roSocEd(b):""}`}
-function roCard(x){const b=x.b,n=b.legs.length,st=x.st,bon=+b.bon>1?` <small class="ro-bn">보너스 ${+b.bon} 포함</small>`:"";
+function roCard(x){const b=x.b,n=b.legs.length,st=x.st,bon=(+b.bon>1?` <small class="ro-bn">보너스 ${+b.bon} 포함</small>`:"")+(+b.fm>0?` <small class="ro-bn">공짜 머니 ${roWon(+b.fm)}</small>`:"");
   const right=st==="w"?`대기 중<small>맞추면 ${roWon(x.fullPay)}</small>`:`${roSg(x.pl)}<small>${st==="h"?"받은 돈 "+roWon(x.pay):st==="v"?"돌려받음 "+roWon(x.pay):""}</small>`;
   const legs=b.legs.map((L,i)=>{
     if(x.man)return `<div class="ro-lg"><div><b>${esc(L.game)||esc(L.sport)+" 경기"}</b><small>${esc(L.sport)} · ${esc(L.type)}${L.line!=null&&L.line!==""?" "+esc(L.type==="핸디"?roHcL(+L.line):L.line):""} · 픽 ${esc(L.pick)} · 배당 ${(+L.od||0).toFixed(2)}</small></div>
@@ -1377,17 +1380,18 @@ function roFormHtml(){const d=RO.draft,n=d.legs.length;
   <div id="roLegs">${d.legs.map((L,i)=>roLegHtml(L,i,n)).join("")}</div>
   <button type="button" class="ro-add" data-addleg>+ 경기 추가 (다폴더)</button>
   <div class="ro-f"><span>배팅금액 (원)</span><input class="ro-in" id="roAmt" inputmode="numeric" value="${esc(d.amt)}" placeholder="10,000"></div>
+  <div class="ro-f"><span>그중 공짜 머니 (원, 선택)</span><input class="ro-in" id="roFm" inputmode="numeric" value="${esc(d.fm||"")}" placeholder="보너스로 받은 뱃머니만큼, 없으면 비움"></div>
   <div class="ro-q">${[1000,5000,10000,50000].map(a=>`<button type="button" data-q="${a}">+${a>=10000?a/10000+"만":a/1000+"천"}</button>`).join("")}<button type="button" data-q="0">지우기</button></div>
   ${n>1?`<div class="ro-two"><div class="ro-f"><span>총 배당 (선택)</span><input class="ro-in" id="roTot" inputmode="decimal" value="${esc(d.total)}" placeholder="비우면 곱해서 계산"></div><div class="ro-f"><span>보너스 배당 (선택)</span><input class="ro-in" id="roBon" inputmode="decimal" value="${esc(d.bon)}" placeholder="예: 1.05"></div></div><p class="ro-note" style="margin:-4px 0 10px">총 배당은 곱한 값과 배트맨 표시값이 다를 때만 넣어요. 적특으로 폴더 수가 줄어 보너스가 빠지면 보너스 칸을 지워 주세요.</p>`:""}
   <div class="ro-calc" id="roCalc"></div><p class="ro-err" id="roErr"></p>
   <div class="ro-go">${RO.ed?`<button type="button" class="sb2" data-fcan>취소</button>`:`<button type="button" class="sb2" data-fclose>닫기</button>`}<button type="submit" class="sb1">${RO.ed?"고친 내용 저장":"저장"}</button></div>`}
 function roDrawForm(){const f=document.getElementById("roF");if(!f)return;f.innerHTML=roFormHtml();roCalcForm()}
-function roCalcBox(el,x,n){if(!el)return;el.innerHTML=`<div><small>${n>1?n+"폴더":"단폴"} 총 배당${x.b.bon>1?" (보너스 포함)":""}</small><b>${x.ods.every(o=>o>1)?x.odds.toFixed(2):"–"}</b></div><div><small>${x.st==="w"?"맞추면 받는 돈":"받는 돈"}</small><b>${roWon(x.st==="w"?x.fullPay:x.pay)}</b></div><p>${x.st==="w"?"결과 대기 중":"전체 결과: "+RO_ST[x.st]+" · 손익 "+roSg(x.pl)}</p>`}
-function roCalcForm(){const d=RO.draft,n=d.legs.length;const x={b:{bon:n>1?roNum(d.bon):1,total:n>1?roNum(d.total):null},amt:roNum(d.amt)||0,rs:d.legs.map(L=>L.res in RRES?RRES[L.res]:null),ods:d.legs.map(L=>roNum(L.od)>1?roNum(L.od):1)};
+function roCalcBox(el,x,n){if(!el)return;el.innerHTML=`<div><small>${n>1?n+"폴더":"단폴"} 총 배당${x.b.bon>1?" (보너스 포함)":""}</small><b>${x.ods.every(o=>o>1)?x.odds.toFixed(2):"–"}</b></div><div><small>${x.st==="w"?"맞추면 받는 돈":"받는 돈"}</small><b>${roWon(x.st==="w"?x.fullPay:x.pay)}</b></div><p>${x.st==="w"?"결과 대기 중":"전체 결과: "+RO_ST[x.st]+" · 손익 "+roSg(x.pl)}${x.fm>0?` · 공짜 머니 ${roWon(x.fm)} (지면 손실에서 빼요)`:""}</p>`}
+function roCalcForm(){const d=RO.draft,n=d.legs.length;const x={b:{bon:n>1?roNum(d.bon):1,total:n>1?roNum(d.total):null},amt:roNum(d.amt)||0,fm:roNum(d.fm)||0,rs:d.legs.map(L=>L.res in RRES?RRES[L.res]:null),ods:d.legs.map(L=>roNum(L.od)>1?roNum(L.od):1)};
   Object.assign(x,roCalc(x));roCalcBox(document.getElementById("roCalc"),x,n)}
 function roEdCalc(ed){const b=BETS.find(z=>z.id===+ed.dataset.sid);if(!b)return;
   const ods=b.legs.map((L,i)=>{const v=roNum(ed.querySelector(`[data-eo="${i}"]`).value);return v>1?v:1});const be=ed.querySelector("[data-eb]");
-  const x={b:{bon:be?roNum(be.value):1},amt:roNum(ed.querySelector("[data-ea]").value)||0,rs:b.legs.map(roLres),ods};Object.assign(x,roCalc(x));
+  const x={b:{bon:be?roNum(be.value):1},amt:roNum(ed.querySelector("[data-ea]").value)||0,fm:roNum(ed.querySelector("[data-ef]").value)||0,rs:b.legs.map(roLres),ods};Object.assign(x,roCalc(x));
   roCalcBox(ed.querySelector("[data-ec]"),x,b.legs.length)}
 
 // ── 팀명 자동완성: 한 번 입력했던 팀(직접 기록 + 나의 배팅 축구 팀)
@@ -1419,7 +1423,7 @@ function roPaint(){
     <div><small class="ro-hs">순손익</small><div class="ro-pl ${roCl(s.pl)}">${roSg(s.pl)}</div><div class="ro-roi">수익률 <b>${roPc(s.roi)}</b> · 정산 ${s.n}건</div></div>
     <svg id="roCurve" aria-label="누적 손익 흐름"></svg>
     <div class="ro-kp"><div><small>배팅 적중률</small><b>${roHp(s.hit)}</b><em>적중 ${s.w} · 미적중 ${s.l}</em></div><div><small>경기 적중률</small><b>${roHp(s.leg)}</b><em>${s.lw+s.ll}경기 중 ${s.lw}</em></div>
-    <div><small>총 배팅금</small><b>${roWon(s.stake)}</b><em>받은 돈 ${roWon(s.ret)}</em></div><div><small>결과 대기</small><b>${roWon(s.pend)}</b><em>${s.pn}건</em></div></div></div>`;
+    <div><small>총 배팅금</small><b>${roWon(s.stake)}</b><em>받은 돈 ${roWon(s.ret)}${s.free>0?` · 공짜 머니로 아낀 손실 ${roWon(s.free)}`:""}</em></div><div><small>결과 대기</small><b>${roWon(s.pend)}</b><em>${s.pn}건</em></div></div></div>`;
   const na=noAmt.length?`<div class="hm-card ro-box"><div class="hm-h"><h2>금액을 넣어 주세요</h2><small>나의 배팅 조합 ${noAmt.length}개</small></div>
     <p class="ro-note">금액을 넣은 조합만 수익률에 들어가요. 배트맨 배당이 사이트와 다르면 배당도 고치고, 보너스가 있으면 넣어 주세요. 결과는 경기가 끝나면 자동으로 채점돼요.</p>
     ${noAmt.slice(0,RO.allNo?999:3).map(roSocRow).join("")}${noAmt.length>3&&!RO.allNo?`<button type="button" class="ro-more" data-allno>${noAmt.length-3}개 더 보기</button>`:""}</div>`:"";
@@ -1459,15 +1463,16 @@ app.addEventListener("click",e=>{if(!roOn())return;const t=e.target.closest("but
   if("esave" in D){const ed=t.closest(".ro-ed"),b=BETS.find(z=>z.id===+ed.dataset.sid);if(!b)return;const er=ed.querySelector("[data-ee]");
     const amt=roNum(ed.querySelector("[data-ea]").value),be=ed.querySelector("[data-eb]"),bon=be?roNum(be.value):NaN;
     const ods=b.legs.map((L,i)=>roNum(ed.querySelector(`[data-eo="${i}"]`).value));
-    const miss=!(amt>0)?"배팅금액을 넣어 주세요.":ods.some(o=>!(o>1))?"배당은 1보다 큰 숫자로 넣어 주세요.":be&&be.value.trim()!==""&&!(bon>1&&bon<2)?"보너스 배당은 1.05처럼 1과 2 사이 숫자로 넣거나 비워 두세요.":"";
+    const fe=ed.querySelector("[data-ef]"),fm=fe.value.trim()===""?0:roNum(fe.value);
+    const miss=!(amt>0)?"배팅금액을 넣어 주세요.":!(fm>=0&&fm<=amt)?"공짜 머니는 0부터 배팅금액까지 숫자로 넣거나 비워 두세요.":ods.some(o=>!(o>1))?"배당은 1보다 큰 숫자로 넣어 주세요.":be&&be.value.trim()!==""&&!(bon>1&&bon<2)?"보너스 배당은 1.05처럼 1과 2 사이 숫자로 넣거나 비워 두세요.":"";
     if(miss){er.textContent=miss;return}
-    b.amt=Math.round(amt);b.bon=bon>1&&bon<2?Math.round(bon*1000)/1000:null;
+    b.amt=Math.round(amt);b.fm=fm>0?Math.round(fm):null;b.bon=bon>1&&bon<2?Math.round(bon*1000)/1000:null;
     b.legs.forEach((L,i)=>{const o=Math.round(ods[i]*100)/100;if(L.od&&Math.abs(o-(+L.od))<0.005)delete L.bod;else L.bod=o});
     b.u=Date.now();RO.soc=null;roSave();toast("수익률에 넣었어요");roPaint();return}
   if("sx" in D){const b=BETS.find(z=>z.id===+t.closest(".ro-slip").dataset.id);if(!b||!confirm("이 조합을 수익률에서 뺄까요? (나의 배팅에는 그대로 남아요)"))return;b.amt=null;b.u=Date.now();roSave();roPaint();return}
   if(D.r){const b=BETS.find(z=>z.id===+t.closest(".ro-slip").dataset.id),L=b&&b.legs[+D.li];if(!L||L.res===D.r)return;L.res=D.r;b.u=Date.now();roSave();roPaint();return}
   if("me" in D){const b=BETS.find(z=>z.id===+t.closest(".ro-slip").dataset.id);if(!b)return;RO.ed=b.id;
-    RO.draft={date:b.date,amt:roFmt(b.amt),total:b.total?String(b.total):"",bon:b.bon?String(b.bon):"",legs:b.legs.map(L=>({...L,line:L.line==null?"":String(L.line),od:String(L.od),hc:L.type==="핸디"&&L.line!=null&&L.line!==""&&!RO_HC.includes(+L.line)}))};
+    RO.draft={date:b.date,amt:roFmt(b.amt),fm:+b.fm>0?roFmt(b.fm):"",total:b.total?String(b.total):"",bon:b.bon?String(b.bon):"",legs:b.legs.map(L=>({...L,line:L.line==null?"":String(L.line),od:String(L.od),hc:L.type==="핸디"&&L.line!=null&&L.line!==""&&!RO_HC.includes(+L.line)}))};
     roPaint();document.getElementById("roF")?.scrollIntoView({behavior:"smooth",block:"start"});return}
   if("mx" in D){const id=+t.closest(".ro-slip").dataset.id;if(!confirm("이 기록을 지울까요?"))return;BETS=BETS.filter(z=>z.id!==id);DELS.push(id);LS.set("msf_del",DELS);roSave();roPaint();return}
   if("addleg" in D){const d=RO.draft;d.legs.push(roNewLeg({sport:d.legs[d.legs.length-1]?.sport}));roDrawForm();const ls=document.querySelectorAll(".ro-leg");ls[ls.length-1].scrollIntoView({behavior:"smooth",block:"nearest"});return}
@@ -1476,9 +1481,10 @@ app.addEventListener("click",e=>{if(!roOn())return;const t=e.target.closest("but
 });
 app.addEventListener("pointerdown",e=>{if(roOn()&&e.target.closest(".ro-sug"))e.preventDefault()});
 app.addEventListener("input",e=>{if(!roOn())return;const t=e.target,d=RO.draft;
-  if(t.closest(".ro-ed")){if(t.matches("[data-ea]")){const n=roNum(t.value);if(isFinite(n))t.value=roFmt(n)}roEdCalc(t.closest(".ro-ed"));return}
+  if(t.closest(".ro-ed")){if(t.matches("[data-ea],[data-ef]")&&t.value.trim()!==""){const n=roNum(t.value);if(isFinite(n))t.value=roFmt(n)}roEdCalc(t.closest(".ro-ed"));return}
   if(t.id==="roDate"){d.date=t.value;return}
   if(t.id==="roAmt"){const n=roNum(t.value);if(isFinite(n))t.value=roFmt(n);d.amt=t.value;roCalcForm();return}
+  if(t.id==="roFm"){const n=roNum(t.value);if(isFinite(n)&&t.value.trim()!=="")t.value=roFmt(n);d.fm=t.value;roCalcForm();return}
   if(t.id==="roTot"){d.total=t.value;roCalcForm();return}
   if(t.id==="roBon"){d.bon=t.value;roCalcForm();return}
   const k=t.dataset.k;if(k){d.legs[+t.closest(".ro-leg").dataset.i][k]=t.value;if(k==="game")roSug(t);roCalcForm()}});
@@ -1497,18 +1503,19 @@ app.addEventListener("keydown",e=>{if(!roOn()||e.target.dataset.k!=="game")retur
   else if(e.key==="Escape")roHideSug(box)});
 app.addEventListener("focusout",e=>{if(!roOn()||e.target.dataset.k!=="game")return;const t=e.target,box=t.nextElementSibling;setTimeout(()=>{if(document.activeElement!==t)roHideSug(box)},150)});
 app.addEventListener("submit",e=>{if(!roOn()||e.target.id!=="roF")return;e.preventDefault();const d=RO.draft,n=d.legs.length,er=document.getElementById("roErr");
-  const amt=roNum(d.amt),tot=roNum(d.total),bon=roNum(d.bon);let miss="";
+  const amt=roNum(d.amt),tot=roNum(d.total),bon=roNum(d.bon),fm=String(d.fm||"").trim()===""?0:roNum(d.fm);let miss="";
   if(!d.date)miss="날짜를 넣어 주세요.";
   d.legs.forEach((L,i)=>{if(miss)return;const w=n>1?`경기 ${i+1}: `:"";
     if(!L.sport)miss=w+"종목을 골라 주세요.";else if(!L.type)miss=w+"베팅 종류를 골라 주세요.";else if(L.type==="핸디"&&String(L.line).trim()==="")miss=w+"핸디 기준점을 골라 주세요.";
     else if(L.type!=="승무패"&&String(L.line).trim()!==""&&!isFinite(roNum(L.line)))miss=w+"기준점은 숫자로 넣어 주세요.";else if(!L.pick)miss=w+"내 픽을 골라 주세요.";else if(!(roNum(L.od)>1))miss=w+"배당을 1보다 큰 숫자로 넣어 주세요."});
   if(!miss&&!(amt>0))miss="배팅금액을 넣어 주세요.";
+  if(!miss&&!(fm>=0&&fm<=amt))miss="공짜 머니는 0부터 배팅금액까지 숫자로 넣거나 비워 두세요.";
   if(!miss&&n>1&&String(d.total).trim()!==""&&!(tot>1))miss="총 배당은 1보다 큰 숫자로 넣거나 비워 두세요.";
   if(!miss&&n>1&&String(d.bon).trim()!==""&&!(bon>1&&bon<2))miss="보너스 배당은 1.05처럼 1과 2 사이 숫자로 넣거나 비워 두세요.";
   if(miss){er.textContent=miss;return}
   const old=RO.ed&&BETS.find(z=>z.id===RO.ed),k=kst(new Date().toISOString());
   const b={id:old?old.id:Date.now(),man:true,u:Date.now(),at:old?old.at:`${k.getUTCMonth()+1}/${k.getUTCDate()} ${String(k.getUTCHours()).padStart(2,"0")}:${String(k.getUTCMinutes()).padStart(2,"0")}`,
-    date:d.date,amt:Math.round(amt),total:n>1&&tot>1?Math.round(tot*100)/100:null,bon:n>1&&bon>1&&bon<2?Math.round(bon*1000)/1000:null,
+    date:d.date,amt:Math.round(amt),fm:fm>0?Math.round(fm):null,total:n>1&&tot>1?Math.round(tot*100)/100:null,bon:n>1&&bon>1&&bon<2?Math.round(bon*1000)/1000:null,
     legs:d.legs.map(L=>({sport:L.sport,game:String(L.game||"").trim(),type:L.type,line:L.type!=="승무패"&&String(L.line).trim()!==""?roNum(L.line):null,pick:L.pick,od:Math.round(roNum(L.od)*100)/100,res:L.res||"대기"}))};
   if(old)BETS[BETS.indexOf(old)]=b;else BETS.unshift(b);
   const keep=d.legs[0].sport;RO.ed=null;RO.draft=roDraft();RO.draft.legs[0].sport=keep;RO.draft.date=d.date;
