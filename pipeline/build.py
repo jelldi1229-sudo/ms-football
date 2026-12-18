@@ -401,6 +401,10 @@ def rec_ok(p, comp=None):
         return False
     if 0.55 <= fin < 0.6 and f["mkt"] == "언오버":
         return False
+    # 12-18 사용자 허락: 첫 픽 배당 1.55~1.70은 뺌 (vt4: 191경기 61.8% −0.3%, 본전) — 배당 1.7+ 칸(vrec)과 합쳐 보여 줌
+    od = f.get("od")
+    if od and 1.55 <= od < 1.70:
+        return False
     if fin >= 0.6 and p.get("cl") is not None and p["cl"] < 0.03:
         return False
     if under_warn(p):
@@ -796,8 +800,8 @@ def combos(picks, byid, now):
     pool, cpool = [], []
     for eid, pk in picks.items():
         m = byid.get(eid)
-        if not m or not pk.get("rec") or m["state"] != "pre" or parse_utc(m["date"]) <= now:
-            continue
+        if not m or not (pk.get("rec") or (pk.get("vrec") and m["comp"] not in CUPS)) or m["state"] != "pre" or parse_utc(m["date"]) <= now:
+            continue   # 12-18: 리그 조합은 원래 추천 + 배당 1.7+ 추천을 합친 목록에서
         L = leg(eid)
         if L["od"] and L["fin"]:
             (cpool if m["comp"] in CUPS else pool).append(L)
@@ -961,6 +965,11 @@ def record(picks):
     _vf = [p["first"] for p in picks.values() if p.get("vrec") and p.get("first") and p["first"].get("res") is not None]
     _vp = [((x.get("od") or 0) - 1) * x["res"] if x["res"] > 0 else x["res"] for x in _vf if x["res"] != 0]
     out["vrec"] = dict(agg(_vf), roi=round(sum(_vp) / len(_vf), 3) if _vf else None)
+    # 합친 추천 (원래 추천 + 배당 1.7+, 12-18부터 추천 탭 한 목록)
+    _uf = [p["first"] for e, p in allp.items() if p.get("comp") not in CUPS and p.get("comp") not in NOSTAT and (p.get("rec") or p.get("vrec"))
+           and not p.get("manual") and p.get("first") and p["first"].get("res") is not None]
+    _up = [((x.get("od") or 0) - 1) * x["res"] if x["res"] > 0 else x["res"] for x in _uf if x["res"] != 0]
+    out["recu"] = dict(agg(_uf), roi=round(sum(_up) / len(_uf), 3) if _uf else None)
     # 12-17: 컵대회 추천 성적 (리그 추천과 따로)
     _cg = [(e, p) for e, p in allp.items() if p.get("comp") in CUPS and p.get("first") and p["first"].get("res") is not None]
     out["cup"]["rec"] = {"모델 추천": agg([p["first"] for e, p in _cg if p.get("rec") and not p.get("manual")]),
