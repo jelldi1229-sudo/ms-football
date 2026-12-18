@@ -43,41 +43,43 @@ byl = defaultdict(int)
 for r, sl, _ in W: byl[sl] += 1
 print("  그 팀 쪽 주 라인 분포:", dict(sorted(byl.items())))
 M = [(r, sl, od) for r, sl, od in W if sl <= -0.75]
-print("\n[그 팀 쪽 주 라인이 −0.75 이하(마핸)인 승 픽", len(M), "경기]")
-def base(r): return (r["res"], r["profit"], r["date"] >= cut, r["od"])
-def ah(r, sl, od):
-    res = build.settle({"mkt": "핸디", "sel": r["sel"], "line": sl if r["sel"] == "h" else -sl}, r["hs"], r["as"])
-    return (res, prof(res, od), r["date"] >= cut, od)
-show("그대로 승", [base(r) for r, sl, od in M])
-show("마핸으로", [ah(r, sl, od) for r, sl, od in M])
-for lv in (-1.0, -1.25, -1.5, -1.75, -2.0):
-    S = [(r, sl, od) for r, sl, od in M if abs(sl - lv) < 1e-6]
-    if S:
-        print(f" 라인 {lv}:"); show("  그대로 승", [base(r) for r, sl, od in S]); show("  마핸", [ah(r, sl, od) for r, sl, od in S])
-print("\n[승 픽 최종 확률별]")
-for lo, hi in ((0.5, 0.6), (0.6, 0.65), (0.65, 0.7), (0.7, 0.75), (0.75, 1)):
-    S = [(r, sl, od) for r, sl, od in M if lo <= r["fin"] < hi]
-    print(f" {int(lo*100)}~{int(hi*100)}%:"); show("  그대로 승", [base(r) for r, sl, od in S]); show("  마핸", [ah(r, sl, od) for r, sl, od in S])
-print("\n[모델이 본 '2골 차 이상 승' 확률별 (모델 기대 득점 기준)]")
-for lo, hi in ((0, 0.3), (0.3, 0.35), (0.35, 0.4), (0.4, 0.45), (0.45, 0.5), (0.5, 1)):
-    S = []
-    for r, sl, od in M:
-        lam = r.get("lam")
-        if not lam: continue
-        P = margin_p(lam["h"], lam["a"], r["sel"])
-        p2 = sum(v for k, v in P.items() if k >= 2)
-        if lo <= p2 < hi: S.append((r, sl, od))
-    if S:
-        print(f" 2골+ 승 {int(lo*100)}~{int(hi*100)}%:"); show("  그대로 승", [base(r) for r, sl, od in S]); show("  마핸", [ah(r, sl, od) for r, sl, od in S])
-print("\n[마핸 쪽 최종 확률(모델+배당 반반, 핸디 후보) 기준으로 바꾸기]")
-for th in (0.45, 0.5, 0.55, 0.6):
-    S_b, S_a = [], []
-    for r, sl, od in M:
-        alt = next((a for a in (r.get("alts") or []) if a["mkt"] == "핸디" and a["sel"] == r["sel"]), None)
-        if not alt: continue
-        if alt["fin"] >= th:
-            S_b.append(base(r)); S_a.append(ah(r, sl, od))
-    print(f" 마핸 최종 {int(th*100)}%+:"); show("  그대로 승", S_b); show("  마핸", S_a)
-print("\n[추천 기준 통과한 승 픽만]")
-R_ = [(r, sl, od) for r, sl, od in M if build.rec_ok(dict(mkt=r["mkt"], sel=r["sel"], fin=r["fin"], p=r["p"], pro=r.get("pro") or [], od=r["od"], first={"mkt": r["mkt"], "sel": r["sel"], "fin": r["fin"], "pro": r.get("pro") or [], "od": r["od"]}, lineup=True), r.get("comp"))]
-show("그대로 승", [base(r) for r, sl, od in R_]); show("마핸", [ah(r, sl, od) for r, sl, od in R_])
+if __name__ == "__main__":
+    print("\n[그 팀 쪽 주 라인이 −0.75 이하(마핸)인 승 픽", len(M), "경기]")
+    def base(r): return (r["res"], r["profit"], r["date"] >= cut, r["od"])
+    def ah(r, sl, od):
+        res = build.settle({"mkt": "핸디", "sel": r["sel"], "line": sl if r["sel"] == "h" else -sl}, r["hs"], r["as"])
+        return (res, prof(res, od), r["date"] >= cut, od)
+    show("그대로 승", [base(r) for r, sl, od in M])
+    show("마핸으로", [ah(r, sl, od) for r, sl, od in M])
+    for lv in (-1.0, -1.25, -1.5, -1.75, -2.0):
+        S = [(r, sl, od) for r, sl, od in M if abs(sl - lv) < 1e-6]
+        if S:
+            print(f" 라인 {lv}:"); show("  그대로 승", [base(r) for r, sl, od in S]); show("  마핸", [ah(r, sl, od) for r, sl, od in S])
+    print("\n[승 픽 최종 확률별]")
+    for lo, hi in ((0.5, 0.6), (0.6, 0.65), (0.65, 0.7), (0.7, 0.75), (0.75, 1)):
+        S = [(r, sl, od) for r, sl, od in M if lo <= r["fin"] < hi]
+        print(f" {int(lo*100)}~{int(hi*100)}%:"); show("  그대로 승", [base(r) for r, sl, od in S]); show("  마핸", [ah(r, sl, od) for r, sl, od in S])
+    print("\n[모델이 본 '2골 차 이상 승' 확률별 (모델 기대 득점 기준)]")
+    for lo, hi in ((0, 0.3), (0.3, 0.35), (0.35, 0.4), (0.4, 0.45), (0.45, 0.5), (0.5, 1)):
+        S = []
+        for r, sl, od in M:
+            lam = r.get("lam")
+            if not lam: continue
+            P = margin_p(lam["h"], lam["a"], r["sel"])
+            p2 = sum(v for k, v in P.items() if k >= 2)
+            if lo <= p2 < hi: S.append((r, sl, od))
+        if S:
+            print(f" 2골+ 승 {int(lo*100)}~{int(hi*100)}%:"); show("  그대로 승", [base(r) for r, sl, od in S]); show("  마핸", [ah(r, sl, od) for r, sl, od in S])
+    print("\n[마핸 쪽 최종 확률(모델+배당 반반, 핸디 후보) 기준으로 바꾸기]")
+    for th in (0.45, 0.5, 0.55, 0.6):
+        S_b, S_a = [], []
+        for r, sl, od in M:
+            alt = next((a for a in (r.get("alts") or []) if a["mkt"] == "핸디" and a["sel"] == r["sel"]), None)
+            if not alt: continue
+            if alt["fin"] >= th:
+                S_b.append(base(r)); S_a.append(ah(r, sl, od))
+        print(f" 마핸 최종 {int(th*100)}%+:"); show("  그대로 승", S_b); show("  마핸", S_a)
+    print("\n[추천 기준 통과한 승 픽만]")
+    R_ = [(r, sl, od) for r, sl, od in M if build.rec_ok(dict(mkt=r["mkt"], sel=r["sel"], fin=r["fin"], p=r["p"], pro=r.get("pro") or [], od=r["od"], first={"mkt": r["mkt"], "sel": r["sel"], "fin": r["fin"], "pro": r.get("pro") or [], "od": r["od"]}, lineup=True), r.get("comp"))]
+    show("그대로 승", [base(r) for r, sl, od in R_]); show("마핸", [ah(r, sl, od) for r, sl, od in R_])
+
