@@ -359,10 +359,47 @@ def name_match(a, b):
     return difflib.SequenceMatcher(None, a, b).ratio() > 0.86
 
 
+def _toks(s):
+    import unicodedata, re
+    s = (s or "").translate(_NM_FIX).replace("-", " ")
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    return [w for w in re.sub(r"[^a-z ]+", "", s).split() if w]
+
+
 def find_player(P, name):
+    """12-19: 이름 맞추기 강화 — ① 기존 비교 ② 단어 순서만 다름(Lee Kang-In ↔ Kang-In Lee) ③ 한쪽 이름이 다른 쪽에 다 들어 있음(Gabriel ↔ Gabriel Magalhães,
+    Jayden Seke ↔ Jayden Onia-Seke) ④ 성(5자+)이 같고 첫 글자가 같음(Reeco Hackett ↔ Recco Hackett-Fairchild). ②~④는 그 팀에서 한 명만 맞을 때만."""
     for q in P.values():
         if name_match(q["name"], name):
             return q
+    tn = _toks(name)
+    if not tn:
+        return None
+    sn = set(tn)
+    hits = []
+    for q in P.values():
+        tq = _toks(q["name"])
+        if not tq:
+            continue
+        sq = set(tq)
+        if sn == sq:
+            return q
+        sh, lo = (sn, sq) if len(sn) <= len(sq) else (sq, sn)
+        if sh <= lo and (len(sh) >= 2 or len(next(iter(sh))) >= 4):
+            hits.append((2, q)); continue
+        com = [w for w in sn & sq if len(w) >= 5 and not (w == tn[0] and w == tq[0])]   # 이름(첫 단어)만 같은 건 안 침
+        if com and tn[0][0] == tq[0][0]:
+            hits.append((1, q))
+    if not hits:
+        return None
+    top = max(h[0] for h in hits)
+    best = [q for k, q in hits if k == top]
+    if len(best) == 1:
+        return best[0]
+    if top == 2 and len(tn) == 1:   # 'Gabriel'처럼 한 단어: 그 단어로 시작하는 선수 중 선발 비중이 뚜렷이 높은 한 명
+        best = sorted((q for q in best if _toks(q["name"])[0] == tn[0]), key=lambda q: -(q.get("share_r") or 0))
+        if best and (len(best) == 1 or (best[0].get("share_r") or 0) - (best[1].get("share_r") or 0) >= 0.3):
+            return best[0]
     return None
 
 
