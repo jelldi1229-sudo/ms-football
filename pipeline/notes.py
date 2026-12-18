@@ -326,6 +326,6 @@ def run(ms, up):
             if got >= 5:
                 break
     items.sort(key=lambda x: -x["s"])
-    items = [x for x in items if x.get("grp") != "o"][:300] + [x for x in items if x.get("grp") == "o"][:500]
+    items = [x for x in items if x.get("grp") != "o"][:300] + [x for x in items if x.get("grp") == "o"][:2000]
     save(os.path.join(DATA, "notes.json"), {"at": now_kst().strftime("%Y-%m-%d %H:%M"), "items": items})
     print("눈여겨볼 기록: 구단", len(teams), "곳, 곧 열릴 경기 기록", len(items), "개")
