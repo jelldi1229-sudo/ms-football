@@ -477,6 +477,9 @@ body.hm .wrap{max-width:1440px}
 .rbr{display:flex;gap:6px;align-items:flex-start;margin-top:5px;line-height:1.35}.rbr small{opacity:.6}
 .rbu,.rbd{flex:none;font-size:10.5px;font-weight:800;border-radius:5px;padding:1px 6px}.rbu{background:#DCFCE7;color:#166534}.rbd{background:#FEE2E2;color:#991B1B}
 .rbn{margin-top:6px;font-size:11px;opacity:.7}
+.mhr{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:start;padding:5px 0;border-top:1px solid var(--line,#E5E8EF);font-size:12.5px}.mhr.off{opacity:.6}
+.mhr .mhv{grid-column:2;font-size:11px;color:var(--sub)}.mhb{font-size:10.5px;font-weight:800;border-radius:5px;padding:1px 6px;white-space:nowrap;margin-top:1px}
+.mhb.bad{background:#C2410C;color:#fff}.mhb.mid{background:#FFEDD5;color:#9A3412}.mhb.soft{background:#DCE5FA;color:#10307F}.mhb.no{background:#F1F3F8;color:#545B6B}
 .gdb{display:inline-flex;align-items:center;font-size:11px;font-weight:800;border-radius:5px;padding:1px 7px;background:#DCFCE7;color:#166534;white-space:nowrap}
 .uwb{display:inline-flex;align-items:center;font-size:11px;font-weight:800;border-radius:5px;padding:1px 7px;background:#FFEDD5;color:#9A3412;white-space:nowrap}
 .pwdl{width:100%;max-width:420px;margin:12px auto 0}.pwdl .wt{font-size:11px;font-weight:700;color:var(--sub);text-align:center;margin-bottom:5px}.pwdl .wb{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}.pwdl .wb i.c0{background:#1A44A8}.pwdl .wb i.c1{background:#C7D3EE}.pwdl .wb i.c2{background:#F5C518}
@@ -1732,7 +1735,7 @@ function wdlBar(an,small){const x=(an.markets||{}).x12||{},p=x.p||[];if(p.length
   const lab=[sn(G.h.ko)+" 승","무",sn(G.a.ko)+" 승"];
   return `<div class="pwdl${small?" sm":""}"><div class="wt">${small?"경기 전 승·무·패 확률":"승·무·패 확률"}</div><div class="wb">${v.map((z,i)=>`<i class="c${i}" style="width:${z}%"></i>`).join("")}</div><div class="wl">${v.map((z,i)=>`<span class="c${i}"><b>${z}%</b>${esc(lab[i])}</span>`).join("")}</div></div>`}
 async function renderGame(eid){
-  try{await PKO_P}catch(e){} try{await STD_P}catch(e){} try{await WX_P}catch(e){} try{await MOT_P}catch(e){}
+  try{await PKO_P}catch(e){} try{await STD_P}catch(e){} try{await WX_P}catch(e){} try{await MOT_P}catch(e){} try{await MH_P}catch(e){}
   G=await J("data/g/"+eid+".json"); const an=G.an, p=an.pick, mk=an.markets; if(isApp())pushPrep();
   const L=LIVE[eid]; const stt=an.pick_state||{};
   let DG=null; try{const k=kst(G.kick).toISOString().slice(0,10); if(IDX&&IDX.dates.includes(k)){const D=await loadDay(k); DG=(D.games||[]).concat(D.cups||[]).find(x=>x.eid===eid)||null}}catch(e){}
@@ -1791,6 +1794,7 @@ async function renderGame(eid){
    {const M=MOT[String(eid)], st=(L?L.state:(DG&&DG.state)||G.state);
     if(M&&st==="pre")h+=`<div class="card pad"><h2 style="margin:0 0 6px">시즌 막판 동기 <span class="small">남은 ${M.rem}경기 · 순위표 기준 · 참고용</span></h2>${M.t.map(x=>`<div class="small" style="margin-top:3px">${esc(x)}</div>`).join("")}<div class="small" style="margin-top:4px;opacity:.75">지난 6시즌 유럽 11개 리그 시험 결과예요. 픽은 바꾸지 않아요.</div></div>`}
    if(an.lam&&an.lam.h!=null)h+=scoreBox(an.lam,sn(G.h.ko),sn(G.a.ko),(an.markets||{}).ou,(an.markets||{}).x12);}
+  h+=mhCard(eid);
   // ── 결과 복기: 미적중이면 운 탓(억까)이었는지, 경기 기록과 함께
   if(F.luck&&F.res!=null&&F.res<0){
     const L=F.luck, H=esc(G.h.ko), A=esc(G.a.ko);
@@ -1987,6 +1991,18 @@ let WX={};const WX_P=J("data/wx.json").then(x=>{WX=x||{}}).catch(()=>{});
 const wxTag=g=>{const w=WX[String(g.eid)];if(!w||g.state!=="pre"||!w.f||!w.f.length)return "";return w.f.map(f=>f==="wind"?`<span class="uwb">강풍 예보 · 골 줄어드는 쪽</span>`:`<span class="uwb">폭우 예보 · 골 늘어나는 쪽</span>`).join("")};
 // 시즌 막판 동기 (pipeline/motiv.py): 남은 경기 8개 이하부터만 뜸
 let MOT={};const MOT_P=J("data/motiv.json").then(x=>{MOT=x||{}}).catch(()=>{});
+// 12-19 마핸 가능 검증 카드 (mhcheck.py → data/mh.json, 근거마다 지난 경기 시험 결과)
+let MH={};const MH_P=J("data/mh.json").then(x=>{MH=x||{}}).catch(()=>{});
+function mhCard(eid){const M=MH[String(eid)];if(!M)return "";const on=M.items.filter(x=>x.on),off=M.items.filter(x=>!x.on);
+  const pc=v=>v==null?"-":Math.round(v*100)+"%";
+  const row=x=>`<div class="mhr${x.on?"":" off"}"><span class="${x.on?(x.v<=-15?"mhb bad":x.v>-10?"mhb soft":"mhb mid"):"mhb no"}">${x.on?"해당":"아님"}</span><span class="mht">${esc(x.t)}</span><span class="mhv">시험 ${esc(x.r)}</span></div>`;
+  const vc=M.lv==="bad"?"#C2410C":M.lv==="soft"?"#1A44A8":"#9A3412";
+  return `<div class="card pad"><h2 style="margin:0 0 6px">마핸 가능 검증 <span class="small">${esc(M.fn)} 2골 차 이상 승 · 참고용</span></h2>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><span style="background:${vc};color:#fff;font-weight:800;border-radius:6px;padding:3px 8px;font-size:12px">${esc(M.vd)}</span></div>
+   <div class="small">모델: ${esc(M.fn)} 2골 차+ 승 <b>${pc(M.p2)}</b> · 1골 차 승 ${pc(M.p1)} · 이길 확률 ${pc(M.pw)}${M.imp2!=null?` · 배당이 본 2골 차+ 승 <b>${pc(M.imp2)}</b>${M.od2?` (−1.5 배당 ${M.od2.toFixed(2)})`:""}`:""}</div>
+   <div style="margin-top:8px">${on.length?on.map(row).join(""):'<div class="small">해당하는 근거 없음</div>'}</div>
+   ${off.length?`<details style="margin-top:4px"><summary class="small">해당 안 되는 근거 ${off.length}개</summary>${off.map(row).join("")}</details>`:""}
+   <div class="small" style="margin-top:8px;opacity:.85">${esc(M.base)}. 근거 26개를 하나씩 시험했는데 앞·뒤 기간 모두 이익인 근거는 없었어요(배당이 이런 기록을 이미 반영해 마핸을 짜게 줌). 숫자는 근거가 '해당'일 때 마핸(−1.5)을 걸었을 때의 수익률이에요. 픽은 그대로예요.</div></div>`}
 const motTag=g=>{const m=MOT[String(g.eid)];if(!m||g.state!=="pre")return "";return (m.k||[]).map(k=>`<span class="uwb">${k==="both_nothing"?"막판 · 걸린 것 없음 · 골 늘어나는 쪽":k==="both_danger"?"막판 · 강등 싸움 · 골 줄어드는 쪽":"막판 · 홈팀 강등 싸움"}</span>`).join("")};
 let STD={};const STD_P=J("data/standings.json?z="+Date.now()).then(x=>{STD=x||{}}).catch(()=>{});
 function rankOf(comp,tid){const c=STD[comp];if(!c)return null;for(const g of c.groups){const r=g.rows.find(x=>x[0]===String(tid));if(r)return{r,g,c}}return null}

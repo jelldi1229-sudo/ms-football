@@ -124,6 +124,12 @@ R = MD.fit_ratings(ms, now)
 print("레이팅 팀 수", len(R["att"]), "홈 이점", {k: round(v, 2) for k, v in R["hadv"].items()})
 book = MD.Book(ms)
 picks = build.run(ms, R, absent, book)
+# 12-19 마핸 가능 검증 카드 (화면 표시만, site/data/mh.json)
+try:
+    import mhcheck
+    mhcheck.run(ms, now)
+except Exception as e:
+    print("마핸 검증 카드 실패(계속):", repr(e)[:200])
 build.record(picks)
 try:
     st = MD.FM_STAT
