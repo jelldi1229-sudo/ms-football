@@ -1760,7 +1760,7 @@ async function renderGame(eid){
    ${F.luck&&F.luck.y&&F.res!=null&&F.res<0?`<div class="lkwhy"><b>억까</b> — 아래 '결과 복기'에 이유가 있어요</div>`:""}
    <div class="meta"><span>최종 확률 <b>${pct(F.fin!=null?F.fin:F.p)}</b></span><span>모델 ${pct(F.p)}</span>${F.imp!=null?`<span>배당 ${pct(F.imp)}</span><span>모델−배당 ${sgn(Math.round(F.edge*1000)/10)}%p</span>`:`<span>배당 없음(모델만)</span>`}${F.gap!=null?`<span>모델 기대값의 라인 대비 ${sgn(F.gap)}골</span>`:""}</div>
    ${recBox(F,RECS,an.lam)}
-   ${same?`<div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"gon":"goff"}">${g}</span>`).join("")}<span class="gcnt">그림 ${F.aligned!=null?F.aligned:an.story.aligned}/5</span>${hasF?chgTag(F.aligned,an.story.aligned,stt.at,true):""}</div>`:`<div class="grps"><span class="gcnt">그림 ${F.aligned}/5</span></div>`}
+   ${same?`<div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"gon":"goff"}">${g}</span>`).join("")}<span class="gcnt">그림 ${F.aligned!=null?F.aligned:an.story.aligned}/5</span>${hasF?chgTag(F.aligned,an.story.aligned,stt.at,true):""}</div>`:`<div class="grps">${F.pro?["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${F.pro.includes(g)?"gon":"goff"}">${g}</span>`).join(""):""}<span class="gcnt">그림 ${F.aligned}/5</span><span style="font-size:11px;opacity:.8;margin-left:4px">첫 픽 고정 때 기준</span></div>`}
    ${same&&hasF?`<div style="font-size:11px;color:#DCE5FA">${stt.lineup?"라인업 반영 후에도":"지금 데이터로 다시 봐도"} 같은 픽 · 지금 최종 확률 ${pct(p.fin)}</div>`:""}
    <div style="font-size:11px;opacity:.8">최종 확률 = 모델 분석 50% + 배당 50%. 이번 시즌 검증에서 같은 방향 갈래 3개 이상인 픽 적중률 65%대, 2개 이하는 51%대.</div></div>`;
   {const SB=(DG&&DG.pick&&DG.pick.sub)||an.sub;
@@ -1793,11 +1793,16 @@ async function renderGame(eid){
   }
   if(!same){
     const lc=an.line_chg||{}; const lcs=[lc.ah?`핸디 라인 ${esc(G.h.ko)} ${sgn(lc.ah[0])} → ${sgn(lc.ah[1])}`:"",lc.ou?`언오버 기준 ${lc.ou[0]} → ${lc.ou[1]}`:""].filter(Boolean);
-    h+=`<div class="nowbox"><div class="small"><b style="color:var(--sky)">지금 다시 보면</b> · ${esc(stt.at||"")} ${stt.lineup?"· 확정 라인업 반영":"· 예상 라인업 기준"}</div>
-     <div class="lab2">${isPass(PS)?PASSB:""}${esc(p.mkt)} · ${esc(p.label)} <span class="n" style="color:var(--blue)">${pct(p.fin)}</span></div>
-     ${lcs.length?`<div class="small">달라진 이유: ${lcs.join(" · ")}${stt.lineup?" · 라인업 발표":""}</div>`:(stt.lineup?`<div class="small">달라진 이유: 라인업 발표</div>`:"")}
-     <div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"rk fix":"rk"}" style="${an.story.groups.includes(g)?"":"color:var(--mute);border:1px solid var(--line)"}">${g}</span>`).join("")}<span class="alb ${alCls(an.story.aligned).split(" ")[1]}">그림 ${an.story.aligned}/5</span></div>
-     ${isPass(PS)?`<div class="note"><span class="passb">패스</span>라인업 발표 뒤 픽 종류가 바뀌었어요(승무패·핸디 ↔ 언오버). 첫 픽도, 바뀐 픽도 둘 다 패스예요. 시즌 검증에서 첫 픽 51.4%, 바뀐 픽 51.9%로 반반이었고, 확률·그림이 높아도 나아지지 않았어요.</div>`:""}<div class="note">첫 픽은 그대로 고정이고, 이건 참고용 지금 판단이에요. 둘 다 따로 채점해요.</div></div>`;
+    // 12-19 사용자 요청: 라인업 반영 뒤 픽이 바뀌면 첫 픽 카드처럼 자세히
+    const P2=p, why2=lcs.length?lcs.join(" · ")+(stt.lineup?" · 라인업 발표":""):(stt.lineup?"라인업 발표":"최신 자료 반영");
+    h+=`<div class="pick" style="margin-top:8px;border-color:#9AB2EC"><div class="stt"><span class="lkb" style="background:#DCE5FA;color:#10307F">${stt.lineup?"라인업 확정 뒤 픽":"지금 다시 보면"}</span><span>${esc(stt.at||"")} · ${stt.lineup?"확정 라인업 반영":"예상 라인업 기준"} — 첫 픽과 달라요</span>${stt.lineup?`<span class="lub">${CHK}라인업 확정</span>`:""}${isPass(PS)?`<span class="passb" style="margin-left:6px">패스</span>`:""}</div>
+     <div class="lab">${esc(P2.mkt)} · ${esc(P2.label)}${P2.od?` <span style="font-size:15px;font-weight:800;color:#F5C518">${(+P2.od).toFixed(2)}</span>`:""}</div>
+     <div class="meta"><span>최종 확률 <b>${pct(P2.fin!=null?P2.fin:P2.p)}</b></span><span>모델 ${pct(P2.p)}</span>${P2.imp!=null?`<span>배당 ${pct(P2.imp)}</span><span>모델−배당 ${sgn(Math.round(((P2.edge!=null?P2.edge:P2.p-P2.imp))*1000)/10)}%p</span>`:`<span>배당 없음(모델만)</span>`}${P2.gap!=null?`<span>모델 기대값의 라인 대비 ${sgn(P2.gap)}골</span>`:""}</div>
+     ${recBox(P2,RECS,an.lam)}
+     <div class="grps">${["상성","흐름","일정","홈·원정","라인업"].map(g=>`<span class="${an.story.groups.includes(g)?"gon":"goff"}">${g}</span>`).join("")}<span class="gcnt">그림 ${an.story.aligned}/5</span></div>
+     <div style="font-size:11px;color:#DCE5FA">달라진 이유: ${esc(why2)} · 첫 픽(고정): ${esc(F.mkt)} ${esc(F.label)} ${pct(F.fin!=null?F.fin:F.p)} → 지금 그 픽 확률 ${(()=>{const q=(P2.alts||[]).find(a=>pkey(a)===pkey(F));return q?pct(q.fin):"-"})()}</div>
+     ${isPass(PS)?`<div style="font-size:11px;opacity:.9"><span class="passb">패스</span> 라인업 발표 뒤 픽 종류가 바뀌었어요(승무패·핸디 ↔ 언오버). 첫 픽도, 바뀐 픽도 둘 다 패스예요. 시즌 검증에서 첫 픽 51.4%, 바뀐 픽 51.9%로 반반이었고, 확률·그림이 높아도 나아지지 않았어요.</div>`:""}
+     <div style="font-size:11px;opacity:.8">첫 픽은 그대로 고정이고, 이건 지금 자료로 다시 본 판단이에요. 둘 다 따로 채점해요.</div></div>`;
   }
   if(RK.lv){
     const r=RISK[RK.lv]||["",RK.lv]; const al=RK.alt;

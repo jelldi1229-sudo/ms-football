@@ -606,6 +606,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                            "ah_line": an["markets"]["ah"]["line"], "ou_line": an["markets"]["ou"]["line"], "risk": risk["lv"],
                            "pro": pro}
                     cur["od"] = pick_dec(cur, an["markets"])
+                    p["od"] = cur["od"]
                     # 첫 픽: 배당이 있고 킥오프 48시간 안에 처음 나온 픽을 그 라인 그대로 고정 (이후 절대 안 바뀜)
                     first = old.get("first")
                     first_old = old.get("first_old")
