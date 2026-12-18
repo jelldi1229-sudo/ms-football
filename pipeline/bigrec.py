@@ -32,3 +32,7 @@ print("합치면(같은 경기는 원래 추천 픽):", agg([x[1:] for x in base
 for lo, hi in ((.5, .6), (.6, .7)):
     print(f"  새로 들어오는 것 중 {lo*100:.0f}~{hi*100:.0f}%:", agg([x[1:4] for x in new if True]))
     break
+
+print("\n[배당 구간별]")
+for lo, hi in ((1.0, 1.4), (1.4, 1.55), (1.55, 1.7), (1.7, 2.0), (2.0, 9)):
+    print(f"  {lo}~{hi}: 전체 {agg([x[1:4] for x in extra if lo <= x[4] < hi])} | 추천에 없던 것 {agg([x[1:4] for x in new if lo <= x[4] < hi])}")
