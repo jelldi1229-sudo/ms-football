@@ -208,6 +208,11 @@ html.locked body>:not(#lock):not(script){display:none!important}
 .lkwhy{margin-top:6px;font-size:12px;color:#5b21b6;background:#f5f3ff;border-radius:8px;padding:6px 8px}[data-theme=dark] .lkwhy{background:#2e1065;color:#ddd6fe}
 .res.h{background:#dcfce7;color:#166534}.res.m{background:#fee2e2;color:#991b1b}.res.p{background:var(--soft);color:var(--sub)}
 [data-theme=dark] .res.h{background:#14532d;color:#bbf7d0}[data-theme=dark] .res.m{background:#7f1d1d;color:#fecaca}
+.lscard .hth,.htcard .hth{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:8px}.lscard .hth b{font-size:15px}
+.lsh{display:flex;justify-content:space-between;font-weight:800;font-size:13px;margin-bottom:4px}
+.lsr{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;margin:5px 0;font-size:13px}.lsr>span{text-align:center;font-weight:700;color:var(--sub)}.lsr>span.lsw{color:#0A1A45;font-weight:900}
+.lsl{text-align:center;font-size:11px;color:var(--sub);margin-bottom:2px}.lsb{display:flex;height:6px;border-radius:3px;overflow:hidden;background:#F1F3F8;gap:2px}.lsb i{background:#1A44A8}.lsb em{background:#9AB2EC}
+.lse{display:flex;gap:8px;font-size:12px;margin:2px 0}.lse.ra{flex-direction:row-reverse;text-align:right}.lst{color:var(--sub);min-width:34px;font-variant-numeric:tabular-nums}
 .htcard .hth{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:8px}.htcard .hth b{font-size:15px}
 .htb{display:flex;height:26px;border-radius:8px;overflow:hidden;font-size:11px;font-weight:800;margin-bottom:10px}
 .htb span{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;min-width:0}
@@ -1734,7 +1739,7 @@ async function renderGame(eid){
    ${wdlBar(an,(L?L.state:(DG&&DG.state)||G.state)!=="pre")}
    <div class="rfw"><button id="rfbtn" class="rfb" onclick="refreshAll(this)"><span class="rfi">↻</span><span class="rft">점수 새로고침</span></button><span id="rfat" class="small">${lastAllAt?"마지막 "+lastAllAt:""}</span></div>
    ${(L?L.state:(DG&&DG.state)||G.state)!=="post"?`<div style="text-align:center;margin-top:12px"><button id="gbell" aria-label="즐겨찾기·골 알림" class="gbell${FOL[String(G.eid)]?" on":""}" onclick="toggleGoal('${G.eid}',event)">${BELL}<span>${FOL[String(G.eid)]?"즐겨찾기 됨":"즐겨찾기"}</span></button></div>`:""}
-   </div><div id="htbox"></div>`;
+   </div><div id="lsbox"></div><div id="htbox"></div>`;
   if(!NOTES)NOTES=await J("data/notes.json?z="+Date.now()).catch(()=>null);
   let RECS=[];
   {const T=await loadTrec(), tm=T&&T.teams||{};
@@ -1837,8 +1842,35 @@ async function renderGame(eid){
   h+=tab==="all"?Object.values(S).join(""):S[tab];
   h+=`<div class="card pad"><h2>모든 요인</h2><ul class="fl">${an.factors.map(f=>`<li><span class="tg">${esc(f.g)}</span><span>${esc(f.t)}</span></li>`).join("")}</ul>
    <div class="note" style="margin-top:8px">기본 전력(최근 3시즌 득실 레이팅) 예상 득점 ${an.base?an.base.h+" : "+an.base.a:"–"} → 다섯 갈래 보정 배수 홈 ×${an.mult.h} / 원정 ×${an.mult.a} → ${an.lam.h} : ${an.lam.a}. 분석 갱신 ${esc(G.updated)}</div></div>`;
-  app.innerHTML=h; startLive(); htFill(true);
+  app.innerHTML=h; startLive(); htFill(true); lsFill(true);
 }
+// ── 12-19 실시간 주요 통계 (사용자 요청): 브라우저가 ESPN 경기 요약(boxscore·keyEvents)을 바로 받음. 진행 중이면 30초마다, 끝난 경기는 한 번
+let LSD={};
+const LS_ROWS=[["possessionPct","점유율","%"],["totalShots","슈팅"],["shotsOnTarget","유효 슈팅"],["wonCorners","코너킥"],["saves","선방"],["accuratePasses","정확한 패스"],["passPct","패스 성공률","%"],["foulsCommitted","파울"],["yellowCards","경고"],["redCards","퇴장"],["offsides","오프사이드"]];
+async function espnLS(G){try{const c=new AbortController();setTimeout(()=>c.abort(),6000);
+  const d=await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${G.comp}/summary?event=${G.eid}`,{signal:c.signal,cache:"no-store"})).json();
+  const cp=d.header.competitions[0],st=cp.status||{},t=st.type||{},side={};
+  cp.competitors.forEach(x=>side[String(x.id||(x.team||{}).id)]=x.homeAway==="home"?"h":"a");
+  const S={h:{},a:{}};(((d.boxscore||{}).teams)||[]).forEach(tm=>{const sd=side[String((tm.team||{}).id)]||(tm.homeAway==="home"?"h":"a");(tm.statistics||[]).forEach(x=>{S[sd][x.name]=x.displayValue})});
+  const ev=(d.keyEvents||[]).map(e=>{const ty=((e.type||{}).type||"")+" "+((e.type||{}).text||"");const k=/goal|penalty---scored/i.test(ty)&&!/miss|saved/i.test(ty)?"goal":/red/i.test(ty)?"red":/yellow/i.test(ty)?"yel":/substitution/i.test(ty)?"sub":null;
+    if(!k)return null;const ps=(e.participants||[]).map(p=>(p.athlete||{}).displayName).filter(Boolean);
+    return {k,m:(e.clock||{}).displayValue||"",s:side[String((e.team||{}).id)]||null,who:ps,own:/own/i.test(ty),pen:/penalty/i.test(ty)}}).filter(Boolean);
+  return {S,ev,state:t.state,done:!!t.completed,clk:t.shortDetail||st.displayClock||"",at:new Date()}}catch(e){return null}}
+async function lsFill(first){if(!G)return;const box=document.getElementById("lsbox");if(!box)return;
+  const L=LIVE[G.eid],st=L?L.state:(G.state||"pre");if(st==="pre"&&!(first&&G.state&&G.state!=="pre"))return;
+  const eid=G.eid,old=LSD[eid];if(old&&(old.done||Date.now()-old.at<25e3)){if(!box.dataset.ok)lsDraw(box,old);return}
+  const x=await espnLS(G);if(!x||G.eid!==eid)return;LSD[eid]=x;lsDraw(box,x)}
+function lsDraw(box,x){const H=esc(sn(G.h.ko)),A=esc(sn(G.a.ko)),S=x.S;
+  const rows=LS_ROWS.filter(([k])=>S.h[k]!=null&&S.a[k]!=null).map(([k,lab,u])=>{let a=parseFloat(S.h[k])||0,b=parseFloat(S.a[k])||0;if(k==="passPct"&&a<=1&&b<=1){a*=100;b*=100}
+    const f=v=>u==="%"?Math.round(v)+"%":Math.round(v);const tot=a+b,ph=tot?a/tot:.5;
+    return `<div class="lsr"><span class="${a>b?"lsw":""}">${f(a)}</span><div class="lsm"><div class="lsl">${lab}</div><div class="lsb"><i style="width:${ph*100}%"></i><em style="width:${(1-ph)*100}%"></em></div></div><span class="${b>a?"lsw":""}">${f(b)}</span></div>`}).join("");
+  const ic={goal:"⚽",yel:"🟨",red:"🟥",sub:"⇄"};
+  const evs=x.ev.filter(e=>e.k!=="sub").map(e=>`<div class="lse ${e.s==="a"?"ra":""}"><span class="lst">${esc(e.m)}</span><span>${ic[e.k]} ${esc(e.who[0]?kn(e.who[0]):"")}${e.k==="goal"&&e.who[1]&&!e.own?` <span style="opacity:.7">(도움 ${esc(kn(e.who[1]))})</span>`:""}${e.own?" (자책골)":e.pen&&e.k==="goal"?" (페널티)":""}</span></div>`).join("");
+  const subs=x.ev.filter(e=>e.k==="sub").length;
+  box.dataset.ok="1";
+  box.innerHTML=rows||evs?`<div class="card pad lscard"><div class="hth"><b>${x.done?"경기 주요 통계":"실시간 주요 통계"}</b><span class="small">${esc(stKo(x.clk||""))} · ESPN · ${x.at.toTimeString().slice(0,5)} 받음${x.done?"":" · 30초마다"}</span></div>
+   <div class="lsh"><span>${H}</span><span>${A}</span></div>${rows||'<div class="small">아직 통계가 없어요.</div>'}
+   ${evs?`<div class="lsv"><div class="small" style="font-weight:700;margin:8px 0 4px">골·카드</div>${evs}${subs?`<div class="small" style="opacity:.7;margin-top:2px">교체 ${subs}번</div>`:""}</div>`:""}</div>`:""}
 // ── 전반 끝 기준: 전반 점수 + 경기 전 기대 득점의 후반 몫(시험 1,607경기: 승무패는 전체 평균표보다 잘 맞음, 2.5골은 표와 반반)
 let HTST=null, HTD={};
 // 12-17 눈여겨볼 기록 ↔ 픽: 점수 시나리오(기대 득점 포아송)에서 기록대로 되는 경우와 픽이 맞는 경우가 같이 일어나면 받쳐 줌(같이 일어날 확률/따로 곱 1.1 이상), 엇갈리면 반대(0.9 이하). notes.support와 같은 계산
@@ -1882,7 +1914,7 @@ async function htFill(first){if(!G||!G.an||!G.an.lam)return;const box=document.g
    <div><span>2.5골 넘김</span><b>${over==null?"이미 넘김":P(over)}</b></div>${lead?`<div><span>${lead==="h"?H:A} 1골 차 승</span><b>${P(m1)}</b></div><div><span>${lead==="h"?H:A} 2골+ 차 승</span><b>${P(m2)}</b></div>`:""}</div>
    ${tl(`같은 전반 점수 · ${esc(G.compKo)}`,tC)}${tl("같은 전반 점수 · 18개 대회 전체",tA)}
    <div class="small" style="margin-top:6px;color:var(--mute)">경기 전 기대 득점(${lam.h} : ${lam.a})의 후반 몫으로 남은 골을 계산했어요. 지난 경기 1,607개 시험에서 같은 전반 점수 평균표보다 승무패를 더 잘 맞혔어요. 2.5골은 계산과 평균표의 중간값이에요. 첫 픽·추천에는 안 들어가요.</div></div>`}
-function updateGameScore(){if(!G)return;htFill(false);const L=LIVE[G.eid];if(L&&L.state!=="pre"){const e=document.getElementById("gscore");if(e)e.innerHTML=`<div class="big n" style="${L.state==="in"?"color:var(--red)":""}">${L.score.h} : ${L.score.a}</div><div class="small">${esc(stKo(liveDetail(L)))}</div>`}}
+function updateGameScore(){if(!G)return;htFill(false);lsFill(false);const L=LIVE[G.eid];if(L&&L.state!=="pre"){const e=document.getElementById("gscore");if(e)e.innerHTML=`<div class="big n" style="${L.state==="in"?"color:var(--red)":""}">${L.score.h} : ${L.score.a}</div><div class="small">${esc(stKo(liveDetail(L)))}</div>`}}
 function secH2H(an){
   const x=an.h2h; let h=`<div class="card pad"><h2>상성</h2>`;
   if(x.n){h+=`<dl class="kv"><dt>최근 10년</dt><dd><b>${esc(G.h.ko)}</b> 기준 ${recStr(x.rec)} · ${x.n}경기 · 경기당 ${((x.rec.gf+x.rec.ga)/x.n).toFixed(1)}골 · 2.5골 이상 ${x.rec.o25}회 · 양팀 득점 ${x.rec.btts}회</dd>
