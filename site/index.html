@@ -1998,7 +1998,7 @@ function mhCard(eid){const M=MH[String(eid)];if(!M)return "";const on=M.items.fi
   const row=x=>`<div class="mhr${x.on?"":" off"}"><span class="${x.on?(x.v<=-15?"mhb bad":x.v>-10?"mhb soft":"mhb mid"):"mhb no"}">${x.on?"해당":"아님"}</span><span class="mht">${esc(x.t)}</span><span class="mhv">시험 ${esc(x.r)}</span></div>`;
   const vc=M.lv==="bad"?"#C2410C":M.lv==="soft"?"#1A44A8":"#9A3412";
   return `<div class="card pad"><h2 style="margin:0 0 6px">마핸 가능 검증 <span class="small">${esc(M.fn)} 2골 차 이상 승 · 참고용</span></h2>
-   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><span style="background:${vc};color:#fff;font-weight:800;border-radius:6px;padding:3px 8px;font-size:12px">${esc(M.vd)}</span></div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><span style="background:${vc};color:#fff;font-weight:800;border-radius:6px;padding:3px 8px;font-size:12px">${esc(M.vd)}</span>${M.avg!=null?`<span class="small">해당 근거 시험 수익 평균 ${M.avg>0?"+":""}${M.avg}% (전체 −13.7%)</span>`:""}</div>
    <div class="small">모델: ${esc(M.fn)} 2골 차+ 승 <b>${pc(M.p2)}</b> · 1골 차 승 ${pc(M.p1)} · 이길 확률 ${pc(M.pw)}${M.imp2!=null?` · 배당이 본 2골 차+ 승 <b>${pc(M.imp2)}</b>${M.od2?` (−1.5 배당 ${M.od2.toFixed(2)})`:""}`:""}</div>
    <div style="margin-top:8px">${on.length?on.map(row).join(""):'<div class="small">해당하는 근거 없음</div>'}</div>
    ${off.length?`<details style="margin-top:4px"><summary class="small">해당 안 되는 근거 ${off.length}개</summary>${off.map(row).join("")}</details>`:""}

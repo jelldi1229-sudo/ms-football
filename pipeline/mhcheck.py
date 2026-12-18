@@ -167,18 +167,17 @@ def run(ms, now):
         add("away", f"{fn} {'원정' if fav == 'a' else '홈'} 경기", fav == "a")
         add("big", f"{fn} 큰 구단" if (m[fav].get("name") or "").lower() in BIG_CLUBS else "큰 구단 아님", (m[fav].get("name") or "").lower() in BIG_CLUBS)
         on_ = [x for x in items if x["on"]]
-        worst = min([x["v"] for x in on_], default=-13.7)
-        bad = [x for x in on_ if x["v"] <= -15]
-        soft = [x for x in on_ if x["v"] > -10]
-        if bad:
+        avg = sum(x["v"] for x in on_) / len(on_) if on_ else -13.7
+        # 해당 근거들의 시험 수익률 평균으로 등급 (전체 평균 −13.7%)
+        if avg <= -16:
             vd, lv = "마핸 피하기 · 승까지만", "bad"
-        elif len(soft) >= 2 and not [x for x in on_ if x["v"] <= -12]:
-            vd, lv = "마핸 가능성은 있지만 시험상 손해 · 승까지만 권장", "soft"
-        else:
+        elif avg <= -12.5:
             vd, lv = "마핸은 보수적으로 · 승까지만", "mid"
+        else:
+            vd, lv = "마핸 근거가 비교적 덜 나쁨 · 그래도 시험상 손해", "soft"
         out[str(m["id"])] = {"fav": fav, "fn": fn, "line": line, "p2": round(p2, 3) if p2 is not None else None,
                              "p1": round(p1, 3) if lam.get("h") is not None else None, "pw": round(pw, 3) if lam.get("h") is not None else None,
-                             "imp2": imp2, "od2": round(od2, 2) if od2 else None, "items": items, "vd": vd, "lv": lv, "base": BASE,
+                             "imp2": imp2, "od2": round(od2, 2) if od2 else None, "items": items, "vd": vd, "lv": lv, "avg": round(avg, 1), "base": BASE,
                              "at": now.strftime("%m-%d %H:%M")}
     json.dump(out, open(os.path.join(DATA, "mh.json"), "w"), ensure_ascii=False)
     print("마핸 검증 카드:", len(out), "경기")
