@@ -28,6 +28,7 @@ import threading, time as _t
 def _xs():
     try:
         import xsrc
+        xsrc.BUDGET = 40 if LU_HOT else 90
         xsrc.run([m for m in ms if m["comp"] in MAIN or m["comp"] in CUPS], now)
     except Exception as e:
         print("다른 출처 예상 라인업 실패(계속):", repr(e)[:200])

@@ -46,7 +46,7 @@ def tsim(a, b):
 _pages = None
 T0 = None
 STOP = False
-BUDGET = 45   # 한 번 갱신에 새로 받는 데 쓰는 시간(초) — 넘으면 저장본만 씀 (가까운 경기부터 받음)
+BUDGET = 90   # 한 번 갱신에 새로 받는 데 쓰는 시간(초) — 넘으면 저장본만 씀 (가까운 경기부터 받음)
 
 
 def get(u, ttl, hdr=None):
@@ -167,23 +167,20 @@ def run(ms, now=None):
     for m in up:
         by_comp.setdefault(m["comp"], []).append(m)
     n = {"sportsgambler": 0, "sportsmole": 0, "rotowire": 0}
-    # Sportsgambler
-    for comp, mm in by_comp.items():
-        slug = SG.get(comp)
-        if not slug:
-            continue
-        ref = f"https://www.sportsgambler.com/lineups/football/{slug}/"
-        L = sg_league(slug, ttl_all)
-        for m in mm:
-            c = max(L, key=lambda x: best(x, m), default=None)
-            if not c or best(c, m) < 1.4:
-                continue
-            g = sg_game(c[2], 20 * 60 if soon(m) else ttl_all, ref)
+    # 1) 목록 페이지 먼저 (리그별 Sportsgambler·RotoWire, Sports Mole 목록) — 가까운 경기 리그부터
+    comps = sorted(by_comp, key=lambda c: by_comp[c][0]["date"])
+    sgL = {c: sg_league(SG[c], ttl_all) for c in comps if c in SG}
+    rwL = {c: rw_league(RW[c], ttl_all) for c in comps if c in RW}
+    idx = sm_index(ttl_all)
+    # 2) 경기별 페이지는 킥오프 가까운 순서로
+    for m in up:
+        L = sgL.get(m["comp"]) or []
+        c = max(L, key=lambda x: best(x, m), default=None)
+        if c and best(c, m) >= 1.4:
+            g = sg_game(c[2], 20 * 60 if soon(m) else ttl_all, f"https://www.sportsgambler.com/lineups/football/{SG[m['comp']]}/")
             if g:
                 put(m, "h", "sportsgambler", g["h"]); put(m, "a", "sportsgambler", g["a"]); n["sportsgambler"] += 1
-    # Sports Mole
-    idx = sm_index(ttl_all)
-    for m in up:
+
         def slug_score(p):
             s = re.search(r"/preview/([^/]+?)-prediction", p)
             if not s or "-vs-" not in s.group(1):
@@ -191,30 +188,22 @@ def run(ms, now=None):
             hh, aa = s.group(1).split("-vs-", 1)
             return tsim(hh.replace("-", " "), m["h"]["name"]) + tsim(aa.replace("-", " "), m["a"]["name"])
         p = max(idx, key=slug_score, default=None)
-        if not p or slug_score(p) < 1.5:
-            continue
-        g = sm_game(p, 60 * 60 if soon(m) else 3 * 3600)
-        if not g:
-            continue
-        for team, names in g:
-            side = "h" if tsim(team, m["h"]["name"]) >= tsim(team, m["a"]["name"]) else "a"
-            put(m, side, "sportsmole", names)
-        n["sportsmole"] += 1
-    # RotoWire
-    for comp, code in RW.items():
-        mm = by_comp.get(comp)
-        if not mm:
-            continue
-        L = rw_league(code, ttl_all)
-        for m in mm:
-            c = max(L, key=lambda x: best(x, m), default=None)
-            if not c or best(c, m) < 1.4:
-                continue
-            for s in ("h", "a"):
-                d = c[2].get(s) or {}
-                put(m, s, "rotowire", d.get("xi"))
+        if p and slug_score(p) >= 1.5:
+            g = sm_game(p, 60 * 60 if soon(m) else 3 * 3600)
+            for team, names in (g or []):
+                side = "h" if tsim(team, m["h"]["name"]) >= tsim(team, m["a"]["name"]) else "a"
+                put(m, side, "sportsmole", names)
+            if g:
+                n["sportsmole"] += 1
+
+        L = rwL.get(m["comp"]) or []
+        c = max(L, key=lambda x: best(x, m), default=None)
+        if c and best(c, m) >= 1.4:
+            for s_ in ("h", "a"):
+                d = c[2].get(s_) or {}
+                put(m, s_, "rotowire", d.get("xi"))
                 if d.get("inj"):
-                    res.setdefault(m["id"], {"h": {}, "a": {}, "inj": {"h": [], "a": []}})["inj"][s] = [[a, b] for a, b in d["inj"]]
+                    res.setdefault(m["id"], {"h": {}, "a": {}, "inj": {"h": [], "a": []}})["inj"][s_] = [[a, b] for a, b in d["inj"]]
             n["rotowire"] += 1
     for v in res.values():
         v["at"] = now.strftime("%Y-%m-%dT%H:%MZ")
