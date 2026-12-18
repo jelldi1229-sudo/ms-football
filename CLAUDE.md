@@ -32,7 +32,7 @@
 ```
 site/index.html        사이트 전부 (파일 하나, 해시 주소: #/ 홈, #/games 경기, #/d/날짜, #/g/경기번호,
                        #/rec 추천, #/my 나의 배팅, #/roi 수익률, #/report 성적, #/picks 그림별 픽, #/cuprec 컵대회 성적, #/notes 구단 기록)
-site/sw.js             오프라인 저장. 사이트를 고칠 때마다 캐시 이름 숫자를 올릴 것 (지금 ms-football-v128)
+site/sw.js             오프라인 저장. 사이트를 고칠 때마다 캐시 이름 숫자를 올릴 것 (지금 ms-football-v129)
 site/manifest.webmanifest, msf-*.png, favicon*  앱 이름 "MSF", 로고 (검은 바탕 흰 큐브 모양)
 site/data/             자동 갱신이 만드는 자료 (날짜별 경기, g/경기별 분석, record.json 성적, teamrec.json·notes.json 기록, player_ko.json)
 pipeline/run.py        자동 갱신 순서 (fetch_espn → injuries/apisports → model → build → player_ko → notes)
