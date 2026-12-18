@@ -36,7 +36,7 @@ jobs:
           APISPORTS_KEY: ${{ secrets.APISPORTS_KEY }}
         run: |
           case "$S" in *[!a-z0-9_]*) echo "이름이 이상함"; exit 1;; esac
-          if [ "$S" != "oddscmp" ] && [ "$S" != "fmtest" ] && [ "$S" != "aflutest" ] && [ "$S" != "coachnew2" ] && [ "$S" != "wxrun" ] && [ "$S" != "gktest" ] && [ "$S" != "cuptest2" ] && [ "$S" != "cuptest3" ] && [ "$S" != "cuptest4" ] && [ "$S" != "cuptest5" ] && [ "$S" != "outcup" ] && [ "$S" != "elodl" ] && [ "$S" != "sheff" ]; then if [ "$S" = "cuprectest" ]; then export BT_CUPS=1; fi; python3 pipeline/backtest.py 2026-09-20 > bt.txt; tail -3 bt.txt; fi
+          if [ "$S" != "oddscmp" ] && [ "$S" != "fmtest" ] && [ "$S" != "aflutest" ] && [ "$S" != "coachnew2" ] && [ "$S" != "wxrun" ] && [ "$S" != "gktest" ] && [ "$S" != "cuptest2" ] && [ "$S" != "cuptest3" ] && [ "$S" != "cuptest4" ] && [ "$S" != "cuptest5" ] && [ "$S" != "outcup" ] && [ "$S" != "elodl" ] && [ "$S" != "sheff" ] && [ "$S" != "wbacheck" ]; then if [ "$S" = "cuprectest" ]; then export BT_CUPS=1; fi; python3 pipeline/backtest.py 2026-09-20 > bt.txt; tail -3 bt.txt; fi
           python3 "pipeline/$S.py"
       - name: 결과 파일 올리기 (있을 때만)
         if: always()
