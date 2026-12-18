@@ -581,6 +581,7 @@ class Factor:
         return {"g": self.grp, "t": self.text, "s": round(self.side, 3), "o": round(self.tot, 3), "d": round(self.draw, 3)}
 
 
+REPL_K = float(os.environ.get("REPL_K", "0"))   # 12-19 시험: 빠진 주전 자리에 들어온 선수(같은 포지션)의 몫을 이만큼 빼 줌 (0=지금처럼 안 뺌)
 GOAL_K = float(os.environ.get("GOAL_K", "1.03"))   # 12-16 사용자 허락: 기대 골 3% 올림 (시험 추천 기준 +0.6→+2.5%, 앞뒤 기간 다 나음)
 GOAL_MKT = float(os.environ.get("GOAL_MKT", "0"))
 # 12-17 시험용 스위치 (기본 1 = 지금 그대로)
@@ -736,6 +737,15 @@ def analyze(m, book, R, absent_src, now, play=None):
         wq = lambda q: 0.5 if (not confirmed and (q["id"] in guessed or q["id"] in xinfo["part"])) else 1.0
         att_loss = sum(imp_att(q) * wq(q) for q in missing)
         def_loss = sum(imp_def(q) * wq(q) for q in missing)
+        if REPL_K > 0 and missing:
+            # 대체 선수 상쇄: 포지션마다 (빠진 주전 몫 − 들어온 선수 몫 × REPL_K), 0 아래로는 안 감
+            reg_ids = {q["id"] for q in reg}
+            inc = [q for q in xi if q["id"] not in reg_ids and q.get("pos") in POSW_ATT]
+            att_loss = def_loss = 0.0
+            for ps in POSW_ATT:
+                mm = [q for q in missing if q.get("pos") == ps]; ii = [q for q in inc if q.get("pos") == ps]
+                att_loss += max(0.0, sum(imp_att(q) * wq(q) for q in mm) - REPL_K * sum(imp_att(q) for q in ii))
+                def_loss += max(0.0, sum(imp_def(q) * wq(q) for q in mm) - REPL_K * sum(imp_def(q) for q in ii))
         # 결장자 중 주전이 아닌데 득점 비중이 큰 선수(교체 자원 득점원)
         for x in abs_list:
             q = x.get("q")
