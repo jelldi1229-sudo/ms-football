@@ -496,6 +496,12 @@ def val_ok(p, comp):
     return bool(p.get("lineup") or p.get("risk") == "무관")
 
 
+try:   # 12-19: 첫 픽 다시 고를 경기 {경기번호: 이유}
+    REPICK = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "model", "repick.json")))
+except Exception:
+    REPICK = {}
+
+
 def big_bet(pk, m, an):
     """12-18 큰 구단 승 추천 (사용자 허락, bigrec: 큰 구단 승 최종 50~70% 142경기 75.4% +15.7%, 배당 1.4 미만 새 경기는 손해라 뺌).
     한쪽만 큰 구단, 그 팀 승(승무패) 최종 확률 50~70%, 배당 1.4 이상, 라인업 나왔거나 무관, 컵·A리그·챔피언십 빼고."""
@@ -561,7 +567,9 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 _man = False
             # 직접 입력한 라인업이 있는데 아직 라인업 전에 고정된 경기는 한 번 다시 분석해서 확정 (첫 픽은 그대로)
             redo = bool(_man and pk and pk.get("locked") and not pk.get("lineup"))
-            if not started and (redo or not (pk and pk.get("locked"))):
+            # 12-19 사용자 지시: 선수 이름 맞추기 오류로 결장·제외를 잘못 본 경기는 시작 전이면 한 번 다시 분석해서 첫 픽이 바뀌면 바꿈 (원래 픽은 first_old)
+            rep = bool(pk and eid in REPICK and not pk.get("repicked"))
+            if not started and (redo or rep or not (pk and pk.get("locked"))):
                 try:
                     an = MD.analyze(m, book, R, absent_src, now)
                     n_an += 1
@@ -590,6 +598,12 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                     cur["od"] = pick_dec(cur, an["markets"])
                     # 첫 픽: 배당이 있고 킥오프 48시간 안에 처음 나온 픽을 그 라인 그대로 고정 (이후 절대 안 바뀜)
                     first = old.get("first")
+                    first_old = old.get("first_old")
+                    if rep and first and p.get("has_odds") and pick_key(first) != pick_key(cur):
+                        first_old = dict(first)
+                        first = dict(cur, re=REPICK[eid])
+                        old = dict(old, sub=None)
+                        print("   첫 픽 다시 고름", m["h"]["name"], "-", m["a"]["name"], first_old.get("label"), "→", first.get("label"))
                     if not first and p.get("has_odds") and (kick - now).total_seconds() <= 48 * 3600:
                         first = dict(cur)
                     # 첫 픽이 지금 픽과 같으면 그 픽을 받쳐준 갈래를 최신으로 맞춰 둠 (추천 탭용, 표시 전용)
@@ -606,8 +620,14 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                     picks[eid] = dict(cur, comp=m["comp"], cup=m["comp"] in CUPS, date=m["date"], h=m["h"]["name"], a=m["a"]["name"],
                                       locked=bool(lock), lineup=bool(lu), has_odds=p.get("has_odds"),
                                       al_prev=al_prev, al_chg=al_chg, first=first, sub=sub)
+                    if first_old:
+                        picks[eid]["first_old"] = first_old
+                    if rep or (pk and pk.get("repicked")):
+                        picks[eid]["repicked"] = True
                     an["pick_state"] = {"locked": bool(lock), "lineup": bool(lu), "at": cur["at"], "al_prev": al_prev, "al_chg": al_chg}
                     an["first"] = first
+                    if first_old:
+                        an["first_old"] = first_old
                     an["sub"] = sub
                     an["line_chg"] = line_change(first, an)
                     save(gfile, {"eid": eid, "comp": m["comp"], "compKo": ALL_COMP_KO[m["comp"]], "cup": m["comp"] in CUPS, "rnd": m.get("rnd"), "kick": m["date"],
