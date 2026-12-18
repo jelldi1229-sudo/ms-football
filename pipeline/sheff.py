@@ -15,7 +15,7 @@ for m in mine:
     gf, ga = (m["hs"], m["as"]) if home else (m["as"], m["hs"])
     if prev is not None and not home and prev == "W":
         s = summ(m["id"]) or {}
-        rost = (s.get("rost") or {}).get(tid) or []
+        rost = ((s.get("rost") or {}).get(tid) or {}).get("p") or []
         st = {p[1]: (p[3], p[4]) for p in rost}
         played = []
         for k in KEY:
