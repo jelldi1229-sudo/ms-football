@@ -1742,11 +1742,15 @@ async function renderGame(eid){
    const pickT=(id,v)=>{const x=tm[String(id)];if(!x)return [];const nx=x.next&&String(x.next.eid)===String(G.eid)?x.next.ctx||[]:[];
      const ns=((NOTES&&NOTES.items)||[]).filter(n=>String(n.eid)===String(G.eid)&&String(n.tid)===String(id)&&n.scope!=="상대 전적");
      const all=[...ns,...x.items.filter(it=>!(v==="h"?/원정/.test(it.scope):/홈/.test(it.scope))&&(!it.ctx||nx.includes(it.ctx)))],seen=new Set();
-     return all.filter(it=>!seen.has(it.text)&&seen.add(it.text)).sort((a,b)=>b.s-a.s).slice(0,6)};
-   const hs=pickT(G.h.id,"h"),as=pickT(G.a.id,"a"),h2=((NOTES&&NOTES.items)||[]).filter(x=>String(x.eid)===String(G.eid)&&x.scope==="상대 전적");
+     const u=all.filter(it=>!seen.has(it.text)&&seen.add(it.text)).sort((a,b)=>b.s-a.s);
+     // 12-19 사용자 요청: 홈·원정 기록과 홈·원정 상관없는 기록을 나눠서 보여 줌
+     const isV=it=>/홈|원정/.test(it.scope||"");
+     return {v:u.filter(isV).slice(0,5),o:u.filter(it=>!isV(it)).slice(0,5)}};
+   const HS=pickT(G.h.id,"h"),AS=pickT(G.a.id,"a"),hs=[...HS.v,...HS.o],as=[...AS.v,...AS.o],h2=((NOTES&&NOTES.items)||[]).filter(x=>String(x.eid)===String(G.eid)&&x.scope==="상대 전적");
    RECS=hs.map(it=>[it,true]).concat(as.map(it=>[it,false]),h2.map(it=>[it,String(it.tid)===String(G.h.id)]));
-   const col=(t,xs,v)=>`<div class="tr-col"><div class="tr-ch">${t.logo?img(t,"nl"):""}<b>${esc(t.ko)}</b><span>${v}</span></div>${xs.map(nrow).join("")||'<div class="small">눈에 띄는 기록 없음</div>'}</div>`;
-   if(hs.length||as.length||h2.length)h+=`<div class="card pad"><h2 style="margin:0 0 8px">눈여겨볼 기록 <span class="small">참고용 · 모델과 별개 · <a href="#/notes">전 구단 기록 ›</a></span></h2><div class="tr-two">${col(G.h,hs,"홈 쪽 기록")}${col(G.a,as,"원정 쪽 기록")}</div>${h2.length?`<div class="tr-col" style="margin-top:10px">${h2.map(nrow).join("")}</div>`:""}</div>`}
+   const sub=(lab,xs)=>`<div class="small" style="margin:8px 0 2px;font-weight:700;color:var(--sub)">${lab}</div>${xs.map(nrow).join("")||'<div class="small" style="opacity:.7">눈에 띄는 기록 없음</div>'}`;
+   const col=(t,X,v)=>`<div class="tr-col"><div class="tr-ch">${t.logo?img(t,"nl"):""}<b>${esc(t.ko)}</b><span>${v}</span></div>${sub(v==="홈"?"홈 경기 기록":"원정 경기 기록",X.v)}${sub("홈·원정 상관없이",X.o)}</div>`;
+   if(hs.length||as.length||h2.length)h+=`<div class="card pad"><h2 style="margin:0 0 8px">눈여겨볼 기록 <span class="small">참고용 · 모델과 별개 · <a href="#/notes">전 구단 기록 ›</a></span></h2><div class="tr-two">${col(G.h,HS,"홈")}${col(G.a,AS,"원정")}</div>${h2.length?`<div class="tr-col" style="margin-top:10px">${h2.map(nrow).join("")}</div>`:""}</div>`}
   // 픽: 첫 픽(고정)이 메인, 지금 판단은 달라졌을 때 따로
   const F=an.first||p, hasF=!!an.first, same=!hasF||pkey(F)===pkey(p), RK=an.risk||{};
   h+=`<div class="pick"><div class="stt">${hasF||stt.locked?`<span class="lkb">고정</span><span>처음 나온 픽 · ${esc(F.at||stt.at||"")} — 이후 바뀌지 않음</span>${stt.lineup?`<span class="lub">${CHK}라인업 확정</span>`:""}${isPass(PS)?`<span class="passb" style="margin-left:6px">패스</span>`:""}`:`<span class="prb">예상</span><span>배당이 나오면 그때 픽으로 고정돼요</span>`}</div>
@@ -2119,7 +2123,7 @@ function ntCard(it){const k=NTK[it.kind]||["o",it.kind],r=it.n?it.k/it.n:0;
   return `<a class="hm-nt ${k[0]}" ${hGo(it.eid)}><div class="f"><b>${it.k}<i>/${it.n}</i></b><span>${k[1]}</span></div>
     <div class="t"><div class="a"><b>${it.logo?img({logo:it.logo},"nl"):""}<span>${esc(sn(it.team))}</span></b></div><p>${body}</p>
     <div class="br"><i style="width:${Math.round(r*100)}%"></i></div><small>${esc(sn(it.h))} - ${esc(sn(it.a))} · ${esc(it.compKo)} · ${hWhen(it.kick)}</small></div>${HCHEV}</a>`}
-function hNotes(N){const now=Date.now(),xs=((N&&N.items)||[]).filter(x=>Date.parse(x.kick)>now);
+function hNotes(N){const now=Date.now(),xs=((N&&N.items)||[]).filter(x=>Date.parse(x.kick)>now&&x.grp!=="o");
   if(!xs.length)return "";
   return `<div class="hm-sec grow nt"><div class="hm-h"><h2>눈여겨볼 기록</h2><a class="more" href="#/notes">전 구단 기록 ›</a></div><div class="hm-scroll">${xs.map(ntCard).join("")}</div>${isPCHome()?"":`<div class="hm-note">옆으로 넘겨서 더 보기</div>`}</div>`}
 function hHero(R,D){

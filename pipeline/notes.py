@@ -128,8 +128,8 @@ def ctx_now(IX, tid, kick, opp):
     return [k for k, _, f in CTX if f(r)]
 
 
-def find(rows, comp, tk, venue=None, cut=0.12, now_ctx=None):
-    """한 팀의 눈에 띄는 기록 후보. venue='h'/'a'면 그쪽 범위만(곧 열릴 경기용)."""
+def find(rows, comp, tk, venue=None, cut=0.12, now_ctx=None, allonly=False):
+    """한 팀의 눈에 띄는 기록 후보. venue='h'/'a'면 그쪽 범위만(곧 열릴 경기용). allonly=True면 홈·원정 상관없는 범위만(12-19)."""
     out = []
 
     def add(s, kind, k, n, scope, text, src, ctx=None):
@@ -139,7 +139,7 @@ def find(rows, comp, tk, venue=None, cut=0.12, now_ctx=None):
     def many(k, n):
         return "모두" if k == n else f"중 {k}경기"
 
-    scopes = [x for x in SCOPES if venue is None or x[1] in (None, venue)]
+    scopes = [x for x in SCOPES if (venue is None or x[1] in (None, venue)) and (not allonly or x[1] is None)]
     for sname, sv, league in scopes:
         rs = [r for r in rows if (sv is None or r["v"] == sv) and (not league or r["comp"] == comp)]
         if len(rs) < 5:
@@ -301,6 +301,19 @@ def run(ms, up):
                 if w / len(h2h) >= 0.7:
                     cand.append(dict(base, team=tk, tid=t["id"], logo=t.get("logo"), s=round(lb(w, len(h2h)) - 0.3, 3), kind="승", k=w, n=len(h2h),
                                      scope="상대 전적", text=f"{tk}, 상대 전적 최근 {len(h2h)}경기 " + ("모두" if w == len(h2h) else f"중 {w}경기") + " 승리"))
+        # 12-19 사용자 요청: 홈·원정 상관없는 기록도 따로 (경기 상세에서 나눠 보여 줌, grp="o")
+        for t, tk, side in ((m["h"], hk, "h"), (m["a"], ak, "a")):
+            rows = IX.rows(t["id"], k)
+            comp = m["comp"] if m["comp"] in LEAGUES else team_comp(rows)
+            seen_o, got_o = set(), 0
+            for x in find(rows, comp, tk, allonly=True, now_ctx=ctx_now(IX, t["id"], k, (m["a"] if side == "h" else m["h"])["id"])):
+                if x["kind"] in seen_o:
+                    continue
+                seen_o.add(x["kind"])
+                items.append(dict(base, team=tk, tid=t["id"], logo=t.get("logo"), grp="o", **x))
+                got_o += 1
+                if got_o >= 5:
+                    break
         cand.sort(key=lambda x: -x["s"])
         seen, got = set(), 0
         for it in cand:
@@ -313,5 +326,6 @@ def run(ms, up):
             if got >= 5:
                 break
     items.sort(key=lambda x: -x["s"])
-    save(os.path.join(DATA, "notes.json"), {"at": now_kst().strftime("%Y-%m-%d %H:%M"), "items": items[:300]})
+    items = [x for x in items if x.get("grp") != "o"][:300] + [x for x in items if x.get("grp") == "o"][:500]
+    save(os.path.join(DATA, "notes.json"), {"at": now_kst().strftime("%Y-%m-%d %H:%M"), "items": items})
     print("눈여겨볼 기록: 구단", len(teams), "곳, 곧 열릴 경기 기록", len(items), "개")
