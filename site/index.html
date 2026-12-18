@@ -477,6 +477,7 @@ body.hm .wrap{max-width:1440px}
 .rbr{display:flex;gap:6px;align-items:flex-start;margin-top:5px;line-height:1.35}.rbr small{opacity:.6}
 .rbu,.rbd{flex:none;font-size:10.5px;font-weight:800;border-radius:5px;padding:1px 6px}.rbu{background:#DCFCE7;color:#166534}.rbd{background:#FEE2E2;color:#991B1B}
 .rbn{margin-top:6px;font-size:11px;opacity:.7}
+.gdb{display:inline-flex;align-items:center;font-size:11px;font-weight:800;border-radius:5px;padding:1px 7px;background:#DCFCE7;color:#166534;white-space:nowrap}
 .uwb{display:inline-flex;align-items:center;font-size:11px;font-weight:800;border-radius:5px;padding:1px 7px;background:#FFEDD5;color:#9A3412;white-space:nowrap}
 .pwdl{width:100%;max-width:420px;margin:12px auto 0}.pwdl .wt{font-size:11px;font-weight:700;color:var(--sub);text-align:center;margin-bottom:5px}.pwdl .wb{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}.pwdl .wb i.c0{background:#1A44A8}.pwdl .wb i.c1{background:#C7D3EE}.pwdl .wb i.c2{background:#F5C518}
 .pwdl .wl{display:flex;justify-content:space-between;margin-top:6px;gap:4px}.pwdl .wl span{display:flex;flex-direction:column;font-size:11px;font-weight:700;color:var(--sub);line-height:1.25;min-width:0}.pwdl .wl span b{font-size:20px;font-weight:900;color:var(--ink)}
@@ -836,6 +837,11 @@ const isUW=p=>{const f=(p&&(p.first||p))||{};return f.mkt==="언오버"&&f.sel==
 // 12-17: 오버 3.5 이상 첫 픽 주의 (지금 모델 시험 24경기 중 7경기 적중, 29%) — 픽은 그대로
 const isO35=p=>{const f=p&&(p.first||p);return !!f&&f.mkt==="언오버"&&f.sel==="over"&&(f.line||parseFloat(String(f.label||"").replace(/[^0-9.]/g,""))||0)>=3.5};
 const o35Tag=p=>isO35(p)?`<span class="uwb">오버 3.5 주의 · 시험 24경기 중 7경기 적중</span>`:"";
+// 12-19 그림 4/5 세부 (al4test, 지금 모델 시험 1,633경기): 상성이 같은 쪽이 아닌 4/5는 약하고, 홈·원정만 빠진 4/5·모델이 배당보다 4~8%p 높게 본 4/5는 잘 맞음. 픽은 그대로
+const al4Tag=p=>{const f=p&&(p.first||p);if(!f||f.aligned!==4||!f.pro)return "";
+  if(!f.pro.includes("상성"))return `<span class="uwb">상성 반대 주의 · 4/5 시험 96경기 51%</span>`;
+  if(!f.pro.includes("홈·원정"))return `<span class="gdb">잘 맞는 4/5 · 시험 126경기 73%</span>`;
+  if(f.edge!=null&&f.edge>=0.04&&f.edge<0.08)return `<span class="gdb">잘 맞는 4/5 · 시험 66경기 79%</span>`;return ""};
 const uwTag=p=>isUW(p)?`<span class="uwb">언더 주의 · 4골+ ${Math.round(p.g4*100)}%</span>`:"";
 function subTag(x){return x&&x.res!=null?(x.res>0?`<span class="res h">적중</span>`:x.res<0?`<span class="res m">미적중</span>`:`<span class="res p">적특</span>`):""}
 function subRow(p){const x=p&&p.sub;if(!x)return "";return `<div class="pkrow"><span class="sbk"><em>서브</em>${esc(x.mkt)} ${esc(sLab(x.label))} <b>${(+x.od).toFixed(2)}</b></span>${subTag(x)}</div>`}
@@ -844,7 +850,7 @@ function gameCard(g,my){
   return `<div class="gc${my?" mygc":""}" role="button" tabindex="0" onclick="location.hash='#/g/${g.eid}'"><button class="cbell${on?" on":""}" data-bell="${g.eid}" aria-label="골 알림·My게임" onclick="toggleGoal('${g.eid}',event)">${BELL}</button><div class="row">${statusCell(g)}
         <div class="tm l"><div class="tmn"><b>${esc(sn(g.h.ko))}</b>${rkTag(g,"h")}</div>${img(g.h)}</div>${scoreCell(g)}
         <div class="tm">${img(g.a)}<div class="tmn"><b>${esc(sn(g.a.ko))}</b>${rkTag(g,"a")}</div></div></div>
-        ${g.pick?`<div class="pkrow">${pickChip(g.pick,false,g)}${uwTag(g.pick)}${o35Tag(g.pick)}${wxTag(g)}${motTag(g)}${g.cup&&g.state==="pre"&&!g.pick.lineup?'<span class="uwb">주전 쉬게 할 수도</span>':''}</div>${subRow(g.pick)}${nowRow(g.pick,g)}${addRow(g)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
+        ${g.pick?`<div class="pkrow">${pickChip(g.pick,false,g)}${uwTag(g.pick)}${o35Tag(g.pick)}${al4Tag(g.pick)}${wxTag(g)}${motTag(g)}${g.cup&&g.state==="pre"&&!g.pick.lineup?'<span class="uwb">주전 쉬게 할 수도</span>':''}</div>${subRow(g.pick)}${nowRow(g.pick,g)}${addRow(g)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
 }
 // 리그 묶음 안에서 진행 중인 경기를 맨 위로(여러 개면 시작 시간 순), 나머지는 원래 순서
 const isLiveG=g=>{const L=LIVE[g.eid];return L?L.state==="in":g.state==="in"};
@@ -1761,6 +1767,7 @@ async function renderGame(eid){
   h+=`<div class="pick"><div class="stt">${hasF||stt.locked?`<span class="lkb">고정</span><span>처음 나온 픽 · ${esc(F.at||stt.at||"")} — 이후 바뀌지 않음</span>${stt.lineup?`<span class="lub">${CHK}라인업 확정</span>`:""}${isPass(PS)?`<span class="passb" style="margin-left:6px">패스</span>`:""}`:`<span class="prb">예상</span><span>배당이 나오면 그때 픽으로 고정돼요</span>`}</div>
    <div class="lab">${esc(F.mkt)} · ${esc(F.label)}</div>
    ${F.re&&an.first_old?`<div style="font-size:11px;margin:2px 0 4px;color:#F5C518">12/19 다시 고른 첫 픽 — 선수 이름 맞추기 오류로 예상 선발을 결장으로 잘못 봐서, 고치고 예상 라인업을 여러 곳과 맞춰 본 뒤 다시 골랐어요. 원래 픽: ${esc(an.first_old.mkt)} · ${esc(an.first_old.label)}${an.first_old.od?" ("+(+an.first_old.od).toFixed(2)+")":""}</div>`:""}
+   ${al4Tag(F)?`<div style="margin:4px 0">${al4Tag(F)} <span style="font-size:11px;opacity:.85">${F.pro.includes("상성")?"그림 4/5 중 이런 경우는 지난 경기 시험에서 다른 4/5보다 잘 맞았어요.":"그림 4/5인데 상성(맞대결)만 같은 쪽이 아니에요. 지난 경기 시험에서 이런 4/5는 96경기 중 51%만 맞았어요(수익 −16%). 픽은 그대로예요."}</span></div>`:""}
    ${isO35(F)?`<div style="margin:4px 0"><span class="uwb">오버 3.5 주의</span> <span style="font-size:11px;opacity:.85">지금 모델로 지난 경기를 다시 봤을 때 오버 3.5 픽은 24경기 중 7경기만 맞았어요 (29%).</span></div>`:""}
    ${F.luck&&F.luck.y&&F.res!=null&&F.res<0?`<div class="lkwhy"><b>억까</b> — 아래 '결과 복기'에 이유가 있어요</div>`:""}
    <div class="meta"><span>최종 확률 <b>${pct(F.fin!=null?F.fin:F.p)}</b></span><span>모델 ${pct(F.p)}</span>${F.imp!=null?`<span>배당 ${pct(F.imp)}</span><span>모델−배당 ${sgn(Math.round(F.edge*1000)/10)}%p</span>`:`<span>배당 없음(모델만)</span>`}${F.gap!=null?`<span>모델 기대값의 라인 대비 ${sgn(F.gap)}골</span>`:""}</div>
@@ -2063,7 +2070,7 @@ async function renderPicks(){
       h+=`<div class="prow" onclick="location.hash='#/g/${g.eid}'"><div class="time">${pDay==="all"?(+g._d.slice(5,7))+"/"+(+g._d.slice(8))+"<br>":""}${hm(g.kick)}</div>
         <div class="small">${esc(g.compKo)}</div>
         <div><div class="mt">${esc(sn(g.h.ko))} ${sc&&st!=="pre"&&sc.h!=null?`<b class="n" style="${st==="in"?"color:var(--red)":""}">${sc.h}:${sc.a}</b>`:"vs"} ${esc(sn(g.a.ko))}${st==="in"?`<span style="color:var(--red)">● 진행 중</span>`:""}</div>
-        <div class="sub">${pickChip(g.pick,true,g)}</div>${nowRow(g.pick,g).replace('class="nowrow"','class="nowrow" style="justify-content:flex-start;padding-left:0"')}</div></div>`});
+        <div class="sub">${pickChip(g.pick,true,g)}${al4Tag(g.pick)}</div>${nowRow(g.pick,g).replace('class="nowrow"','class="nowrow" style="justify-content:flex-start;padding-left:0"')}</div></div>`});
     h+=`</div>`;
   });
   app.innerHTML=h; cur=pDay==="all"?nearDay(KT()):pDay; startLive();
