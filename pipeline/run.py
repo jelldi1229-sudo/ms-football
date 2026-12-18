@@ -23,11 +23,18 @@ except Exception as e:
     print("결장자 수집 실패(분석은 계속):", e)
     absent = (load(os.path.join(CACHE, "absences.json"), {}) or {}).get("teams", {})
 # 12-19 예상 라인업 교차 확인용 다른 출처 (Sportsgambler·Sports Mole·RotoWire)
-try:
-    import xsrc
-    xsrc.run([m for m in ms if m["comp"] in MAIN or m["comp"] in CUPS], now)
-except Exception as e:
-    print("다른 출처 예상 라인업 실패(계속):", repr(e)[:200])
+# 다른 출처가 멈춰도 갱신이 막히지 않게 따로 돌리고 최대 120초(라인업 시간대 60초)만 기다림
+import threading, time as _t
+def _xs():
+    try:
+        import xsrc
+        xsrc.run([m for m in ms if m["comp"] in MAIN or m["comp"] in CUPS], now)
+    except Exception as e:
+        print("다른 출처 예상 라인업 실패(계속):", repr(e)[:200])
+_t0 = _t.time(); _th = threading.Thread(target=_xs, daemon=True); _th.start(); _th.join(60 if LU_HOT else 120)
+if _th.is_alive():
+    import xsrc as _xm; _xm.STOP = True; _th.join(15)
+print(f"다른 출처 예상 라인업 {'시간 초과(지난 자료로 계속)' if _th.is_alive() else '끝'} {int(_t.time()-_t0)}초", flush=True)
 # 픽이 있었던 끝난 경기(최근 4일)의 기대득점 — 억까 판단용
 try:
     _pk = load(os.path.join(MODEL, "picks.json"), {}) or {}

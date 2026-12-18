@@ -45,7 +45,8 @@ def tsim(a, b):
 
 _pages = None
 T0 = None
-BUDGET = 100   # 한 번 갱신에 새로 받는 데 쓰는 시간(초) — 넘으면 저장본만 씀 (가까운 경기부터 받음)
+STOP = False
+BUDGET = 45   # 한 번 갱신에 새로 받는 데 쓰는 시간(초) — 넘으면 저장본만 씀 (가까운 경기부터 받음)
 
 
 def get(u, ttl, hdr=None):
@@ -57,13 +58,14 @@ def get(u, ttl, hdr=None):
     c = _pages.get(u)
     if c and time.time() - c["t"] < ttl:
         return c["b"]
-    if time.time() - T0 > BUDGET:
+    if time.time() - T0 > BUDGET or STOP:
         return c["b"] if c else None
     try:
         b = urllib.request.urlopen(urllib.request.Request(u, headers=dict(UA, **(hdr or {}))), timeout=25).read().decode("utf-8", "replace")
     except Exception as e:
         print("   다른 출처 받기 실패", u[:80], repr(e)[:80])
         return c["b"] if c else None
+    print("   다른 출처 받음", u[:90], f"{time.time()-T0:.0f}초", flush=True)
     _pages[u] = {"t": time.time(), "b": b}
     time.sleep(0.4)
     return b
@@ -216,6 +218,10 @@ def run(ms, now=None):
             n["rotowire"] += 1
     for v in res.values():
         v["at"] = now.strftime("%Y-%m-%dT%H:%MZ")
+    old = load(OUT, {}) or {}
+    for k, v in old.items():      # 이번에 못 받은 경기는 지난 자료 유지(3시간 안)
+        if k not in res and v.get("at", "") >= (now - dt.timedelta(hours=3)).strftime("%Y-%m-%dT%H:%MZ"):
+            res[k] = v
     save(OUT, res)
     save(PG, {u: c for u, c in (_pages or {}).items() if time.time() - c["t"] < 6 * 3600})
     print("   다른 출처 예상 라인업:", n, "경기", len(res))
