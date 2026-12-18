@@ -7,7 +7,7 @@
 """
 import os, sys, json, datetime as dt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import CACHE, MODEL, DATA, MAIN, COMP_KO, ALL_COMP_KO, CUPS, NOSTAT, ANALYZE, ESPN, http_json, load, save, now_kst, parse_utc, KST, kst_date
+from common import CACHE, MODEL, DATA, MAIN, COMP_KO, ALL_COMP_KO, CUPS, NOSTAT, BIG_CLUBS, ANALYZE, ESPN, http_json, load, save, now_kst, parse_utc, KST, kst_date
 import model as MD
 
 PICKS = os.path.join(MODEL, "picks.json")
@@ -469,6 +469,27 @@ def val_ok(p, comp):
     return bool(p.get("lineup") or p.get("risk") == "무관")
 
 
+def big_bet(pk, m, an):
+    """12-18 큰 구단 승 추천 (사용자 허락, bigrec: 큰 구단 승 최종 50~70% 142경기 75.4% +15.7%, 배당 1.4 미만 새 경기는 손해라 뺌).
+    한쪽만 큰 구단, 그 팀 승(승무패) 최종 확률 50~70%, 배당 1.4 이상, 라인업 나왔거나 무관, 컵·A리그·챔피언십 빼고."""
+    if m["comp"] in CUPS or m["comp"] in NOSTAT or m["comp"] in REC_SKIP:
+        return None
+    hb, ab = (m["h"].get("name") or "").lower() in BIG_CLUBS, (m["a"].get("name") or "").lower() in BIG_CLUBS
+    if hb == ab or not (pk.get("lineup") or pk.get("risk") == "무관"):
+        return None
+    bs = "h" if hb else "a"
+    a = next((x for x in ((an.get("pick") or {}).get("alts") or []) if x.get("mkt") == "승무패" and x.get("sel") == bs), None)
+    if not a:
+        return None
+    fin = a.get("fin") if a.get("fin") is not None else a.get("p")
+    od = pick_dec({"mkt": "승무패", "sel": bs}, an.get("markets") or {})
+    if fin is None or not (0.5 <= fin < 0.7) or not od or od < 1.4:
+        return None
+    return {"mkt": "승무패", "sel": bs, "line": None, "label": a.get("label") or (MD.tko(m[bs]) + " 승"),
+            "p": a.get("p"), "imp": a.get("imp"), "fin": round(fin, 3), "od": round(od, 2),
+            "at": now_kst().strftime("%m-%d %H:%M")}
+
+
 def rec_any(pk, m, T1):
     pk["vrec"] = val_ok(pk, m["comp"])
     if m["comp"] in CUPS:
@@ -586,6 +607,8 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 pk["first"]["res"] = settle(pk["first"], *fscore(m))
             if pk and pk.get("sub") and m["done"] and m.get("hs") is not None and "res" not in pk["sub"]:
                 pk["sub"]["res"] = settle(pk["sub"], *fscore(m))
+            if pk and pk.get("brec") and m["done"] and m.get("hs") is not None and "res" not in pk["brec"]:
+                pk["brec"]["res"] = settle(pk["brec"], *fscore(m))
             # 첫 픽 배당이 없으면 저장된 분석의 시장에서 채움 (조합 계산용)
             if pk and pk.get("first") and pk["first"].get("od") is None and os.path.exists(gfile):
                 g0 = load(gfile, {}) or {}
@@ -643,6 +666,14 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
             # 추천 여부: 경기 시작 전까지만 갱신 → 시작한 뒤에는 그날 추천했던 그대로 남음
             if pk and not started:
                 pk["rec"] = rec_any(pk, m, T1)
+                try:   # 12-18 큰 구단 승 추천: 시작 전까지 갱신, 시작 뒤 그대로
+                    bb = big_bet(pk, m, (load(gfile, {}) or {}).get("an") or {}) if os.path.exists(gfile) else None
+                except Exception as e:
+                    print("큰 구단 추천 실패", eid, e); bb = None
+                if bb:
+                    pk["brec"] = bb
+                else:
+                    pk.pop("brec", None)
                 # 직접 넣은 추천 (model/manual_rec.json): 모델 추천과 성적을 따로 셈
                 if eid in MANUAL and pk.get("first"):
                     pk["rec"] = True; pk["manual"] = True
@@ -696,7 +727,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                 "state": m["state"], "detail": m.get("detail"), "done": m["done"],
                 "score": {"h": m.get("hs"), "a": m.get("as")} if m.get("hs") is not None and m["state"] != "pre" else None,
                 "h": team_js(m["h"]), "a": team_js(m["a"]),
-                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od", "rec", "cl", "sub", "manual", "drop", "g4", "flow", "crw", "vrec")} if pk else None,
+                "pick": {k: pk.get(k) for k in ("mkt", "sel", "label", "line", "p", "imp", "fin", "edge", "gap", "locked", "lineup", "res", "at", "aligned", "al_prev", "al_chg", "first", "risk", "ah_line", "ou_line", "luck", "od", "rec", "cl", "sub", "manual", "drop", "g4", "flow", "crw", "vrec", "brec")} if pk else None,
                 "c": cands,
                 "pro": ((pk.get("first") or pk).get("pro") if pk else None),
                 "has": os.path.exists(gfile),
@@ -713,6 +744,8 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
             pk["first"]["res"] = settle(pk["first"], *fscore(m))
         if m and pk.get("sub") and "res" not in pk["sub"] and m["done"] and m.get("hs") is not None:
             pk["sub"]["res"] = settle(pk["sub"], *fscore(m))
+        if m and pk.get("brec") and "res" not in pk["brec"] and m["done"] and m.get("hs") is not None:
+            pk["brec"]["res"] = settle(pk["brec"], *fscore(m))
         if m and not pk.get("locked") and m["state"] in ("in", "post"):
             pk["locked"] = True; pk["late"] = True
     save(PICKS, picks)
@@ -753,10 +786,15 @@ def combos(picks, byid, now):
     """추천 픽으로 두 경기(2.7 이상, 모자라면 서브 픽)·세 경기(3.0 이상)·리그별 조합을 만든다.
     지난번에 보여준 조합 중 첫 경기가 시작된 것은 고정해서 결과까지 남긴다 (그 뒤로 안 바뀜)."""
     old = load(COMBOS, {}) or {}
+    def only_b(pk, m):
+        return bool(pk.get("brec")) and not pk.get("rec") and not (pk.get("vrec") and m["comp"] not in CUPS)
     def leg(eid):
         pk, m = picks[eid], byid[eid]
         f = pk.get("first") or pk
-        return {"eid": eid, "comp": m["comp"], "compKo": ALL_COMP_KO.get(m["comp"], m["comp"]), "kick": m["date"],
+        bk = only_b(pk, m)
+        if bk:
+            f = pk["brec"]
+        return {"bk": bk, "eid": eid, "comp": m["comp"], "compKo": ALL_COMP_KO.get(m["comp"], m["comp"]), "kick": m["date"],
                 "h": MD.tko(m["h"]), "a": MD.tko(m["a"]), "mkt": f["mkt"], "sel": f["sel"], "label": f["label"],
                 "line": f.get("line"), "od": f.get("od"), "fin": f.get("fin") if f.get("fin") is not None else f.get("p"),
                 "lineup": bool(pk.get("lineup"))}
@@ -764,6 +802,8 @@ def combos(picks, byid, now):
         for L in c["legs"] + ([c["sub"]] if c.get("sub") else []):
             pk, m = picks.get(L["eid"]) or {}, byid.get(L["eid"])
             f = pk.get("first") or pk
+            if L.get("bk") and pk.get("brec"):
+                f = pk["brec"]
             if f.get("res") is not None:
                 L["res"] = f["res"]
             if m and m.get("hs") is not None and m["state"] != "pre":
@@ -800,7 +840,7 @@ def combos(picks, byid, now):
     pool, cpool = [], []
     for eid, pk in picks.items():
         m = byid.get(eid)
-        if not m or not (pk.get("rec") or (pk.get("vrec") and m["comp"] not in CUPS)) or m["state"] != "pre" or parse_utc(m["date"]) <= now:
+        if not m or not (pk.get("rec") or (pk.get("vrec") and m["comp"] not in CUPS) or (pk.get("brec") and m["comp"] not in CUPS)) or m["state"] != "pre" or parse_utc(m["date"]) <= now:
             continue   # 12-18: 리그 조합은 원래 추천 + 배당 1.7+ 추천을 합친 목록에서
         L = leg(eid)
         if L["od"] and L["fin"]:
@@ -965,9 +1005,15 @@ def record(picks):
     _vf = [p["first"] for p in picks.values() if p.get("vrec") and p.get("first") and p["first"].get("res") is not None]
     _vp = [((x.get("od") or 0) - 1) * x["res"] if x["res"] > 0 else x["res"] for x in _vf if x["res"] != 0]
     out["vrec"] = dict(agg(_vf), roi=round(sum(_vp) / len(_vf), 3) if _vf else None)
-    # 합친 추천 (원래 추천 + 배당 1.7+, 12-18부터 추천 탭 한 목록)
+    # 12-18: 큰 구단 승 추천 성적 (큰 구단 승에 건 결과)
+    _bf = [p["brec"] for p in picks.values() if p.get("brec") and p["brec"].get("res") is not None]
+    _bp = [((x.get("od") or 0) - 1) * x["res"] if x["res"] > 0 else x["res"] for x in _bf if x["res"] != 0]
+    out["brec"] = dict(agg(_bf), roi=round(sum(_bp) / len(_bf), 3) if _bf else None)
+    # 합친 추천 (원래 추천 + 배당 1.7+ + 큰 구단 승, 12-18부터 추천 탭 한 목록; 원래·1.7+에 있으면 첫 픽, 큰 구단만이면 큰 구단 승)
     _uf = [p["first"] for e, p in allp.items() if p.get("comp") not in CUPS and p.get("comp") not in NOSTAT and (p.get("rec") or p.get("vrec"))
            and not p.get("manual") and p.get("first") and p["first"].get("res") is not None]
+    _uf += [p["brec"] for e, p in allp.items() if p.get("comp") not in CUPS and p.get("comp") not in NOSTAT and p.get("brec") and not (p.get("rec") or p.get("vrec"))
+            and not p.get("manual") and p["brec"].get("res") is not None]
     _up = [((x.get("od") or 0) - 1) * x["res"] if x["res"] > 0 else x["res"] for x in _uf if x["res"] != 0]
     out["recu"] = dict(agg(_uf), roi=round(sum(_up) / len(_uf), 3) if _uf else None)
     # 12-17: 컵대회 추천 성적 (리그 추천과 따로)

@@ -48,6 +48,12 @@ ANALYZE = MAIN + list(CUPS)   # 사이트에 픽을 내는 대회 (컵은 추천
 REC_ONLY = {}
 # 픽은 내지만 추천·로또픽·모델 성적·그림별 픽에서 빼는 리그 (시험: 확률 높은 픽일수록 덜 맞음)
 NOSTAT = {"aus.1"}
+# 12-18 큰 구단 (ESPN 이름) — 큰 구단 승 추천(build.big_bet)·시험(mktest) 같이 씀
+BIG_CLUBS = {b.lower() for b in ["Arsenal", "Chelsea", "Liverpool", "Manchester City", "Manchester United", "Tottenham Hotspur",
+    "Real Madrid", "Barcelona", "Atletico Madrid", "Atlético Madrid", "Juventus", "Internazionale", "AC Milan", "Napoli", "AS Roma",
+    "Bayern Munich", "Borussia Dortmund", "Paris Saint-Germain", "Marseille", "Ajax", "PSV Eindhoven", "Feyenoord",
+    "Benfica", "FC Porto", "Sporting CP", "Galatasaray", "Fenerbahce", "Fenerbahçe", "Besiktas", "Beşiktaş", "Celtic", "Rangers",
+    "Al Hilal", "Al Nassr", "Al Ittihad", "Al Ahli", "Club Brugge", "Anderlecht"]}
 HIST_FROM = 2010   # 장기 역사 기록은 이 해부터
 
 
