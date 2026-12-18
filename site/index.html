@@ -1600,7 +1600,7 @@ async function renderRec(){
       const k=dkey(g);
       if(k!==last){last=k;s+=`<div class="lgh">${k} <span class="cnt">${list.filter(x=>dkey(x)===k).length}경기</span></div>`}
       const gp=g.pro||[], vtag=isV(g)?`<span class="t">배당 1.7+</span>`:"";
-      s+=`<div class="rtag">${mtag(g)}${isCup&&g.pick.crw?`<span class="t">${esc(g.pick.crw)}</span>`:isR(g)?rtag(gp)+vtag+bTag(g):bOnly(g)?bTag(g):vtag+bTag(g)+`<span class="${gp.includes("상성")?"":"si"}">${gp.length?"같은 쪽: "+gp.map(esc).join("·"):"같은 쪽 그림 없음"}</span>`}<span class="t">${esc(g.compKo)}</span></div>`+(bOnly(g)?`<div class="small" style="margin:0 4px 4px;color:var(--sub)">이 경기는 아래 첫 픽 대신 <b>${esc(g.pick.brec.label)}</b>(최종 ${Math.round(g.pick.brec.fin*100)}%)을 추천해요.</div>`:"")+gameCard(g,false);
+      s+=`<div class="rtag">${mtag(g)}${isCup&&g.pick.crw?`<span class="t">${esc(g.pick.crw)}</span>`:isR(g)?rtag(gp)+vtag+bTag(g):bOnly(g)?bTag(g):vtag+bTag(g)+`<span class="${gp.includes("상성")?"":"si"}">${gp.length?"같은 쪽: "+gp.map(esc).join("·"):"같은 쪽 그림 없음"}</span>`}<span class="t">${esc(g.compKo)}</span></div>`+(bOnly(g)?`<div class="small" style="margin:0 4px 4px;color:var(--sub)">이 경기는 아래 첫 픽 대신 <b>${esc(g.pick.brec.label)}</b>(최종 ${Math.round(g.pick.brec.fin*100)}%)을 추천해요. 카드의 담기는 첫 픽이라, 큰 구단 승은 경기 화면 '시장별 확률'에서 담아 주세요.</div>`:"")+gameCard(g,false);
     });
     return s;
   };
