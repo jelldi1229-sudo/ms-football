@@ -335,10 +335,14 @@ def imp_def(q):
 FM_STAT = []   # FotMob 자리 맞춘 결과 기록 (로그용)
 
 
+_NM_FIX = str.maketrans({"ø": "o", "Ø": "O", "æ": "ae", "Æ": "Ae", "ß": "ss", "đ": "d", "Đ": "D", "ł": "l", "Ł": "L", "ı": "i", "þ": "th", "ð": "d"})
+
+
 def name_match(a, b):
     import difflib, unicodedata, re
     def n(s):
-        s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
+        s = (s or "").translate(_NM_FIX)   # 12-19: ø·æ·ß 같은 글자는 NFKD로 안 풀려서 '헤게뵈(Heggebø)'를 못 찾던 것 고침
+        s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
         return re.sub(r"[^a-z ]+", "", s).strip()
     a, b = n(a), n(b)
     if not a or not b:
@@ -347,6 +351,10 @@ def name_match(a, b):
         return True
     la, lb = a.split()[-1], b.split()[-1]
     if la == lb and (a[0] == b[0] or len(a.split()) == 1 or len(b.split()) == 1):
+        return True
+    ta, tb = a.split(), b.split()   # 12-19: 'Ben Brereton' ↔ 'Ben Brereton Diaz' 처럼 짧은 쪽 이름(2단어+)이 긴 쪽에 다 들어 있으면 같은 선수
+    sh, lo = (ta, tb) if len(ta) <= len(tb) else (tb, ta)
+    if len(sh) >= 2 and sh[0] == lo[0] and all(w in lo for w in sh):
         return True
     return difflib.SequenceMatcher(None, a, b).ratio() > 0.86
 
