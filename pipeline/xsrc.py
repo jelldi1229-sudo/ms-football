@@ -170,8 +170,10 @@ def run(ms, now=None):
     # 1) 목록 페이지 먼저 (리그별 Sportsgambler·RotoWire, Sports Mole 목록) — 가까운 경기 리그부터
     comps = sorted(by_comp, key=lambda c: by_comp[c][0]["date"])
     sgL = {c: sg_league(SG[c], ttl_all) for c in comps if c in SG}
-    rwL = {c: rw_league(RW[c], ttl_all) for c in comps if c in RW}
-    idx = sm_index(ttl_all)
+    # Sports Mole·RotoWire는 갱신이 멈춘 원인 확인 전까지 끔 (XS_ALL=1이면 켬)
+    ALL = os.environ.get("XS_ALL") == "1"
+    rwL = {c: rw_league(RW[c], ttl_all) for c in comps if c in RW} if ALL else {}
+    idx = sm_index(ttl_all) if ALL else []
     # 2) 경기별 페이지는 킥오프 가까운 순서로
     for m in up:
         L = sgL.get(m["comp"]) or []
