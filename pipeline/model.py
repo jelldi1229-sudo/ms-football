@@ -390,6 +390,8 @@ def find_player(P, name):
         com = [w for w in sn & sq if len(w) >= 4 and not (w == tn[0] and w == tq[0])]   # 이름(첫 단어)만 같은 건 안 침
         if com and len(max(com, key=len)) >= 5 and tn[0][0] == tq[0][0]:
             hits.append((1, q))
+        elif len(tn) == 1 and len(tn[0]) >= 4 and any(w.startswith(tn[0]) for w in tq):   # ⑥ 줄인 이름(Chupe ↔ Chupete, Mada ↔ Madariaga)
+            hits.append((0, q))
         elif com:   # ⑤ 성은 같은데 이름이 다르게 적힘(Kike ↔ Enrique Salas, Tasos ↔ Anastasios Douvikas) — 그 팀에 한 명뿐일 때만
             hits.append((0, q))
     if not hits:
