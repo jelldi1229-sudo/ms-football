@@ -85,3 +85,28 @@ def ch_flip(r):
     return C[0] if C else None
 run("지금 픽이 '+0.5'인데 모델은 상대가 더 이긴다고 볼 때 → 상대 '승 또는 무'", ch_flip)
 n_flip = sum(1 for r in rows if ch_flip(r)); print("  (해당 경기", n_flip, ")")
+# 12-19 사용자 설명: 두 팀 +0.5 배당이 비슷하면, 승 또는 무를 할 가능성이 더 큰 팀의 +0.5가 낫다 (배당 비슷할 때만)
+def ch_same(r, gap=0.10, need_h2h=False, need_fin=True):
+    if r["mkt"] != "핸디" or r.get("line") is None: return None
+    mine = r["sel"]; my_line = r["line"] if mine == "h" else -r["line"]
+    if abs(my_line - 0.5) > 1e-6: return None
+    oth = "a" if mine == "h" else "h"
+    C = [c for c in dc_cands(r) if c["sel"] == oth and abs(c["od"] - r["od"]) <= gap]
+    if not C: return None
+    c = C[0]
+    if need_fin and c["fin"] <= r["fin"]: return None
+    if need_h2h and "상성" not in c["pro"]: return None
+    return c
+for gap in (0.05, 0.10, 0.15):
+    run(f"두 팀 +0.5 배당 차이 {gap} 안 + 상대 +0.5 최종 확률이 더 높음 → 상대 +0.5", lambda r, g=gap: ch_same(r, g))
+    print("  (해당 경기", sum(1 for r in rows if ch_same(r, gap)), ")")
+run("두 팀 +0.5 배당 차이 0.10 안 + 상대 +0.5가 상성 쪽 + 최종 확률 더 높음", lambda r: ch_same(r, 0.10, True))
+print("  (해당 경기", sum(1 for r in rows if ch_same(r, 0.10, True)), ")")
+run("두 팀 +0.5 배당 차이 0.10 안 + 상대 +0.5가 상성 쪽 (확률 상관없이)", lambda r: ch_same(r, 0.10, True, False))
+print("  (해당 경기", sum(1 for r in rows if ch_same(r, 0.10, True, False)), ")")
+# 두 팀 +0.5 배당이 비슷한 경기 전체에서: 어느 쪽 +0.5가 더 맞았나
+S = [(r, ch_same(r, 0.10, False, False)) for r in rows]
+S = [(r, c) for r, c in S if c]
+print("\n[두 팀 +0.5 배당 차이 0.10 안인 경기", len(S), "]")
+for name, f in (("우리 +0.5 픽", lambda r, c: (r["res"], r["profit"])), ("상대 +0.5", lambda r, c: (dc_res(c["sel"], r), (c["od"] - 1) if dc_res(c["sel"], r) > 0 else -1))):
+    L = [f(r, c) + (r["date"] >= cut,) for r, c in S]; show(name, L)
