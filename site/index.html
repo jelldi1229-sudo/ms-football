@@ -1553,7 +1553,7 @@ async function renderRec(){
     VR.forEach(g=>GINFO[String(g.eid)]=ginfo(g));
     h+=`<div class="rsec"><b>배당 1.7 이상 추천</b><span>${VR.length}경기</span></div><div class="small rsub">첫 픽이 <b>홈 팀 기준 핸디 라인 −0.5·−1의 핸디 픽</b>(홈 −0.5·−1 또는 원정 +0.5·+1)이고 배당 1.7 이상인 경기예요. 위 추천과 기준이 달라서 겹칠 수 있고, 성적은 따로 셉니다. 시험 111경기 적중 68.5% · 같은 돈씩 걸면 +26.5% (라인업 반영 상태라 실제는 조금 낮을 수 있어요).</div>`;
     if(!VR.length) h+=`<div class="card empty" style="padding:12px">지금은 없어요. 라인업이 나왔거나 라인업과 상관없는 경기만 담아요.</div>`;
-    let lv="";VR.forEach(g=>{const k=rlab(bday(g.kick)).t;if(k!==lv){lv=k;h+=`<div class="lgh">${k}</div>`}h+=`<div class="rtag">${mtag(g)}${rtag(g.pro||[])}<span class="t">${esc(g.compKo)}</span></div>`+gameCard(g,false)});
+    let lv="";VR.forEach(g=>{const k=rlab(bday(g.kick)).t;if(k!==lv){lv=k;h+=`<div class="lgh">${k}</div>`}const gp=(g.pro||[]);h+=`<div class="rtag">${mtag(g)}<span class="t">배당 1.7+</span><span class="${gp.includes("상성")?"":"si"}">${gp.length?"같은 쪽: "+gp.map(esc).join("·"):"같은 쪽 그림 없음"}</span><span class="t">${esc(g.compKo)}</span></div>`+gameCard(g,false)});
     LT.all=all; h+=ltBox();}
   // ── 조합: 서버가 만든 것(data/combos.json). 첫 경기가 시작되면 고정돼서 결과까지 남음
   let CB={upcoming:[],locked:[],leagues:[]};try{CB=await J("data/combos.json")}catch(e){}
