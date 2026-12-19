@@ -11,6 +11,7 @@ from common import CACHE, MAIN, NOSTAT, load, parse_utc
 import model as MD
 
 N = 6
+XF = MD.fm_xg if os.environ.get("XGL_FM") == "1" else MD.shot_xg   # 12-19 FotMob 진짜 기대 득점으로도 시험
 
 
 def norm3(o):
@@ -27,7 +28,7 @@ def main(start="2026-09-20"):
     done = sorted([m for m in ms if m["done"] and m.get("hs") is not None and m["comp"] in MAIN], key=lambda m: m["date"])
     gs = xs = 0.0
     for m in done:
-        x = MD.shot_xg(m)
+        x = XF(m)
         if x:
             gs += m["hs"] + m["as"]; xs += x[0] + x[1]
     k = gs / max(xs, 1e-9)   # 공식이 골을 조금 많게 잡으므로 실제 골 수에 맞춤
@@ -60,7 +61,7 @@ def main(start="2026-09-20"):
                 return sum(x[0] - x[1] * dconv(x[4]) * (fconv(t) if own else 1.0) for x in L) / N
             feat[m["id"]] = {"m": m, "lh": ah - dh, "la": aa - da, "att": ah + aa, "dfn": dh + da,
                              "att1": att_adj(h, False) + att_adj(a, False), "att2": att_adj(h, True) + att_adj(a, True)}
-        x = MD.shot_xg(m)
+        x = XF(m)
         if x:
             x = (x[0] * k, x[1] * k)
             T = parse_utc(m["date"])
