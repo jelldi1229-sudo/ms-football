@@ -1166,6 +1166,7 @@ def analyze(m, book, R, absent_src, now, play=None):
         "mg": {g: [round(v[0], 4), round(v[1], 4)] for g, v in MG.items()}, "bl": [round(base_h, 3), round(base_a, 3)], "db": round(draw_boost, 3),
         "lu": {s_: lineup[s_]["lu"] for s_ in "ha"},
     }
+    out["sty"] = style_block(book, m, kick)
     out["markets"] = markets(M, lh, la, s_up.get("odds"))
     try:
         out["fair"] = fair_table(M, out["markets"])
@@ -1276,6 +1277,185 @@ def style_matchup(book, hid, aid, kick, hn, an):
             out["_F"].append(Factor("상성(스타일)", f"최근 맞대결 {len(recent)}경기 평균 점유율 {hn} {ph_:.0f}%, 슈팅 {shh:.0f} 대 {sha:.0f} — {dom} 쪽이 경기를 주도",
                                     side=0.02 if dom == hn else -0.02, w=0.8))
     return out
+
+
+# ───────────── 12-20 경기 스타일 (사용자 요청: 지공/역습·롱볼, 슈팅량, 경기 속도, 세트피스, 첫 슈팅 시각) ─────────────
+# 언오버 판단엔 아직 안 씀(시험 뒤 결정). 화면 '분석 흐름' 카드에 참고로 보여 줌.
+_SHOT = None
+
+
+def shot_hist():
+    global _SHOT
+    if _SHOT is None:
+        try:
+            _SHOT = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "model", "shot_hist.json")))
+        except Exception:
+            _SHOT = {}
+    return _SHOT
+
+
+def _team_rows(book, tid, kick, n=15):
+    ss = season_start(kick)
+    out = []
+    for x in book.before(tid, kick):
+        if x["comp"] not in MAIN or parse_utc(x["date"]) < ss:
+            continue
+        s = summ(x["id"])
+        if not s or tid not in (s.get("stats") or {}):
+            continue
+        op = [k for k in s["stats"] if k != tid]
+        if not op:
+            continue
+        me, ot = s["stats"][tid], s["stats"][op[0]]
+        home = x["h"]["id"] == tid
+        gf, ga = (x["hs"], x["as"]) if home else (x["as"], x["hs"])
+        sp_f = sp_a = 0
+        for e in s.get("ev") or []:
+            typ = str(e[0])
+            if "goal" in typ or "penalty---scored" in typ:
+                if "own" in typ:
+                    continue
+                spish = ("header" in typ) or ("free-kick" in typ) or ("penalty" in typ)
+                if spish:
+                    if e[2] == tid:
+                        sp_f += 1
+                    else:
+                        sp_a += 1
+        sh = shot_hist().get(x["id"])
+        out.append({"me": me, "ot": ot, "gf": gf, "ga": ga, "spf": sp_f, "spa": sp_a,
+                    "shm": (sh or {}).get("h" if home else "a"), "sho": (sh or {}).get("a" if home else "h"), "d": x["date"]})
+    out.sort(key=lambda r: r["d"], reverse=True)
+    return out[:n]
+
+
+def _prof(rows):
+    if len(rows) < 4:
+        return None
+    av = lambda f: sum(f(r) for r in rows) / len(rows)
+    g = lambda d, k: float(d.get(k) or 0)
+    pas = av(lambda r: g(r["me"], "totalPasses"))
+    lb = av(lambda r: g(r["me"], "totalLongBalls"))
+    p = {"n": len(rows), "pos": round(av(lambda r: g(r["me"], "possessionPct")), 1), "pas": round(pas), "pp": round(av(lambda r: g(r["me"], "passPct")) * (100 if av(lambda r: g(r["me"], "passPct")) <= 1 else 1), 1),
+         "lb": round(lb / pas, 3) if pas else None, "cr": round(av(lambda r: g(r["me"], "totalCrosses")), 1),
+         "sh": round(av(lambda r: g(r["me"], "totalShots")), 1), "sot": round(av(lambda r: g(r["me"], "shotsOnTarget")), 1),
+         "sa": round(av(lambda r: g(r["ot"], "totalShots")), 1), "cor": round(av(lambda r: g(r["me"], "wonCorners")), 1),
+         "cora": round(av(lambda r: g(r["ot"], "wonCorners")), 1), "gf": round(av(lambda r: r["gf"]), 2), "ga": round(av(lambda r: r["ga"]), 2)}
+    tf, ta = sum(r["gf"] for r in rows), sum(r["ga"] for r in rows)
+    p["spf"] = round(sum(r["spf"] for r in rows) / tf, 2) if tf else None
+    p["spa"] = round(sum(r["spa"] for r in rows) / ta, 2) if ta else None
+    p["pace"] = round(p["sh"] + p["sa"], 1)
+    sm = [r for r in rows if r["shm"] and r["sho"]]
+    if len(sm) >= 4:
+        fs = [r["shm"][0] for r in sm if r["shm"][0] >= 0]
+        p["fst"] = round(sum(fs) / len(fs), 1) if fs else None             # 첫 슈팅 평균 분
+        p["s25"] = round(sum(r["shm"][3] for r in sm) / len(sm), 1)         # 0~25분 슈팅
+        p["no25"] = sum(1 for r in sm if r["shm"][3] == 0)                  # 첫 25분 슈팅 없던 경기 수
+        tot = sum(r["shm"][1] for r in sm) or 1
+        p["fb"] = round(sum(r["shm"][4] for r in sm) / tot, 3)              # 역습 슈팅 비중
+        p["sps"] = round(sum(r["shm"][5] for r in sm) / tot, 3)             # 세트피스 슈팅 비중
+        ga_ = sum(r["sho"][9] for r in sm) or 0
+        p["spga"] = round(sum(r["sho"][7] for r in sm) / ga_, 2) if ga_ else None   # 실점 중 세트피스
+        p["fbga"] = round(sum(r["sho"][6] for r in sm) / ga_, 2) if ga_ else None   # 실점 중 역습
+        p["nsm"] = len(sm)
+    return p
+
+
+_LG_STY = {}
+
+
+def league_style(book, comp, kick):
+    k = (comp, season_start(kick).isoformat())
+    if k in _LG_STY:
+        return _LG_STY[k]
+    ss = season_start(kick)
+    S = {"pos": [], "lb": [], "cr": [], "sh": [], "pace": [], "sp": [], "fst": [], "s25": [], "fb": []}
+    gl = sp = 0
+    for x in book.ms:
+        if x["comp"] != comp or not x.get("done") or parse_utc(x["date"]) < ss or parse_utc(x["date"]) >= kick:
+            continue
+        s = summ(x["id"])
+        if not s or len(s.get("stats") or {}) < 2:
+            continue
+        sts = list(s["stats"].values())
+        for st in sts:
+            if st.get("totalPasses"):
+                S["lb"].append(float(st.get("totalLongBalls") or 0) / float(st["totalPasses"]))
+            S["cr"].append(float(st.get("totalCrosses") or 0)); S["sh"].append(float(st.get("totalShots") or 0))
+        S["pace"].append(sum(float(st.get("totalShots") or 0) for st in sts))
+        for e in s.get("ev") or []:
+            typ = str(e[0])
+            if ("goal" in typ or "penalty---scored" in typ) and "own" not in typ:
+                gl += 1
+                sp += 1 if (("header" in typ) or ("free-kick" in typ) or ("penalty" in typ)) else 0
+        sh = shot_hist().get(x["id"])
+        if sh:
+            for t in ("h", "a"):
+                v = sh[t]
+                if v[0] >= 0:
+                    S["fst"].append(v[0])
+                S["s25"].append(v[3])
+                if v[1]:
+                    S["fb"].append(v[4] / v[1])
+    av = lambda L: round(sum(L) / len(L), 3) if L else None
+    r = {k: av(v) for k, v in S.items() if k != "sp"}
+    r["sp"] = round(sp / gl, 3) if gl else None
+    r["n"] = len(S["pace"])
+    _LG_STY[k] = r
+    return r
+
+
+def style_labels(p, L):
+    """리그 평균과 비교한 말 (화면용)"""
+    if not p or not L:
+        return []
+    t = []
+    if p["pos"] >= 56 and (p["lb"] or 1) <= (L.get("lb") or 0) * 0.9:
+        t.append("점유하며 짧게 풀어 가는 지공")
+    elif p["pos"] <= 45 and (p["lb"] or 0) >= (L.get("lb") or 9) * 1.15:
+        t.append("점유는 내주고 롱볼·직선 공격")
+    elif p["pos"] <= 45:
+        t.append("점유는 내주고 빠른 역습")
+    else:
+        t.append("점유 균형형")
+    if L.get("cr") and p["cr"] >= L["cr"] * 1.25:
+        t.append("크로스 많음")
+    if L.get("sh"):
+        if p["sh"] >= L["sh"] * 1.2:
+            t.append("슈팅 많이 시도")
+        elif p["sh"] <= L["sh"] * 0.8:
+            t.append("슈팅 적음")
+    if L.get("pace"):
+        if p["pace"] >= L["pace"] * 1.1:
+            t.append("빠르고 열린 경기(양 팀 슈팅 많음)")
+        elif p["pace"] <= L["pace"] * 0.9:
+            t.append("느리고 닫힌 경기(양 팀 슈팅 적음)")
+    if L.get("sp") and p.get("spf") is not None and p["gf"] >= 0.8 and p["spf"] >= L["sp"] * 1.4:
+        t.append("헤딩·프리킥·PK 골 비중 큼")
+    if L.get("sp") and p.get("spa") is not None and p["ga"] >= 0.8 and p["spa"] >= L["sp"] * 1.4:
+        t.append("헤딩·프리킥·PK 실점 많음")
+    if p.get("fst") is not None and L.get("fst"):
+        if p["fst"] >= L["fst"] + 4:
+            t.append(f"첫 슈팅 늦음(평균 {p['fst']:.0f}분)")
+        elif p["fst"] <= L["fst"] - 3:
+            t.append(f"초반부터 슈팅(첫 슈팅 평균 {p['fst']:.0f}분)")
+    if p.get("fb") is not None and L.get("fb") and p["fb"] >= L["fb"] * 1.5:
+        t.append("역습 슈팅 비중 큼")
+    return t
+
+
+def style_block(book, m, kick):
+    try:
+        L = league_style(book, m["comp"], kick) if m["comp"] in MAIN else None
+        out = {"lg": L}
+        for s in "ha":
+            p = _prof(_team_rows(book, m[s]["id"], kick))
+            if p and L:
+                p["t"] = style_labels(p, L)
+            out[s] = p
+        return out if (out.get("h") or out.get("a")) else None
+    except Exception as e:
+        print("   스타일 실패", repr(e)[:120])
+        return None
 
 
 # ───────────── 적정 배당 (2026-12-18) ─────────────

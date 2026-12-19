@@ -122,6 +122,23 @@ def ou_part(an, H, A, mT, lam):
         add(f"두 팀 공격 결장 (득점 기대 합계 {round(al * 100)}%↓)", -1)
     if dl >= 0.12:
         add(f"두 팀 수비 결장 (수비 합계 {round(dl * 100)}% 약화)", 1)
+    # 12-20 스타일 근거 (참고 · 시험 전이라 합계엔 안 셈)
+    st = an.get("sty") or {}
+    Lg, sh_, sa_ = st.get("lg") or {}, st.get("h"), st.get("a")
+    if sh_ and sa_ and Lg.get("pace"):
+        pc = (sh_["pace"] + sa_["pace"]) / 2
+        d = 1 if pc >= Lg["pace"] * 1.08 else -1 if pc <= Lg["pace"] * 0.92 else 0
+        items.append({"t": f"경기 속도: 두 팀 경기 평균 양 팀 슈팅 {pc:.1f}개 (리그 평균 {Lg['pace']:.1f})" + (" — 열린 경기 팀끼리" if d > 0 else " — 닫힌 경기 팀끼리" if d < 0 else ""), "d": d, "ref": 1})
+        if Lg.get("sp") and sh_.get("spf") is not None and sa_.get("spa") is not None and sh_["gf"] >= 0.8 and sa_["ga"] >= 0.8:
+            if sh_["spf"] >= Lg["sp"] * 1.3 and sa_["spa"] >= Lg["sp"] * 1.3:
+                items.append({"t": f"세트피스: {H} 헤딩·프리킥·PK 골 비중 {round(sh_['spf'] * 100)}%, {A} 같은 실점 비중 {round(sa_['spa'] * 100)}%", "d": 1, "ref": 1})
+        if Lg.get("sp") and sa_.get("spf") is not None and sh_.get("spa") is not None and sa_["gf"] >= 0.8 and sh_["ga"] >= 0.8:
+            if sa_["spf"] >= Lg["sp"] * 1.3 and sh_["spa"] >= Lg["sp"] * 1.3:
+                items.append({"t": f"세트피스: {A} 헤딩·프리킥·PK 골 비중 {round(sa_['spf'] * 100)}%, {H} 같은 실점 비중 {round(sh_['spa'] * 100)}%", "d": 1, "ref": 1})
+        if sh_.get("fst") is not None and sa_.get("fst") is not None and Lg.get("fst"):
+            f2 = (sh_["fst"] + sa_["fst"]) / 2
+            d = -1 if f2 >= Lg["fst"] + 3 else 1 if f2 <= Lg["fst"] - 3 else 0
+            items.append({"t": f"첫 슈팅 평균: {H} {sh_['fst']:.0f}분 · {A} {sa_['fst']:.0f}분 (리그 {Lg['fst']:.0f}분)", "d": d, "ref": 1})
     mm = (lam["h"] + lam["a"]) * 1.1   # 모델은 골을 약 10% 적게 봄(12-16 시험) → 보정
     d = 1 if mm >= mT + 0.25 else -1 if mm <= mT - 0.25 else 0
     add(f"분석 기대 골(골 수 보정) {mm:.1f}골 vs 배당 예상 {mT:.1f}골", d)
@@ -161,7 +178,7 @@ def judge(d, mh=None):
         nm = H if side == "h" else A
         s1["msg"] = (f"{nm} 쪽 근거가 많음" if abs(diff) >= STRONG_T else f"{nm} 쪽이 조금 우세") + \
             f" — 분석 승 확률 {H} {round(ph * 100)}% · 무 {round(pd * 100)}% · {A} {round(pa * 100)}%"
-    out = {"s1": s1, "od": od if has else None, "imp": imp if has else None}
+    out = {"s1": s1, "od": od if has else None, "imp": imp if has else None, "sty": an.get("sty")}
     # 언오버 재료
     ou = mk.get("ou") or {}
     ml = ou.get("line")
@@ -180,8 +197,8 @@ def judge(d, mh=None):
         return s
     lines = [[L, round(1 - p_ov(L), 3), round(p_ov(L), 3)] for L in (1.5, 2.5, 3.5)]
     items = ou_part(an, H, A, mT or T, lam={"h": lh, "a": la})
-    sc = sum(i["d"] for i in items)
-    out["ou"] = {"items": items, "score": sc, "no": sum(1 for i in items if i["d"] > 0), "nu": sum(1 for i in items if i["d"] < 0),
+    sc = sum(i["d"] for i in items if not i.get("ref"))
+    out["ou"] = {"items": items, "score": sc, "no": sum(1 for i in items if i["d"] > 0 and not i.get("ref")), "nu": sum(1 for i in items if i["d"] < 0 and not i.get("ref")),
                  "dir": "over" if sc >= 2 else "under" if sc <= -2 else "e", "lines": lines, "ml": ml, "mT": round(mT, 2) if mT else None, "T": round(T, 2),
                  "mimp": ou.get("imp"), "mod": [dec(v) for v in ou.get("odds")] if ou.get("odds") else None}
     steps = []
