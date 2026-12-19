@@ -140,7 +140,7 @@ def fit_ratings(ms, now, years=3.0, half_life=None):
         hadv += lr * 0.5 * g_h
     R = {"mu": float(mu), "hadv": {c: float(hadv[cx[c]]) for c in comps},
          "att": {t: float(att[ix[t]]) for t in teams}, "def": {t: float(de[ix[t]]) for t in teams},
-         "n": {t: int(cnt[ix[t]]) for t in teams}, "league": league_of}
+         "n": {t: int(cnt[ix[t]]) for t in teams}, "league": league_of, "rc": dict(rcnt)}
     return R
 
 
@@ -149,7 +149,7 @@ def rate_info(R, h, a, comp, neutral=False):
     if "_rank" not in R:
         byl = defaultdict(list)
         for t, L in R["league"].items():
-            if t in R["att"]:
+            if t in R["att"] and R.get("rc", {}).get(t, 1) > 0:   # 최근 200일 안에 뛴 팀만 (강등 팀 빼고)
                 byl[L].append(t)
         rk = {}
         for L, ts in byl.items():
