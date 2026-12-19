@@ -530,8 +530,11 @@ def big_bet(pk, m, an):
             "at": now_kst().strftime("%m-%d %H:%M")}
 
 
+VREC_ON = False   # 12-19 사용자 요청: 배당 1.7+ 추천 없앰 (원래 추천만). 시작한 경기의 예전 기록은 그대로
+
+
 def rec_any(pk, m, T1):
-    pk["vrec"] = val_ok(pk, m["comp"])
+    pk["vrec"] = val_ok(pk, m["comp"]) if VREC_ON else False
     if m["comp"] in CUPS:
         why = cup_rec_ok(pk, m, T1)
         pk["crw"] = why or None
