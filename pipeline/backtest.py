@@ -16,6 +16,20 @@ def dec(am):
     return 1 + (am / 100 if am > 0 else 100 / -am)
 
 
+def _jd(an):
+    """시험용(BT_GDIR): 분석 흐름 근거 — 그림별 쪽(s)과 언오버 근거(d, 참고 여부)"""
+    if not os.environ.get("BT_GDIR"):
+        return None
+    try:
+        import judge as JD
+        J = JD.judge({"h": {"ko": "홈"}, "a": {"ko": "원정"}, "an": an}) or {}
+        return {"f": [[round(f.get("s") or 0, 4), f.get("g")] for f in an.get("factors") or []],
+                "ou": [[i["d"], 1 if i.get("ref") else 0] for i in (J.get("ou") or {}).get("items") or []]}
+    except Exception as e:
+        print("jd 실패", e)
+        return None
+
+
 def main(start="2026-09-20", end=None):
     ms = load(os.path.join(CACHE, "matches.json"))
     book = MD.Book(ms)
@@ -61,7 +75,7 @@ def main(start="2026-09-20", end=None):
                      "date": m["date"], "hs": m["hs"], "as": m["as"], "bl": an.get("bl"), "mg": an.get("mg"), "db": an.get("db"),
                      "alts": p.get("alts"), "odds": o, "line": p.get("line"), "mkt": p["mkt"], "res": res, "profit": profit, "edge": p["edge"], "gap": p.get("gap"),
                      "comp": m["comp"], "aligned": an["story"]["aligned"], "p": p["p"], "fin": p.get("fin", p["p"]),
-                     "pro": an["story"].get("groups") or [], "lam": an.get("lam"), "gdir": an.get("gdir")})
+                     "pro": an["story"].get("groups") or [], "lam": an.get("lam"), "gdir": an.get("gdir"), "jd": _jd(an)})
     def agg(lst):
         n = len(lst)
         if not n:
