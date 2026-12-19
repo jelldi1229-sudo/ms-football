@@ -16,6 +16,7 @@ HIST = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "model", "
 SIDE_T = 0.12      # 분석 승 확률 차이가 이보다 작으면 팽팽
 STRONG_T = 0.25    # 이보다 크면 '근거 많음'
 LOW_OD = 1.5       # 정배 배당이 이보다 낮으면 마핸 확인
+STRONG_W = 0.65   # 강승부 승리 픽: 근거 많음 + 분석 승 확률 이 이상 + 배당 1.5 미만
 DRAW_T = 0.27      # 역배인데 무승부가 이만큼이면 플핸
 
 
@@ -234,6 +235,10 @@ def judge(d, mh=None):
                 po, pk = ah_odds(s, 0.5)
                 alts = [bet("ah", s, 0.5, f"{nm} +0.5 (승 또는 무)", pw + pd, imp[i] + imp[1], po, "플핸")]
             else:
+                if abs(diff) >= STRONG_T and pw >= STRONG_W:
+                    # 12-20 사용자 요청: 일반 승이 너무 좋은데 배당이 낮으면 '강승부 승리 픽'으로 따로 표시 (걸 형태 판단은 그대로)
+                    out["strong"] = bet("x12", s, None, f"{nm} 승", pw, imp[i], od[i], "강승부 승")
+                    steps.append(f"{nm} 승 근거가 아주 좋음(분석 {round(pw * 100)}%) → 배당은 낮지만 '강승부 승리 픽'으로 따로 표시")
                 p2 = mg(2)
                 fh = (an.get("fair") or {}).get("h3") or []
                 p2b = None
@@ -378,9 +383,14 @@ def run(ms, now):
             if "first" not in Hh:
                 Hh["first"] = c
             Hh["last"] = c
+            if J.get("strong"):
+                c2 = dict(J["strong"]); c2["at"] = c["at"]
+                Hh.setdefault("sfirst", c2); Hh["slast"] = c2
             Hh["comp"] = m.get("comp"); Hh["cup"] = bool(d.get("cup")); Hh["kick"] = m["date"]
         if Hh.get("first"):
             J["first"] = Hh["first"]
+        if Hh.get("sfirst"):
+            J["sfirst"] = Hh["sfirst"]
         out[e] = J
     # 채점
     try:
@@ -396,7 +406,7 @@ def run(ms, now):
             hs, as_ = fscore(m)
         except Exception:
             hs, as_ = m["hs"], m["as"]
-        for k in ("first", "last"):
+        for k in ("first", "last", "sfirst", "slast"):
             if Hh.get(k) and Hh[k].get("res") is None:
                 Hh[k]["res"] = grade(Hh[k], hs, as_)
         Hh["score"] = f"{hs}-{as_}"
@@ -409,6 +419,9 @@ def run(ms, now):
     done = [h["first"] for h in hist.values() if h.get("first") and h["first"].get("res") is not None]
     rec = {"all": summ(done), "lg": summ([h["first"] for h in hist.values() if h.get("first") and h["first"].get("res") is not None and not h.get("cup")]),
            "cup": summ([h["first"] for h in hist.values() if h.get("first") and h["first"].get("res") is not None and h.get("cup")]), "by": {}}
+    sd = [h["sfirst"] for h in hist.values() if h.get("sfirst") and h["sfirst"].get("res") is not None]
+    if sd:
+        rec["strong"] = summ(sd)
     for kd in ("역배 승", "플핸", "승", "마핸", "상대 플핸", "오버", "언더"):
         xs = [x for x in done if x.get("kind") == kd]
         if xs:
