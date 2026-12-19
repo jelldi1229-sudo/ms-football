@@ -584,6 +584,7 @@ class Factor:
 REPL_K = float(os.environ.get("REPL_K", "0"))   # 12-19 시험: 빠진 주전 자리에 들어온 선수(같은 포지션)의 몫을 이만큼 빼 줌 (0=지금처럼 안 뺌)
 GOAL_K = float(os.environ.get("GOAL_K", "1.03"))   # 12-16 사용자 허락: 기대 골 3% 올림 (시험 추천 기준 +0.6→+2.5%, 앞뒤 기간 다 나음)
 GOAL_MKT = float(os.environ.get("GOAL_MKT", "0"))
+SIDE_K = float(os.environ.get("SIDE_K", "1"))   # 12-19 시험: 그림 조정 중 승패 쪽만 줄이는 비율 (1 = 지금 그대로)
 # 12-17 시험용 스위치 (기본 1 = 지금 그대로)
 NEWC_K = float(os.environ.get("NEWC_K", "0.85"))  # 12-17 사용자 허락: 새 감독 부임 2~4번째 경기 팀 기대 득점 15% 깎음 (시험 추천 +2.5→+3.9%, 앞뒤 기간 다 나음). 1이면 안 씀
 NO_O35 = os.environ.get("NO_O35", "0") == "1"
@@ -1073,6 +1074,10 @@ def analyze(m, book, R, absent_src, now, play=None):
         F.append(Factor("상성×라인업", f"{an} 원정 징크스가 있지만 이번엔 {hn} 전력 누수·로테이션 변수 → 징크스가 깨질 조건", side=-0.02, w=1.2))
 
     # ── 최종 확률
+    # 12-19 복기 시험: 그림 조정을 '누가 더 강한지(승패 쪽)'와 '골이 많을지(골 쪽)'로 나눠, 승패 쪽만 이 비율로 줄임 (1 = 지금 그대로)
+    if SIDE_K != 1.0 and mult["h"] > 0 and mult["a"] > 0:
+        _sd = (math.log(mult["h"]) - math.log(mult["a"])) / 2; _td = (math.log(mult["h"]) + math.log(mult["a"])) / 2
+        mult = {"h": math.exp(SIDE_K * _sd + _td), "a": math.exp(-SIDE_K * _sd + _td)}
     lh = base_h * mult["h"]; la = base_a * mult["a"]
     # 시험용(기본은 안 바뀜): 모델이 골을 적게 보는 문제(12-16 시험 평균 2.74 vs 실제 3.04)
     #  GOAL_K: 두 팀 기대 득점에 같은 배수,  GOAL_MKT: 언오버 배당에 맞춘 기대 골 쪽으로 이 비율만큼 옮김

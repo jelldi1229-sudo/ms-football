@@ -49,3 +49,30 @@ for lab, cond in (("전체", lambda r: True), ("앞", lambda r: ms[r["id"]]["dat
     L = [v for v in (x12(r) for r in rows if cond(r)) if v]
     F = [v["f"] for v in L if "f" in v]
     print(f"승무패 틀린 정도 [{lab}] 모델 {sum(v['m'] for v in L)/len(L):.4f} ({len(L)}경기) 최종 {sum(F)/max(len(F),1):.4f}")
+
+# 12-19 언오버·핸디 확률 정확도 (모델 / 모델+배당 반반)
+def bin_ll(r, mkt, sel_yes):
+    a = {x["sel"]: x for x in r.get("alts") or [] if x["mkt"] == mkt}
+    if sel_yes not in a or a[sel_yes].get("line") is None:
+        return None
+    ln = a[sel_yes]["line"]
+    if (ln * 2) % 2 != 1:
+        return None
+    hs, as_ = r["hs"], r["as"]
+    y = (hs + as_ > ln) if mkt == "언오버" else (hs - as_ + ln > 0)
+    p = a[sel_yes]["p"]; q = a[sel_yes].get("imp")
+    other = "under" if mkt == "언오버" else "a"
+    if other in a and a[other].get("p") is not None:
+        p = p / (p + a[other]["p"])
+        if q is not None and a[other].get("imp") is not None:
+            q = q / (q + a[other]["imp"])
+    out = {"m": -math.log(max(1e-6, p if y else 1 - p))}
+    if q is not None:
+        f = (p + q) / 2
+        out["f"] = -math.log(max(1e-6, f if y else 1 - f)); out["q"] = -math.log(max(1e-6, q if y else 1 - q))
+    return out
+for mkt, sy in (("언오버", "over"), ("핸디", "h")):
+    for lab, cond in (("전체", lambda r: True), ("앞", lambda r: ms[r["id"]]["date"] < cut), ("뒤", lambda r: ms[r["id"]]["date"] >= cut)):
+        L = [v for v in (bin_ll(r, mkt, sy) for r in rows if cond(r)) if v]
+        F = [v for v in L if "f" in v]
+        print(f"{mkt} 틀린 정도 [{lab}] 모델 {sum(v['m'] for v in L)/max(len(L),1):.4f} ({len(L)}경기) 최종 {sum(v['f'] for v in F)/max(len(F),1):.4f} 배당 {sum(v['q'] for v in F)/max(len(F),1):.4f}")
