@@ -71,7 +71,12 @@ def shot_xg(m):
     return r
 
 
-def fit_ratings(ms, now, years=3.0, half_life=240.0):
+HALF_LIFE = float(os.environ.get("HALF_LIFE", "240"))   # 12-20 시험: 기본 전력에서 지난 경기 무게가 절반이 되는 날 수
+FL_ADJ = os.environ.get("FL_ADJ", "0") == "1"   # 12-20 시험: 흐름 × 이번 라인업 (흐름을 만든 선수가 빠지면 흐름 반영을 줄임)
+
+
+def fit_ratings(ms, now, years=3.0, half_life=None):
+    half_life = HALF_LIFE if half_life is None else half_life
     lo = now - dt.timedelta(days=365 * years)
     rows = [m for m in ms if m["done"] and m["comp"] in RATE_COMPS and m.get("hs") is not None
             and lo <= parse_utc(m["date"]) <= now]
@@ -137,6 +142,36 @@ def fit_ratings(ms, now, years=3.0, half_life=240.0):
          "att": {t: float(att[ix[t]]) for t in teams}, "def": {t: float(de[ix[t]]) for t in teams},
          "n": {t: int(cnt[ix[t]]) for t in teams}, "league": league_of}
     return R
+
+
+def rate_info(R, h, a, comp, neutral=False):
+    """12-20 화면용: 기본 전력 풀이 (공격·수비 점수, 같은 리그 순위, 홈 이점)"""
+    if "_rank" not in R:
+        byl = defaultdict(list)
+        for t, L in R["league"].items():
+            if t in R["att"]:
+                byl[L].append(t)
+        rk = {}
+        for L, ts in byl.items():
+            sa = sorted(ts, key=lambda t: -R["att"][t]); sd = sorted(ts, key=lambda t: -R["def"][t])
+            for i, t in enumerate(sa):
+                rk.setdefault(t, {})["ar"] = i + 1
+            for i, t in enumerate(sd):
+                rk[t]["dr"] = i + 1
+            for t in ts:
+                rk[t]["nl"] = len(ts)
+        R["_rank"] = rk
+    out = {}
+    for s_, t in (("h", h), ("a", a)):
+        x = R["_rank"].get(t, {})
+        out[s_] = {"att": round(R["att"].get(t, -0.15), 3), "def": round(R["def"].get(t, -0.15), 3), "ar": x.get("ar"), "dr": x.get("dr"),
+                   "nl": x.get("nl"), "lg": R["league"].get(t), "n": R["n"].get(t, 0)}
+    hv = 0.0 if neutral else R["hadv"].get(comp, 0.22)
+    nh = math.exp(R["mu"] + R["att"].get(h, -0.15) - R["def"].get(a, -0.15)); na = math.exp(R["mu"] + R["att"].get(a, -0.15) - R["def"].get(h, -0.15))
+    out["neu"] = [round(nh, 2), round(na, 2)]
+    out["hadv"] = round(math.exp(hv), 3)
+    out["hl"] = HALF_LIFE
+    return out
 
 
 def exp_goals(R, h, a, comp, neutral=False):
@@ -691,6 +726,10 @@ def analyze(m, book, R, absent_src, now, play=None):
     comp = m["comp"]
     neutral = bool(m.get("neutral"))
     base_h, base_a = exp_goals(R, hid, aid, comp, neutral)
+    try:
+        _rate = rate_info(R, hid, aid, comp, neutral)
+    except Exception:
+        _rate = None
     lh, la = base_h, base_a
     F = []           # 요인 목록
     mult = {"h": 1.0, "a": 1.0}
@@ -882,7 +921,7 @@ def analyze(m, book, R, absent_src, now, play=None):
         st = streaks(rs)
         l5, l10 = wdl(rs[:5]), wdl(rs[:10])
         # 레이팅 대비 최근 6경기 득실 차이 (흐름 보정)
-        exp_f = exp_a = act_f = act_a = 0.0; k = 0
+        exp_f = exp_a = act_f = act_a = 0.0; k = 0; fgames = []
         for x in prev[:8]:
             if x["comp"] not in RATE_COMPS or x.get("hs") is None:
                 continue
@@ -892,9 +931,33 @@ def analyze(m, book, R, absent_src, now, play=None):
             else:
                 exp_f += ea; exp_a += eh; act_f += x["as"]; act_a += x["hs"]
             k += 1
+            fgames.append(x)
             if k == 6:
                 break
         res_att = (act_f - exp_f) / max(k, 1); res_def = (act_a - exp_a) / max(k, 1)
+        fl_note = None
+        try:
+            L_ = lineup[side]; P_ = L_.get("_P") or {}; xin = {x["n"] for x in L_.get("xi") or []}
+            gone_g = tot_g = 0
+            gone_nm = defaultdict(int)
+            for x in fgames:
+                sx = summ(x["id"]) or {}
+                for e in sx.get("ev") or []:
+                    t_ = str(e[0])
+                    if str(e[2]) != str(tid) or "own" in t_ or not (("goal" in t_) or ("penalty---scored" in t_)):
+                        continue
+                    tot_g += 1
+                    pid = e[3] if len(e) > 3 else None
+                    if pid in P_ and P_[pid]["name"] not in xin:
+                        gone_g += 1; gone_nm[P_[pid]["name"]] += 1
+            if tot_g and gone_g and res_att > 0:
+                keep = max(0.0, 1 - gone_g / tot_g)
+                top = sorted(gone_nm.items(), key=lambda z: -z[1])[:2]
+                fl_note = (keep, gone_g, tot_g, top)
+                if FL_ADJ:
+                    res_att *= keep
+        except Exception:
+            pass
         fa = max(-0.08, min(0.08, 0.12 * res_att)); fd = max(-0.08, min(0.08, 0.12 * res_def))
         _bump(mult, MG, "흐름", side, 1 + fa)
         _bump(mult, MG, "흐름", "a" if side == "h" else "h", 1 + fd)
@@ -923,7 +986,8 @@ def analyze(m, book, R, absent_src, now, play=None):
                 F.append(Factor("흐름", f"{nm} {st['blank']}경기 연속 무득점", side=-sgn * 0.02, tot=-0.03))
         if abs(res_att) >= 0.4 or abs(res_def) >= 0.4:
             t1 = f"득점 {'+' if res_att>=0 else ''}{res_att:.1f}" ; t2 = f"실점 {'+' if res_def>=0 else ''}{res_def:.1f}"
-            F.append(Factor("흐름", f"{nm} 최근 6경기 전력 대비 경기당 {t1}, {t2}",
+            F.append(Factor("흐름", f"{nm} 최근 6경기 전력 대비 경기당 {t1}, {t2}" + (
+                f" · 그 {fl_note[2]}골 중 {fl_note[1]}골을 넣은 {', '.join(n_ for n_, _ in fl_note[3])} 이번엔 없음" + (" → 흐름 반영 줄임" if FL_ADJ else "") if fl_note else ""),
                             side=sgn * (fa - fd) * 0.5, tot=(fa + fd) * 0.5, w=0.8))
         # 엮기: 연패/연승 기간의 결장자 vs 이번 경기
         L = lineup[side]
@@ -1184,6 +1248,7 @@ def analyze(m, book, R, absent_src, now, play=None):
         "lu": {s_: lineup[s_]["lu"] for s_ in "ha"},
     }
     out["sty"] = style_block(book, m, kick)
+    out["rate"] = _rate
     out["markets"] = markets(M, lh, la, s_up.get("odds"))
     try:
         out["fair"] = fair_table(M, out["markets"])
