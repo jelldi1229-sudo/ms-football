@@ -230,79 +230,92 @@ def judge(d, mh=None):
         i, j = (0, 2) if s == "h" else (2, 0)
         pw = ph if s == "h" else pa
         steps.append(f"배당: {nm} 승 {od[i]:.2f} · 무 {od[1]:.2f} · {on} 승 {od[j]:.2f} (배당이 본 {nm} 승 {round(imp[i] * 100)}%)")
-        def mg(k):   # 그 팀 기준 점수 차가 k 이상일 확률
-            return sum(v for m, v in P.items() if (m if s == "h" else -m) >= k)
+        # 12-20 사용자 지시: 핸디는 시장(ESPN 주 라인)에 나온 기준선으로만 (예: 시장이 -2.5면 -1.5 마핸을 만들지 않음)
+        aL = float(ah["line"]) if (ah.get("line") is not None and ah.get("odds")) else None
+        def sl(x):          # 그 팀 기준 시장 핸디
+            return None if aL is None else (aL if x == "h" else -aL)
+        def cover(x, l):    # 분석: 그 팀 점수 차 + l > 0
+            return sum(v for m, v in P.items() if ((m if x == "h" else -m) + l) > 0)
+        def ahlab(nmx, l):
+            if l > 0:
+                k = int(round(l - 0.5))
+                return f"{nmx} {l:+g} (" + ("승 또는 무" if k == 0 else f"{k}골 차 패까지") + ")"
+            k = int(round(-l + 0.5))
+            return f"{nmx} {l:+g} (" + ("승" if k == 1 else f"{k}골 차 이상 승") + ")"
+        def ahbet(x, nmx, kind):
+            l = sl(x)
+            if l is None:
+                return None
+            po, pk = ah_odds(x, l)
+            return bet("ah", x, l, ahlab(nmx, l), cover(x, l), pk, po, kind)
+        if aL is not None:
+            steps.append(f"시장 핸디 기준선: {nm} {sl(s):+g} / {on} {sl(o):+g}")
         if od[i] > od[j]:
             out["kind"] = "역배"
             steps.append(f"분석은 {nm} 쪽인데 배당은 {nm}를 약팀으로 봄 → 역배")
-            po, pk = ah_odds(s, 0.5)
-            plus = bet("ah", s, 0.5, f"{nm} +0.5 (승 또는 무)", pw + pd, imp[i] + imp[1], po, "플핸")
             win = bet("x12", s, None, f"{nm} 승 (역배)", pw, imp[i], od[i], "역배 승")
-            if pd >= DRAW_T or pw < 0.40:
-                steps.append(f"무승부 가능성이 큼 (무 {round(pd * 100)}%, {nm} 승 {round(pw * 100)}%) → 승 대신 플핸으로 꺾기")
+            plus = ahbet(s, nm, "플핸") if (sl(s) is not None and sl(s) > 0) else None
+            if plus and (pd >= DRAW_T or pw < 0.40):
+                steps.append(f"무승부 가능성이 큼 (무 {round(pd * 100)}%, {nm} 승 {round(pw * 100)}%) → 시장 핸디 {sl(s):+g}로 꺾기")
                 ch, alts = plus, [win]
             else:
-                steps.append(f"{nm} 승 {round(pw * 100)}%로 충분하고 무승부 {round(pd * 100)}% → 역배 승 그대로")
-                ch, alts = win, [plus]
+                if not plus and (pd >= DRAW_T or pw < 0.40):
+                    steps.append(f"무승부 가능성이 크지만 시장에 {nm} 플러스 핸디가 없음 → 역배 승")
+                else:
+                    steps.append(f"{nm} 승 {round(pw * 100)}%로 충분하고 무승부 {round(pd * 100)}% → 역배 승 그대로")
+                ch, alts = win, ([plus] if plus else [])
         else:
             out["kind"] = "정배"
             if od[i] >= LOW_OD:
                 steps.append(f"정배인데 배당 {od[i]:.2f}로 낮지 않음 → 승 그대로")
                 ch = bet("x12", s, None, f"{nm} 승", pw, imp[i], od[i], "승")
-                po, pk = ah_odds(s, 0.5)
-                alts = [bet("ah", s, 0.5, f"{nm} +0.5 (승 또는 무)", pw + pd, imp[i] + imp[1], po, "플핸")]
+                a1 = ahbet(s, nm, "플핸" if (sl(s) or 0) > 0 else ("핸디" if (sl(s) or 0) > -1 else "마핸"))
+                alts = [a1] if a1 else []
             else:
                 if abs(diff) >= STRONG_T and pw >= STRONG_W:
                     # 12-20 사용자 요청: 일반 승이 너무 좋은데 배당이 낮으면 '강승부 승리 픽'으로 따로 표시 (걸 형태 판단은 그대로)
                     out["strong"] = bet("x12", s, None, f"{nm} 승", pw, imp[i], od[i], "강승부 승")
                     steps.append(f"{nm} 승 근거가 아주 좋음(분석 {round(pw * 100)}%) → 배당은 낮지만 '강승부 승리 픽'으로 따로 표시")
-                p2 = mg(2)
-                fh = (an.get("fair") or {}).get("h3") or []
-                p2b = None
-                for r in fh:   # [h, 홈 이김, 무, 짐] 홈 골에 h를 더함
-                    if s == "h" and r[0] == -1:
-                        p2b = r[1]
-                    if s == "a" and r[0] == 1:
-                        p2b = r[3]
-                p2k = (2 * p2b - p2) if p2b is not None else None
-                po2, pk2 = ah_odds(s, -1.5)
-                if pk2 is not None:
-                    p2k = pk2
-                steps.append(f"정배 배당 {od[i]:.2f}로 낮음 → 마핸(2골 차 이상 승) 확인")
-                mtxt = f"분석 2골 차+ 승 {round(p2 * 100)}%" + (f" · 배당이 본 {round(p2k * 100)}%" if p2k is not None else "")
-                ok = p2 >= 0.50 and (p2k is None or p2k >= 0.45)
-                if mh and mh.get("vd"):
-                    mtxt += f" · 마핸 검증 카드: {mh['vd'].split(' · ')[0]}"
-                    if mh.get("lv") == "bad":
-                        ok = False
-                if ok:
-                    steps.append(f"{mtxt} → 마핸 가능")
-                    ch = bet("ah", s, -1.5, f"{nm} -1.5 (마핸, 2골 차 이상 승)", p2, p2k, po2, "마핸")
-                    alts = [bet("x12", s, None, f"{nm} 승", pw, imp[i], od[i], "승")]
+                L = sl(s)
+                if L is None or L > -1:
+                    steps.append(f"정배 배당 {od[i]:.2f}로 낮지만 시장에 마핸 기준선이 없음(핸디 {L:+g}) → 승 그대로" if L is not None else f"정배 배당 {od[i]:.2f}로 낮지만 시장 핸디 배당이 없음 → 승 그대로")
+                    ch = bet("x12", s, None, f"{nm} 승", pw, imp[i], od[i], "승")
                 else:
-                    steps.append(f"{mtxt} → 마핸은 어려움, 1골 차 승이나 무승부도 충분 → 상대 +1.5")
-                    po3, pk3 = ah_odds(o, 1.5)
-                    ch = bet("ah", o, 1.5, f"{on} +1.5 (1골 차 패까지)", 1 - p2, (1 - p2k) if p2k is not None else pk3, po3, "상대 플핸")
-                    alts = [bet("x12", s, None, f"{nm} 승", pw, imp[i], od[i], "승"),
-                            bet("ah", s, -1.5, f"{nm} -1.5 (마핸)", p2, p2k, po2, "마핸")]
+                    k = int(round(-L + 0.5))
+                    pc = cover(s, L)
+                    po2, pk2 = ah_odds(s, L)
+                    steps.append(f"정배 배당 {od[i]:.2f}로 낮음 → 시장 마핸 {L:+g}({k}골 차 이상 승) 확인")
+                    mtxt = f"분석 {k}골 차+ 승 {round(pc * 100)}%" + (f" · 배당이 본 {round(pk2 * 100)}%" if pk2 is not None else "")
+                    ok = pc >= 0.50 and (pk2 is None or pk2 >= 0.45)
+                    if k == 2 and mh and mh.get("vd"):
+                        mtxt += f" · 마핸 검증 카드: {mh['vd'].split(' · ')[0]}"
+                        if mh.get("lv") == "bad":
+                            ok = False
+                    mbet = bet("ah", s, L, ahlab(nm, L), pc, pk2, po2, "마핸")
+                    if ok:
+                        steps.append(f"{mtxt} → 마핸 가능")
+                        ch = mbet
+                        alts = [bet("x12", s, None, f"{nm} 승", pw, imp[i], od[i], "승")]
+                    else:
+                        ob = ahbet(o, on, "상대 플핸")
+                        steps.append(f"{mtxt} → 마핸은 어려움 → 상대 {sl(o):+g}")
+                        ch = ob
+                        alts = [bet("x12", s, None, f"{nm} 승", pw, imp[i], od[i], "승"), mbet]
     # ── 언오버 후보: 모든 경기에서 같이 봄 (12-19 사용자: 승부 쪽과 언오버를 동시에 보고, 제대로 된 분석으로 나온 픽끼리 비교)
     oc, osteps = None, []
     if has:
         O = out["ou"]
         dirn = O["dir"]
-        if dirn == "e":
+        if ml is None:
+            osteps.append("시장에 언오버 배당이 없음 → 언오버 후보 없음")
+        elif dirn == "e":
             osteps.append(f"언오버 근거 오버 {O['no']}개 · 언더 {O['nu']}개로 갈리지 않음 → 언오버 후보 없음")
         else:
             L0 = float(ml) if ml is not None else 2.5
             def pr(L):
                 po = p_ov(L)
                 return po if dirn == "over" else 1 - po
-            line = L0
-            if pr(L0) < 0.5:
-                alt = L0 - 1 if dirn == "over" else L0 + 1
-                if pr(alt) >= 0.6:
-                    osteps.append(f"{L0} 기준은 확률이 낮아서({round(pr(L0) * 100)}%) 한 칸 {'낮춘' if dirn == 'over' else '올린'} {alt}로")
-                    line = alt
+            line = L0   # 12-20 사용자 지시: 언오버도 시장 기준선으로만 (한 칸 옮기지 않음)
             mo = O["mod"]; mi = O["mimp"]
             o_ = (mo[0] if dirn == "over" else mo[1]) if (mo and abs(line - L0) < 1e-9) else None
             pk = (mi[0] / (mi[0] + mi[1]) if dirn == "over" else mi[1] / (mi[0] + mi[1])) if (mi and abs(line - L0) < 1e-9) else None
