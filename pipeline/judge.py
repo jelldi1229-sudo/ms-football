@@ -263,15 +263,13 @@ def judge(d, mh=None):
                     ch = bet("ah", o, 1.5, f"{on} +1.5 (1골 차 패까지)", 1 - p2, (1 - p2k) if p2k is not None else pk3, po3, "상대 플핸")
                     alts = [bet("x12", s, None, f"{nm} 승", pw, imp[i], od[i], "승"),
                             bet("ah", s, -1.5, f"{nm} -1.5 (마핸)", p2, p2k, po2, "마핸")]
-    if has and side == "e":
-        out["kind"] = "팽팽"
-        steps.append(f"배당: {H} 승 {od[0]:.2f} · 무 {od[1]:.2f} · {A} 승 {od[2]:.2f}")
-        steps.append("승부는 애매 → 언오버로 봄")
+    # ── 언오버 후보: 모든 경기에서 같이 봄 (12-19 사용자: 승부 쪽과 언오버를 동시에 보고, 제대로 된 분석으로 나온 픽끼리 비교)
+    oc, osteps = None, []
+    if has:
         O = out["ou"]
         dirn = O["dir"]
         if dirn == "e":
-            steps.append(f"언오버 근거도 오버 {O['no']}개 · 언더 {O['nu']}개로 갈리지 않음 → 이 경기는 쉬어 가기")
-            out["kind"] = "팽팽·쉬기"
+            osteps.append(f"언오버 근거 오버 {O['no']}개 · 언더 {O['nu']}개로 갈리지 않음 → 언오버 후보 없음")
         else:
             L0 = float(ml) if ml is not None else 2.5
             def pr(L):
@@ -281,26 +279,68 @@ def judge(d, mh=None):
             if pr(L0) < 0.5:
                 alt = L0 - 1 if dirn == "over" else L0 + 1
                 if pr(alt) >= 0.6:
-                    steps.append(f"{L0} 기준은 확률이 낮아서({round(pr(L0) * 100)}%) 한 칸 {'낮춘' if dirn == 'over' else '올린'} {alt}로")
+                    osteps.append(f"{L0} 기준은 확률이 낮아서({round(pr(L0) * 100)}%) 한 칸 {'낮춘' if dirn == 'over' else '올린'} {alt}로")
                     line = alt
             mo = O["mod"]; mi = O["mimp"]
             o_ = (mo[0] if dirn == "over" else mo[1]) if (mo and abs(line - L0) < 1e-9) else None
             pk = (mi[0] / (mi[0] + mi[1]) if dirn == "over" else mi[1] / (mi[0] + mi[1])) if (mi and abs(line - L0) < 1e-9) else None
             lab = f"{'오버' if dirn == 'over' else '언더'} {line}"
-            steps.append(f"언오버 근거 오버 {O['no']}개 · 언더 {O['nu']}개 → {lab}")
-            ch = bet("ou", dirn, line, lab, pr(line), pk, o_, "오버" if dirn == "over" else "언더")
             if pr(line) < 0.5:
-                steps.append(f"다만 확률({round(pr(line) * 100)}%)은 반대 쪽이 조금 높음 — 근거만 보고 가는 판단")
+                osteps.append(f"근거는 {'오버' if dirn == 'over' else '언더'} 쪽({O['no']} 대 {O['nu']})인데 확률({round(pr(line) * 100)}%)은 반대 쪽 → 분석이 서로 엇갈려서 언오버 후보 없음")
+            else:
+                osteps.append(f"언오버 근거 오버 {O['no']}개 · 언더 {O['nu']}개 → {lab} (분석 {round(pr(line) * 100)}%)")
+                oc = bet("ou", dirn, line, lab, pr(line), pk, o_, "오버" if dirn == "over" else "언더")
+                oc["str"] = "강" if abs(O["score"]) >= 4 else "보통"
+    sc = ch
+    if sc:
+        sc["str"] = "강" if abs(diff) >= STRONG_T else "보통"
+    if has:
+        if side == "e":
+            steps.append(f"배당: {H} 승 {od[0]:.2f} · 무 {od[1]:.2f} · {A} 승 {od[2]:.2f}")
+            steps.append("승부는 팽팽 → 승부 쪽 후보 없음")
+            out["kind"] = "팽팽"
+        out["osteps"] = osteps
+        out["sc"], out["oc"] = sc, oc
+        nm_ = lambda c: f"{c['label']}" + (f" {c['od']:.2f}" if c.get("od") else "")
+        if sc and oc:
+            if sc["str"] != oc["str"]:
+                ch = sc if sc["str"] == "강" else oc
+                why = f"그림이 더 좋은 쪽: {'승부 쪽 근거가 많음' if ch is sc else '언오버 근거가 크게 몰림'} → 배당은 안 보고 {ch['label']}"
+            else:
+                so, oo = sc.get("od"), oc.get("od")
+                if so and oo and abs(so - oo) >= 0.01:
+                    ch = sc if so > oo else oc
+                    why = f"두 후보 그림이 비슷함({sc['str']} · {oc['str']}) → 배당 메리트: {nm_(sc)} vs {nm_(oc)} → 더 높은 {ch['label']}"
+                elif so and not oo:
+                    ch = sc; why = f"두 후보 그림이 비슷한데 {oc['label']}은 실제 배당이 없음 → {sc['label']}"
+                elif oo and not so:
+                    ch = oc; why = f"두 후보 그림이 비슷한데 {sc['label']}은 실제 배당이 없음 → {oc['label']}"
+                else:
+                    ch = sc if sc["pm"] >= oc["pm"] else oc
+                    why = f"두 후보 그림·배당이 비슷함 → 분석 확률이 높은 {ch['label']}"
+            alts = [x for x in [sc, oc] + alts if x is not ch and x]
+            out["pickwhy"] = why
+        elif sc:
+            ch = sc; out["pickwhy"] = "언오버 후보가 없어서 승부 쪽으로"
+        elif oc:
+            ch = oc; out["pickwhy"] = "승부 쪽 후보가 없어서 언오버로"
+            alts = []
+        else:
+            ch = None; out["pickwhy"] = "두 쪽 다 제대로 된 후보가 없음 → 쉬어 가기"
+            if side == "e":
+                out["kind"] = "팽팽·쉬기"
     out["steps"] = steps
     out["ch"] = ch
     out["alts"] = alts
     if ch:
         k0 = s1["msg"].split(" — ")[0]
-        if side == "e":
+        if ch["t"] == "ou":
             out["concl"] = f"{k0} → 언오버 → {ch['label']}"
         else:
             i = 0 if side == "h" else 2
             out["concl"] = f"{k0} → {out['kind']} {od[i]:.2f} → {ch['label']}"
+        if sc and oc:
+            out["concl"] += " (승부·언오버 비교)"
     elif has:
         out["concl"] = f"{s1['msg'].split(' — ')[0]} → 쉬어 가기"
     else:

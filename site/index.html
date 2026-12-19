@@ -660,7 +660,7 @@ body.hasslip .hm-pc{height:calc(var(--vh,100vh) - var(--hmtop,136px) - 64px)}
 .jst{display:flex;gap:9px;margin-top:10px}.jst>i{flex:none;width:22px;height:22px;border-radius:50%;background:#1A44A8;color:#fff;font-style:normal;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center}.jst>div{flex:1;min-width:0}.jsh{font-weight:900;font-size:14px;margin-bottom:2px}.jmsg{font-size:13px;font-weight:700}
 .jbar{display:flex;height:8px;border-radius:5px;overflow:hidden;margin-top:6px}.jbar .c0{background:#1A44A8}.jbar .c1{background:#9AB2EC}.jbar .c2{background:#0A1A45}.jbl2{display:flex;justify-content:space-between;font-size:11.5px;margin-top:3px}
 .jevs{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:560px){.jevs{grid-template-columns:1fr}}.jev{background:var(--soft);border-radius:9px;padding:7px 8px;min-width:0}.jevh{font-weight:800;font-size:12.5px;margin-bottom:3px}.jevh small{font-weight:600;opacity:.7}.jei{font-size:11.5px;line-height:1.45;margin-top:3px}.jg{display:inline-block;background:#DCE5FA;color:#10307F;border-radius:5px;padding:0 5px;margin-right:4px;font-weight:800;font-size:10.5px}
-.jstep{font-size:12.5px;line-height:1.5;padding-left:10px;position:relative;margin-top:2px}.jstep:before{content:"›";position:absolute;left:0;color:#1A44A8;font-weight:900}
+.jcand{font-size:12.5px;margin-top:4px;background:var(--soft);border-radius:8px;padding:4px 8px}.jstep{font-size:12.5px;line-height:1.5;padding-left:10px;position:relative;margin-top:2px}.jstep:before{content:"›";position:absolute;left:0;color:#1A44A8;font-weight:900}
 .jbet{border:1px solid var(--line);border-radius:10px;padding:7px 9px;margin-top:5px}.jbet.m{border:2px solid #1A44A8}.jbl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}.jbp{font-size:11.5px;margin-top:3px;color:var(--sub)}.jod{background:#111214;color:#F5C518;border-radius:6px;padding:1px 7px;font-size:13px}.jbe{font-size:11px;color:var(--mute)}.jup{color:#166534}.jdn{color:#991B1B}
 .jkc{border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;background:#F1F3F8;color:#545B6B}.jkc.jk1{background:#0A1A45;color:#fff}.jkc.jk2{background:#1A44A8;color:#fff}.jkc.jk3{background:#3A63CC;color:#fff}.jkc.jk4{background:#DCE5FA;color:#10307F}
 .jou{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.jou summary{font-weight:800;font-size:13px;cursor:pointer}.jd{display:inline-block;border-radius:5px;padding:0 5px;margin-right:4px;font-weight:800;font-size:10.5px}.jd.o{background:#1A44A8;color:#fff}.jd.u{background:#0A1A45;color:#fff}.jd.n{background:#F1F3F8;color:#545B6B}
@@ -1996,9 +1996,11 @@ function judgeCard(eid){const X=JD&&JD.g&&JD.g[String(eid)];if(!X)return "";cons
     <div class="jbl2"><span>${H} 승 <b>${pv[0]}%</b></span><span>무 <b>${pv[1]}%</b></span><span>${A} 승 <b>${pv[2]}%</b></span></div>
     <div class="small" style="margin:4px 0 6px">기본 전력(시즌 득실) 기대 득점 ${S.base[0]} : ${S.base[1]} → 결장·흐름·일정·홈원정·맞대결 반영 ${S.lam[0]} : ${S.lam[1]}</div>
     <div class="jevs">${ev(S.hv,H,S.nh)}${ev(S.av,A,S.na)}</div></div></div>
-   <div class="jst"><i>2</i><div><div class="jsh">배당 보고 걸 형태 정하기</div>${(X.steps||[]).map(t=>`<div class="jstep">${esc(t)}</div>`).join("")}</div></div>
-   <div class="jst"><i>3</i><div><div class="jsh">걸 형태</div>${X.ch?jdBet(X.ch,true):`<div class="small">${X.od?"이 경기는 쉬어 가요.":"배당이 나오면 정해요."}</div>`}${(X.alts||[]).length?`<div class="small" style="margin:6px 0 2px;font-weight:700">다른 선택지</div>${X.alts.map(c=>jdBet(c,false)).join("")}`:""}</div></div>
-   <details class="jou"${ouOpen?" open":""}><summary>언오버 근거 · 오버 ${O.no||0}개 / 언더 ${O.nu||0}개${O.mT?` · 배당 예상 ${O.mT}골`:""}</summary>${oi}
+   <div class="jst"><i>2</i><div><div class="jsh">승부 쪽 · 배당 보고 걸 형태</div>${(X.steps||[]).map(t=>`<div class="jstep">${esc(t)}</div>`).join("")}${X.sc?`<div class="jcand">승부 쪽 후보 <b>${esc(X.sc.label)}</b> · 그림 ${esc(X.sc.str||"")}</div>`:""}
+    <div class="jsh" style="margin-top:8px">언오버 (같이 봄)</div>${(X.osteps||[]).map(t=>`<div class="jstep">${esc(t)}</div>`).join("")}${X.oc?`<div class="jcand">언오버 후보 <b>${esc(X.oc.label)}</b> · 그림 ${esc(X.oc.str||"")}</div>`:""}</div></div>
+   <div class="jst"><i>3</i><div><div class="jsh">걸 형태</div>${X.pickwhy?`<div class="jstep" style="font-weight:700">${esc(X.pickwhy)}</div>`:""}${X.ch?jdBet(X.ch,true):`<div class="small">${X.od?"이 경기는 쉬어 가요.":"배당이 나오면 정해요."}</div>`}${(X.alts||[]).length?`<div class="small" style="margin:6px 0 2px;font-weight:700">다른 선택지</div>${X.alts.map(c=>jdBet(c,false)).join("")}`:""}
+    <div class="small" style="margin-top:6px;opacity:.8">승부 쪽과 언오버를 같이 보고, 각자 제대로 된 분석으로 나온 후보끼리 비교해요. 한쪽 그림이 더 좋으면 배당은 안 보고 그쪽, 그림이 비슷하면 배당이 높은 쪽이에요. 그림: 승부 쪽은 '근거 많음'(분석 승 확률 차이 25%p 이상)이면 강, 언오버는 근거가 한쪽으로 4개 이상 더 많으면 강.</div></div></div>
+   <details class="jou"${ouOpen||(X.ch&&X.ch.t==="ou")?" open":""}><summary>언오버 근거 · 오버 ${O.no||0}개 / 언더 ${O.nu||0}개${O.mT?` · 배당 예상 ${O.mT}골`:""}</summary>${oi}
     <table class="oul" style="margin-top:6px"><tr><th class="l">기준</th><th>언더</th><th>오버</th></tr>${ol}</table>
     <div class="small">언오버 확률은 점수 시나리오 카드와 같은 계산(분석 기대 골 20% + 배당 기대 골 80%)이에요. 우리 모델은 골을 조금 적게 보는 버릇이 있어서 배당 쪽을 많이 섞었어요.</div></details>
    <div class="small" style="margin-top:8px;opacity:.8">${JDNOTE}</div></div>`}
@@ -2014,7 +2016,7 @@ async function renderJudgeList(){
   const R=(JD&&JD.rec)||{},a=R.all||{};
   const rs=x=>x&&x.n?`${x.n}경기 ${x.w}적중 (${Math.round(x.w/Math.max(1,x.n-(x.push||0))*100)}%)${x.roi!=null?` · 수익 ${x.roi>0?"+":""}${x.roi}%`:""}`:"아직 없음";
   let h=recTabs()+`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">경기별 분석 결론</div>
-   <div class="small" style="line-height:1.55">경기마다 <b>① 경기 분석</b>으로 어느 쪽 근거가 많은지 보고, <b>② 배당</b>을 봐서 걸 형태를 정했어요. 우세한 쪽이 역배면 역배 승(무승부 가능성이 크면 +0.5), 정배인데 배당 1.5 이상이면 승, 1.5 미만이면 마핸이 되는지 따져 보고 안 되면 상대 +1.5, 팽팽하면 언오버. 경기를 누르면 근거가 다 나와요.</div>
+   <div class="small" style="line-height:1.55">경기마다 <b>① 경기 분석</b>으로 어느 쪽 근거가 많은지 보고, <b>② 배당</b>을 봐서 걸 형태를 정했어요. 우세한 쪽이 역배면 역배 승(무승부 가능성이 크면 +0.5), 정배인데 배당 1.5 이상이면 승, 1.5 미만이면 마핸이 되는지 따져 보고 안 되면 상대 +1.5. 언오버도 같이 보고, 두 후보 중 그림이 더 좋은 쪽(비슷하면 배당이 높은 쪽)으로 가요. 경기를 누르면 근거가 다 나와요.</div>
    <div class="rstat"><div><span>처음 판단 성적 (리그)</span><b>${rs(R.lg)}</b></div><div><span>컵대회</span><b>${rs(R.cup)}</b></div></div>
    <div class="small" style="color:var(--mute)">${JDTEST}</div></div>
    <div class="jfl">${FL.map(([k,t])=>`<a role="button" class="${JDF===k?"on":""}" onclick="JDF='${k}';renderJudgeList()">${t}</a>`).join("")}</div>`;
@@ -2029,7 +2031,7 @@ async function renderJudgeList(){
   app.innerHTML=h;
 }
 let JDF="all";
-const JDTEST="지난 경기 시험(1,659경기, 승부 쪽만 — 언오버 근거는 지난 자료가 없어 시험 못 함): 판단 1,245경기 52%, 같은 돈씩 걸면 −1.5%. 역배 승 55경기 +7.8%, 승 815경기 +0.7%, 플핸 46경기 −2.0%, 상대 +1.5 210경기 −6.7%, 마핸 119경기 −20.6%(가장 약함). 우리가 실제로 분석한 끝난 144경기에 대 보면 −4.0%.";
+const JDTEST="12-20부터 언오버를 같이 비교 — 실제 분석한 끝난 144경기에 대 보면 −4.0% → −3.1%(언오버로 간 31경기 77% 적중). 처음 방식의 지난 경기 시험(1,659경기, 승부 쪽만 — 언오버 근거는 지난 자료가 없어 시험 못 함): 판단 1,245경기 52%, 같은 돈씩 걸면 −1.5%. 역배 승 55경기 +7.8%, 승 815경기 +0.7%, 플핸 46경기 −2.0%, 상대 +1.5 210경기 −6.7%, 마핸 119경기 −20.6%(가장 약함). 우리가 실제로 분석한 끝난 144경기에 대 보면 −4.0%.";
 function mhCard(eid){const M=MH[String(eid)];if(!M)return "";const on=M.items.filter(x=>x.on),off=M.items.filter(x=>!x.on);
   const pc=v=>v==null?"-":Math.round(v*100)+"%";
   const row=x=>`<div class="mhr${x.on?"":" off"}"><span class="${x.on?(x.v<=-15?"mhb bad":x.v>-10?"mhb soft":"mhb mid"):"mhb no"}">${x.on?"해당":"아님"}</span><span class="mht">${esc(x.t)}</span><span class="mhv">시험 ${esc(x.r)}</span></div>`;
