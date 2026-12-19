@@ -130,6 +130,12 @@ try:
     mhcheck.run(ms, now)
 except Exception as e:
     print("마핸 검증 카드 실패(계속):", repr(e)[:200])
+# 12-19 분석 흐름 판단 (경기 분석 → 배당 → 걸 형태, 화면 표시, site/data/judge.json)
+try:
+    import judge
+    judge.run(ms, now)
+except Exception as e:
+    print("분석 흐름 판단 실패(계속):", repr(e)[:200])
 build.record(picks)
 try:
     st = MD.FM_STAT

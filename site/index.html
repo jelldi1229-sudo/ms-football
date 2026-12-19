@@ -656,6 +656,17 @@ body.hasslip .hm-pc{height:calc(var(--vh,100vh) - var(--hmtop,136px) - 64px)}
 .ro-acts{display:flex;justify-content:flex-end;gap:2px;margin-top:4px}
 .ro-lk{border:0;background:none;min-height:36px;padding:0 8px;font-size:13px;font-weight:700;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
 .ro-more{width:100%;min-height:42px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:700;color:var(--sub);margin-top:6px}
+.jdc h2{font-size:16px}.jcon{display:flex;gap:8px;align-items:flex-start;background:#0A1A45;color:#fff;border-radius:10px;padding:9px 11px;margin-bottom:8px;font-size:14px;line-height:1.4}.jcon span{background:#F5C518;color:#0A1A45;border-radius:6px;padding:1px 7px;font-weight:900;font-size:12px;flex:none;margin-top:1px}
+.jst{display:flex;gap:9px;margin-top:10px}.jst>i{flex:none;width:22px;height:22px;border-radius:50%;background:#1A44A8;color:#fff;font-style:normal;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center}.jst>div{flex:1;min-width:0}.jsh{font-weight:900;font-size:14px;margin-bottom:2px}.jmsg{font-size:13px;font-weight:700}
+.jbar{display:flex;height:8px;border-radius:5px;overflow:hidden;margin-top:6px}.jbar .c0{background:#1A44A8}.jbar .c1{background:#9AB2EC}.jbar .c2{background:#0A1A45}.jbl2{display:flex;justify-content:space-between;font-size:11.5px;margin-top:3px}
+.jevs{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:560px){.jevs{grid-template-columns:1fr}}.jev{background:var(--soft);border-radius:9px;padding:7px 8px;min-width:0}.jevh{font-weight:800;font-size:12.5px;margin-bottom:3px}.jevh small{font-weight:600;opacity:.7}.jei{font-size:11.5px;line-height:1.45;margin-top:3px}.jg{display:inline-block;background:#DCE5FA;color:#10307F;border-radius:5px;padding:0 5px;margin-right:4px;font-weight:800;font-size:10.5px}
+.jstep{font-size:12.5px;line-height:1.5;padding-left:10px;position:relative;margin-top:2px}.jstep:before{content:"›";position:absolute;left:0;color:#1A44A8;font-weight:900}
+.jbet{border:1px solid var(--line);border-radius:10px;padding:7px 9px;margin-top:5px}.jbet.m{border:2px solid #1A44A8}.jbl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}.jbp{font-size:11.5px;margin-top:3px;color:var(--sub)}.jod{background:#111214;color:#F5C518;border-radius:6px;padding:1px 7px;font-size:13px}.jbe{font-size:11px;color:var(--mute)}.jup{color:#166534}.jdn{color:#991B1B}
+.jkc{border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;background:#F1F3F8;color:#545B6B}.jkc.jk1{background:#0A1A45;color:#fff}.jkc.jk2{background:#1A44A8;color:#fff}.jkc.jk3{background:#3A63CC;color:#fff}.jkc.jk4{background:#DCE5FA;color:#10307F}
+.jou{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.jou summary{font-weight:800;font-size:13px;cursor:pointer}.jd{display:inline-block;border-radius:5px;padding:0 5px;margin-right:4px;font-weight:800;font-size:10.5px}.jd.o{background:#1A44A8;color:#fff}.jd.u{background:#0A1A45;color:#fff}.jd.n{background:#F1F3F8;color:#545B6B}
+[data-theme=dark] .jg{background:#1d2d55;color:#DCE5FA}[data-theme=dark] .jd.n,[data-theme=dark] .jkc{background:#2a2f3a;color:#c9ced8}
+.jfl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 2px}.jfl a{cursor:pointer;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;background:var(--soft);color:var(--sub)}.jfl a.on{background:#1A44A8;color:#fff}
+.jrow{padding:9px 12px;margin-top:6px;cursor:pointer}.jr1{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mute)}.jr2{font-weight:800;font-size:14.5px;margin-top:2px}.jr2 small{font-weight:600;opacity:.6}.jr3{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px;font-size:13.5px}.jpm{font-size:11.5px;color:var(--sub)}.jr4{font-size:11.5px;color:var(--sub);margin-top:3px}
 </style>
 </head>
 <body>
@@ -1582,7 +1593,9 @@ const rtag=pro=>{pro=Array.isArray(pro)?pro:[];const F=pro.includes("흐름"),I=
 function mtag(g){const p=g.pick||{};return p.manual?`<span class="hm-tag b" style="margin:0 4px 0 0">직접 넣음</span>`:p.drop?`<span class="hm-tag x" style="margin:0 4px 0 0">확정 뒤 빠짐</span>`:""}
 let RECV="lg"; // 추천 탭: 리그 | 컵대회 (12-17, 컵대회 추천·조합·성적은 리그와 따로)
 const CUPTEST=`<div><span>이 기준 (지난 시즌~이번 시즌 시험)</span><b>173경기 68.2%</b></div><div><span>컵 전체 / 1부 팀 없는 경기</span><b>55.8% / 50.0%</b></div>`; // 12-17 cuptest4: 852경기, 같은 돈씩 걸면 이 기준 +6.2% (지난 시즌 +9.9 / 이번 +2.1)
+function recTabs(){return `<div class="subtabs kindsw"><a role="button" class="${RECV==="lg"?"on":""}" onclick="RECV='lg';renderRec()">리그</a><a role="button" class="${RECV==="cup"?"on":""}" onclick="RECV='cup';renderRec()">컵대회</a><a role="button" class="${RECV==="an"?"on":""}" onclick="RECV='an';renderRec()">경기별 분석</a></div>`}
 async function renderRec(){
+  if(RECV==="an") return renderJudgeList();
   if(!BT){try{BT=(await J("data/record.json")).backtest||{}}catch(e){BT={}}}
   const now=Date.now(); let all=[]; const isCup=RECV==="cup";
   for(const d of IDX.dates){try{const D=await loadDay(d);((isCup?D.cups:D.games)||[]).forEach(g=>all.push(g))}catch(e){}}
@@ -1602,7 +1615,7 @@ async function renderRec(){
   const conf=rec.filter(g=>g.pick.lineup===true);
   const pre=rec.filter(g=>g.pick.lineup!==true&&(g.pick.risk==="무관"||g.pick.manual));
   const wait=rec.length-conf.length-pre.length;
-  let h=`<div class="subtabs kindsw"><a role="button" class="${isCup?"":"on"}" onclick="RECV='lg';renderRec()">리그</a><a role="button" class="${isCup?"on":""}" onclick="RECV='cup';renderRec()">컵대회</a></div>`;
+  let h=recTabs();
   if(isCup) h+=`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">컵대회 추천 픽</div>
     <div class="small" style="line-height:1.55">컵대회는 리그와 기준이 달라요. <b>유럽 10개 1부 리그 팀이 한 팀이라도 있는 경기</b>만 보고(2부·작은 팀끼리 경기는 거름), 그중 <b>승무패 픽이거나 최종 확률 65% 이상</b>이고 <b>같은 쪽 그림이 2개 이상</b>인 픽을 골라요. 라인업이 나왔거나 라인업과 상관없는 경기만, 패스는 빼요. <b>성적과 조합은 리그와 따로</b> 셉니다.</div>
     <div class="rstat">${CUPTEST}</div></div>`;
@@ -1612,41 +1625,8 @@ async function renderRec(){
     <div class="small" style="line-height:1.55;margin-top:4px">12/18부터 <b>배당 1.55~1.70 픽은 뺐어요</b>(시험 191경기 61.8%, 같은 돈씩 걸면 본전).<br><b>큰 구단 승</b>(유럽 빅클럽·사우디 4강 등 33팀이 한쪽에만 있고, 그 팀 승 최종 확률 50~70%, 배당 1.4 이상)도 같은 목록에 합쳤어요. 배당이 큰 구단을 덜 쳐주는 경우라서요(시험 이번 시즌 142경기 75.4% +15.7%, 유럽 7시즌도 같은 방향). 카드 위 <span class="t" style="font-weight:700">큰 구단 승</span> 표시가 그쪽이고, 첫 픽이 다른 종류면 큰 구단 승을 따로 적어 둬요.</div>
     <div class="rstat"><div><span>원래 추천 (지난 경기 시험, 1.55~1.70 뺀 것)</span><b>약 390경기 73%</b></div><div><span>같은 돈씩 걸면 / 큰 구단 승만</span><b>약 +11% / +15.7%</b></div></div>
     <div class="small" style="color:var(--mute)">같은 지난 경기로 기준을 골라서 실제 성적은 이보다 조금 낮을 수 있어요.${Object.keys(cut).length?` 이번에 거른 픽: ${Object.entries(cut).map(([k,v])=>`${k} ${v}`).join(", ")}`:""}</div></div>`;
-  if(!isCup){LT.all=all; h+=ltBox();}
-  // ── 조합: 서버가 만든 것(data/combos.json). 첫 경기가 시작되면 고정돼서 결과까지 남음
-  let CB={upcoming:[],locked:[],leagues:[]};try{CB=await J("data/combos.json")}catch(e){}
+  // 12-19 사용자 요청: 추천 조합·로또픽 없앰 (추천 픽 목록만 남김)
   const GM={};all.forEach(g=>GM[g.eid]=g);
-  const MIN2=2.7, MIN3=3.0;
-  const lres=L=>{if(L.res!=null)return L.res;const g=GM[L.eid];return g?liveRes(g,L):null};
-  const cline=(L,sub)=>{const d=kst(L.kick),g=GM[L.eid],r=lres(L);
-    const sc=L.score?L.score.replace("-"," : "):(g&&g.score&&g.score.h!=null?`${g.score.h} : ${g.score.a}`:"");
-    const lv=LIVE[L.eid]; const live=lv&&lv.state!=="pre"&&lv.score?`${lv.score.h} : ${lv.score.a}`:"";
-    return `<div class="cbl${sub?" sub":""}" onclick="location.hash='#/g/${L.eid}'"><span class="ct">${sub?`<span class="subb">서브 픽</span>`:""}${d.getUTCMonth()+1}/${d.getUTCDate()} ${hm(L.kick)}</span><span class="cm">${esc(sn(L.h))} ${live||sc?`<b>${live||sc}</b>`:"-"} ${esc(sn(L.a))}</span><span class="${L.lineup?"cl y":"cl"}">${L.lineup?"확정 후":"확정 전"}</span><span class="cp">${esc(L.mkt)} ${esc(sLab(L.label))} <small style="color:var(--mute)">${pct(L.fin)}</small> ${r!=null?resTag(r):(live?`<span class="res p">진행 중</span>`:"")}</span><span class="co">${(+L.od).toFixed(2)}</span></div>`};
-  const cstat=legs=>{const rs=legs.map(lres);if(rs.some(r=>r!=null&&r<0))return `<span class="res m">미적중</span>`;if(rs.every(r=>r!=null))return `<span class="res h">적중</span>`;return rs.some(r=>r!=null)||legs.some(L=>Date.parse(L.kick)<=now)?`<span class="res p">진행 중</span>`:""};
-  const chead=(t,c,locked)=>{const st=locked?`${cstat(c.legs)}${c.sub?` <small>서브 포함</small> ${cstat(c.legs.concat([c.sub]))}`:""}`:"";
-    return c.sub?`<div class="cbh"><b>${t} ${st}</b><span>합계 배당 <b>${c.od.toFixed(2)}</b> (서브 빼면 ${c.od0.toFixed(2)}) · 모두 맞을 확률 약 <b>${Math.round(c.pr*100)}%</b> (서브 빼면 ${Math.round(c.pr0*100)}%)</span></div>`:`<div class="cbh"><b>${t} ${st}</b><span>합계 배당 <b>${c.od.toFixed(2)}</b> · 모두 맞을 확률 약 <b>${Math.round(c.pr*100)}%</b></span></div>`};
-  const ccard=(t,c,locked)=>`<div class="card cbox">${chead(t,c,locked)}${c.legs.map(L=>cline(L,false)).join("")}${c.sub?cline(c.sub,true):""}${locked&&c.locked_at?`<div class="small" style="color:var(--mute);margin-top:4px">${esc(c.locked_at)} 첫 경기 시작으로 고정</div>`:""}</div>`;
-  const PASSBOX=`<div class="card empty" style="padding:14px"><span class="passb">패스</span> 조건에 맞는 조합이 없어요. 억지로 만들지 않고 쉬어요.</div>`;
-  const U=(isCup?(CB.cup||{}).upcoming:CB.upcoming)||[], DAYS=(isCup?(CB.cup||{}).days:CB.days)||[];
-  const dlab=d=>{const L=rlab(d);return `${L.t} <small style="font-weight:600;color:var(--sub)">(${L.r})</small>`};
-  h+=`<div class="small" style="margin:10px 2px 0;color:var(--mute)">조합은 같은 회차 경기끼리만 묶어요. 회차는 한국 시간 오전 10시 기준이고, 새벽이 끝나는 날로 불러요(17일 낮·저녁 ~ 18일 새벽 = 18일 회차).</div>`;
-  if(!DAYS.length) h+=`<div class="rsec"><b>조합</b><span>0개</span></div>`+PASSBOX;
-  DAYS.forEach(([d,n,lgs])=>{
-    const UD=U.filter(c=>c.day===d), c2=UD.filter(c=>!c.league&&c.kind==="two"), c3=UD.filter(c=>!c.league&&c.kind==="three");
-    h+=`<div class="dayh">${dlab(d)} <span class="cnt">추천 ${n}경기</span></div>`;
-    h+=`<div class="rsec"><b>두 경기 조합</b><span>${c2.length}개</span></div><div class="small rsub">합계 배당 ${MIN2} 이상. 두 경기로 모자라면 남은 추천 픽 중 가장 믿을 만한 하나를 <b>서브 픽</b>으로 더했어요. 한 경기는 조합 2개까지만.</div>`+(c2.length?c2.map((c,i)=>ccard(`두 경기 조합 ${i+1}${c.sub?" + 서브":""}`,c,false)).join(""):PASSBOX);
-    h+=`<div class="rsec"><b>세 경기 조합</b><span>${c3.length}개</span></div><div class="small rsub">합계 배당 ${MIN3.toFixed(1)} 이상, 모두 맞을 확률이 높은 순서예요. 한 경기는 조합 2개까지만.</div>`+(c3.length?c3.map((c,i)=>ccard(`세 경기 조합 ${i+1}`,c,false)).join(""):PASSBOX);
-    if(lgs.length){
-      h+=`<div class="rsec"><b>리그별 조합</b><span>${lgs.length}개 리그</span></div><div class="small rsub">같은 리그 추천 픽끼리만 묶었어요. 기준은 위와 같아요. 리그마다 2개까지.</div>`;
-      lgs.forEach(([c,ko,m])=>{
-        const l2=UD.filter(x=>x.league===c&&x.kind==="two"), l3=UD.filter(x=>x.league===c&&x.kind==="three");
-        h+=`<div class="lgh">${esc(ko)} <span class="cnt">추천 ${m}경기</span></div>`;
-        if(!l2.length&&!l3.length){h+=`<div class="card empty" style="padding:12px"><span class="passb">패스</span> 이 리그는 조건에 맞는 조합이 없어요.</div>`;return}
-        h+=l2.map((x,i)=>ccard(`${esc(ko)} 두 경기 ${i+1}${x.sub?" + 서브":""}`,x,false)).join("")+l3.map((x,i)=>ccard(`${esc(ko)} 세 경기 ${i+1}`,x,false)).join("");
-      });
-    }
-  });
-  h+=`<div class="small" style="margin:4px 2px 0;color:var(--mute)">'모두 맞을 확률'은 각 픽 최종 확률을 곱한 값이에요. 확정 전 픽은 라인업이 나온 뒤 패스로 바뀌면 조합에서 빠져요.</div>`;
   const dkey=g=>{const L=rlab(bday(g.kick));return `${L.t} <small style="font-weight:600;color:var(--sub)">(${L.r})</small>`};
   const sect=(title,sub,list)=>{
     let s=`<div class="rsec"><b>${title}</b><span>${list.length}경기</span></div><div class="small rsub">${sub}</div>`;
@@ -1680,13 +1660,6 @@ async function renderRec(){
     done.forEach(g=>{const d=kst(g.kick),k=(d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일 ("+DOW[d.getUTCDay()]+")";
       if(k!==last){last=k;hEnd+=`<div class="lgh">${k} <span class="cnt">${done.filter(x=>{const e=kst(x.kick);return e.getUTCMonth()===d.getUTCMonth()&&e.getUTCDate()===d.getUTCDate()}).length}경기</span></div>`}
       hEnd+=`<div class="rtag">${mtag(g)}${(!isCup&&g.pick.brec&&!g.pick.rec&&!g.pick.vrec)?"":rtag(g.pro||[])}${(!isCup&&g.pick.brec)?`<span class="t">큰 구단 승${(!g.pick.rec&&!g.pick.vrec)?" 추천":"도 추천"}: ${esc(g.pick.brec.label)}${g.pick.brec.res!=null?(g.pick.brec.res>0?" · 적중":g.pick.brec.res<0?" · 미적중":" · 적특"):""}</span>`:""}<span class="t">${esc(g.compKo)}</span></div>`+gameCard(g,false)});
-  }
-  // 시작·끝난 조합 (고정)
-  const LK=(CB.locked||[]).filter(c=>!!c.cup===isCup).filter(c=>now-Math.max(...c.legs.concat(c.sub?[c.sub]:[]).map(L=>Date.parse(L.kick)))<26*3600e3).slice().sort((a,b)=>(b.locked_at||"").localeCompare(a.locked_at||""));
-  if(LK.length){
-    const won=LK.filter(c=>c.legs.every(L=>{const r=lres(L);return r!=null&&r>=0})).length, lost=LK.filter(c=>c.legs.some(L=>{const r=lres(L);return r!=null&&r<0})).length;
-    hEnd+=`<div class="rsec"><b>시작·끝난 조합</b><span>${LK.length}개</span></div><div class="small rsub">첫 경기가 시작될 때 보여주던 조합을 그대로 고정했어요. 마지막 경기 끝나고 하루 동안 남겨 둬요. 적중 <b>${won}</b> · 미적중 <b>${lost}</b>${LK.length-won-lost?` · 진행 중 ${LK.length-won-lost}`:""}</div>`;
-    hEnd+=LK.map(c=>{const kind=c.kind==="two"?`두 경기${c.sub?" + 서브":""}`:"세 경기";const lg=c.league?((COMPS.find(x=>x[0]===c.league)||[])[1]||(c.legs[0]&&c.legs[0].compKo)||"")+" ":"";return ccard(lg+kind,c,true)}).join("");
   }
   h+=hEnd;
   app.innerHTML=h; paintAllBells();
@@ -1742,7 +1715,7 @@ function wdlBar(an,small){const x=(an.markets||{}).x12||{},p=x.p||[];if(p.length
   const lab=[sn(G.h.ko)+" 승","무",sn(G.a.ko)+" 승"];
   return `<div class="pwdl${small?" sm":""}"><div class="wt">${small?"경기 전 승·무·패 확률":"승·무·패 확률"}</div><div class="wb">${v.map((z,i)=>`<i class="c${i}" style="width:${z}%"></i>`).join("")}</div><div class="wl">${v.map((z,i)=>`<span class="c${i}"><b>${z}%</b>${esc(lab[i])}</span>`).join("")}</div></div>`}
 async function renderGame(eid){
-  try{await PKO_P}catch(e){} try{await STD_P}catch(e){} try{await WX_P}catch(e){} try{await MOT_P}catch(e){} try{await MH_P}catch(e){}
+  try{await PKO_P}catch(e){} try{await STD_P}catch(e){} try{await WX_P}catch(e){} try{await MOT_P}catch(e){} try{await MH_P}catch(e){} try{await JD_P}catch(e){}
   G=await J("data/g/"+eid+".json"); const an=G.an, p=an.pick, mk=an.markets; if(isApp())pushPrep();
   const L=LIVE[eid]; const stt=an.pick_state||{};
   let DG=null; try{const k=kst(G.kick).toISOString().slice(0,10); if(IDX&&IDX.dates.includes(k)){const D=await loadDay(k); DG=(D.games||[]).concat(D.cups||[]).find(x=>x.eid===eid)||null}}catch(e){}
@@ -1756,6 +1729,7 @@ async function renderGame(eid){
    <div class="rfw"><button id="rfbtn" class="rfb" onclick="refreshAll(this)"><span class="rfi">↻</span><span class="rft">점수 새로고침</span></button><span id="rfat" class="small">${lastAllAt?"마지막 "+lastAllAt:""}</span></div>
    ${(L?L.state:(DG&&DG.state)||G.state)!=="post"?`<div style="text-align:center;margin-top:12px"><button id="gbell" aria-label="즐겨찾기·골 알림" class="gbell${FOL[String(G.eid)]?" on":""}" onclick="toggleGoal('${G.eid}',event)">${BELL}<span>${FOL[String(G.eid)]?"즐겨찾기 됨":"즐겨찾기"}</span></button></div>`:""}
    </div><div id="lsbox"></div><div id="htbox"></div>`;
+  h+=judgeCard(eid);
   if(!NOTES)NOTES=await J("data/notes.json?z="+Date.now()).catch(()=>null);
   let RECS=[];
   {const T=await loadTrec(), tm=T&&T.teams||{};
@@ -2000,6 +1974,62 @@ const wxTag=g=>{const w=WX[String(g.eid)];if(!w||g.state!=="pre"||!w.f||!w.f.len
 let MOT={};const MOT_P=J("data/motiv.json").then(x=>{MOT=x||{}}).catch(()=>{});
 // 12-19 마핸 가능 검증 카드 (mhcheck.py → data/mh.json, 근거마다 지난 경기 시험 결과)
 let MH={};const MH_P=J("data/mh.json").then(x=>{MH=x||{}}).catch(()=>{});
+// ── 12-19 분석 흐름 (사용자 지시: 경기 분석이 메인 → 배당 → 걸 형태). data/judge.json (pipeline/judge.py). 첫 픽·추천은 안 바꿈
+let JD=null;const JD_P=J("data/judge.json").then(x=>{JD=x||null}).catch(()=>{});
+const JDKC={"역배 승":"jk1","플핸":"jk1","승":"jk2","마핸":"jk3","상대 플핸":"jk3","오버":"jk4","언더":"jk4"};
+function jdOdds(c){return c.od?`<b class="jod">${(+c.od).toFixed(2)}</b>`:(c.be?`<span class="jbe">실제 배당 없음 · 본전 ${c.be}</span>`:"")}
+function jdBet(c,main){if(!c)return "";return `<div class="jbet${main?" m":""}"><div class="jbl"><span class="jkc ${JDKC[c.kind]||""}">${esc(c.kind)}</span><b>${esc(c.label)}</b>${jdOdds(c)}</div>
+  <div class="jbp">분석 <b>${pct(c.pm)}</b>${c.pk!=null?` · 배당이 본 확률 ${pct(c.pk)}`:""}${c.od&&c.pm?` · 기대 수익 <b class="${c.pm*c.od>=1?"jup":"jdn"}">${c.pm*c.od>=1?"+":""}${Math.round((c.pm*c.od-1)*100)}%</b> <small>(분석 확률이 맞을 때)</small>`:""}</div></div>`}
+function jdRes(r){return r==null?"":r>0?`<span class="res h">적중</span>`:r<0?`<span class="res m">미적중</span>`:`<span class="res p">적특</span>`}
+function judgeCard(eid){const X=JD&&JD.g&&JD.g[String(eid)];if(!X)return "";const S=X.s1,H=esc(sn(G.h.ko)),A=esc(sn(G.a.ko)),O=X.ou||{};
+  const p=S.p,pv=p.map(v=>Math.round(v*100));
+  const ev=(L,nm,n)=>`<div class="jev"><div class="jevh">${nm} 쪽 근거 <small>${n||L.length}개${(n||0)>L.length?` 중 큰 것 ${L.length}개`:""}</small></div>${L.length?L.map(([g,t])=>`<div class="jei"><span class="jg">${esc(g)}</span>${esc(t)}</div>`).join(""):`<div class="small" style="opacity:.7">없음</div>`}</div>`;
+  const ouOpen=S.side==="e";
+  const oi=(O.items||[]).map(it=>`<div class="jei"><span class="jd ${it.d>0?"o":it.d<0?"u":"n"}">${it.d>0?"오버":it.d<0?"언더":"중립"}</span>${esc(it.t)}</div>`).join("");
+  const ol=(O.lines||[]).map(([l,u,o])=>`<tr${O.ml!=null&&+O.ml===l?' class="ml"':""}><td class="l">${l}${O.ml!=null&&+O.ml===l?" <small>배당 라인</small>":""}</td><td${u>=o?' class="b"':""}>${Math.round(u*100)}%</td><td${o>u?' class="b"':""}>${Math.round(o*100)}%</td></tr>`).join("");
+  const F=X.first, chg=F&&X.ch&&F.label!==X.ch.label;
+  return `<div class="card pad jdc"><h2 style="margin:0 0 6px">분석 흐름 <span class="small">경기 분석 → 배당 → 걸 형태 · ${esc(JD.at||"")} 기준</span></h2>
+   <div class="jcon"><span>결론</span><b>${esc(X.concl||"")}</b></div>
+   ${F&&F.res!=null?`<div class="small" style="margin:-2px 0 6px">처음 판단 ${esc(F.label)} ${jdRes(F.res)}</div>`:chg?`<div class="small" style="margin:-2px 0 6px">처음 판단(${esc(F.at)}): <b>${esc(F.label)}</b> → 라인업·배당이 바뀌어 지금은 위 결론</div>`:""}
+   <div class="jst"><i>1</i><div><div class="jsh">경기 분석</div><div class="jmsg">${esc(S.msg)}</div>
+    <div class="jbar"><i class="c0" style="width:${pv[0]}%"></i><i class="c1" style="width:${pv[1]}%"></i><i class="c2" style="width:${pv[2]}%"></i></div>
+    <div class="jbl2"><span>${H} 승 <b>${pv[0]}%</b></span><span>무 <b>${pv[1]}%</b></span><span>${A} 승 <b>${pv[2]}%</b></span></div>
+    <div class="small" style="margin:4px 0 6px">기본 전력(시즌 득실) 기대 득점 ${S.base[0]} : ${S.base[1]} → 결장·흐름·일정·홈원정·맞대결 반영 ${S.lam[0]} : ${S.lam[1]}</div>
+    <div class="jevs">${ev(S.hv,H,S.nh)}${ev(S.av,A,S.na)}</div></div></div>
+   <div class="jst"><i>2</i><div><div class="jsh">배당 보고 걸 형태 정하기</div>${(X.steps||[]).map(t=>`<div class="jstep">${esc(t)}</div>`).join("")}</div></div>
+   <div class="jst"><i>3</i><div><div class="jsh">걸 형태</div>${X.ch?jdBet(X.ch,true):`<div class="small">${X.od?"이 경기는 쉬어 가요.":"배당이 나오면 정해요."}</div>`}${(X.alts||[]).length?`<div class="small" style="margin:6px 0 2px;font-weight:700">다른 선택지</div>${X.alts.map(c=>jdBet(c,false)).join("")}`:""}</div></div>
+   <details class="jou"${ouOpen?" open":""}><summary>언오버 근거 · 오버 ${O.no||0}개 / 언더 ${O.nu||0}개${O.mT?` · 배당 예상 ${O.mT}골`:""}</summary>${oi}
+    <table class="oul" style="margin-top:6px"><tr><th class="l">기준</th><th>언더</th><th>오버</th></tr>${ol}</table>
+    <div class="small">언오버 확률은 점수 시나리오 카드와 같은 계산(분석 기대 골 20% + 배당 기대 골 80%)이에요. 우리 모델은 골을 조금 적게 보는 버릇이 있어서 배당 쪽을 많이 섞었어요.</div></details>
+   <div class="small" style="margin-top:8px;opacity:.8">${JDNOTE}</div></div>`}
+const JDNOTE="분석 확률은 우리 모델(기본 전력 + 결장·흐름·일정·홈원정·맞대결) 숫자예요. 기대 수익은 분석 확률이 맞다고 칠 때 값이라, 배당과 차이가 큰 경기일수록 분석이 틀렸을 가능성도 같이 커요. 첫 픽·추천과는 따로예요.";
+async function renderJudgeList(){
+  try{await JD_P}catch(e){} if(!JD)try{JD=await J("data/judge.json")}catch(e){}
+  const now=Date.now(); let all=[];
+  for(const d of IDX.dates){try{const D=await loadDay(d);(D.games||[]).concat(D.cups||[]).forEach(g=>all.push(g))}catch(e){}}
+  const seen={};all=all.filter(g=>!seen[g.eid]&&(seen[g.eid]=1)&&JD&&JD.g&&JD.g[String(g.eid)]&&Date.parse(g.kick)>now-3*3600e3&&(!LIVE[g.eid]||LIVE[g.eid].state!=="post")&&g.state!=="post").sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick));
+  const FL=[["all","전체"],["역","역배·플핸"],["승","승"],["마","마핸·상대 +1.5"],["언","언오버"],["쉬","쉬기"]];
+  const kf=k=>{if(JDF==="all")return true;const X=JD.g[k],c=X.ch;if(JDF==="쉬")return !c;if(!c)return false;return JDF==="역"?["역배 승","플핸"].includes(c.kind):JDF==="승"?c.kind==="승":JDF==="마"?["마핸","상대 플핸"].includes(c.kind):["오버","언더"].includes(c.kind)};
+  const L=all.filter(g=>kf(String(g.eid)));
+  const R=(JD&&JD.rec)||{},a=R.all||{};
+  const rs=x=>x&&x.n?`${x.n}경기 ${x.w}적중 (${Math.round(x.w/Math.max(1,x.n-(x.push||0))*100)}%)${x.roi!=null?` · 수익 ${x.roi>0?"+":""}${x.roi}%`:""}`:"아직 없음";
+  let h=recTabs()+`<div class="card pad"><div style="font-weight:800;font-size:15px;margin-bottom:4px">경기별 분석 결론</div>
+   <div class="small" style="line-height:1.55">경기마다 <b>① 경기 분석</b>으로 어느 쪽 근거가 많은지 보고, <b>② 배당</b>을 봐서 걸 형태를 정했어요. 우세한 쪽이 역배면 역배 승(무승부 가능성이 크면 +0.5), 정배인데 배당 1.5 이상이면 승, 1.5 미만이면 마핸이 되는지 따져 보고 안 되면 상대 +1.5, 팽팽하면 언오버. 경기를 누르면 근거가 다 나와요.</div>
+   <div class="rstat"><div><span>처음 판단 성적 (리그)</span><b>${rs(R.lg)}</b></div><div><span>컵대회</span><b>${rs(R.cup)}</b></div></div>
+   <div class="small" style="color:var(--mute)">${JDTEST}</div></div>
+   <div class="jfl">${FL.map(([k,t])=>`<a role="button" class="${JDF===k?"on":""}" onclick="JDF='${k}';renderJudgeList()">${t}</a>`).join("")}</div>`;
+  if(!L.length) h+=`<div class="card empty">해당하는 경기가 없어요.</div>`;
+  let last="";
+  L.forEach(g=>{const k=bday(g.kick);if(k!==last){last=k;const lb=rlab(k);h+=`<div class="lgh">${lb.t} <small style="font-weight:600;color:var(--sub)">(${lb.r})</small> <span class="cnt">${L.filter(x=>bday(x.kick)===k).length}경기</span></div>`}
+    const X=JD.g[String(g.eid)],c=X.ch;
+    h+=`<div class="card jrow" onclick="location.hash='#/g/${g.eid}'"><div class="jr1"><span>${esc(g.compKo||"")} · ${hm(g.kick)}</span><span>${esc(X.kind||"")}</span></div>
+     <div class="jr2">${esc(sn(g.h.ko))} <small>vs</small> ${esc(sn(g.a.ko))}</div>
+     <div class="jr3">${c?`<span class="jkc ${JDKC[c.kind]||""}">${esc(c.kind)}</span><b>${esc(c.label)}</b>${jdOdds(c)}<span class="jpm">분석 ${pct(c.pm)}</span>`:`<span class="jkc">쉬기</span><span class="small">${esc((X.concl||"").split(" → ").slice(-1)[0])}</span>`}</div>
+     <div class="jr4">${esc(X.s1.msg.split(" — ")[0])}</div></div>`});
+  app.innerHTML=h;
+}
+let JDF="all";
+const JDTEST="지난 경기 시험(1,659경기, 승부 쪽만 — 언오버 근거는 지난 자료가 없어 시험 못 함): 판단 1,245경기 52%, 같은 돈씩 걸면 −1.5%. 역배 승 55경기 +7.8%, 승 815경기 +0.7%, 플핸 46경기 −2.0%, 상대 +1.5 210경기 −6.7%, 마핸 119경기 −20.6%(가장 약함). 우리가 실제로 분석한 끝난 144경기에 대 보면 −4.0%.";
 function mhCard(eid){const M=MH[String(eid)];if(!M)return "";const on=M.items.filter(x=>x.on),off=M.items.filter(x=>!x.on);
   const pc=v=>v==null?"-":Math.round(v*100)+"%";
   const row=x=>`<div class="mhr${x.on?"":" off"}"><span class="${x.on?(x.v<=-15?"mhb bad":x.v>-10?"mhb soft":"mhb mid"):"mhb no"}">${x.on?"해당":"아님"}</span><span class="mht">${esc(x.t)}</span><span class="mhv">시험 ${esc(x.r)}</span></div>`;
@@ -2315,7 +2345,7 @@ function paintHome(){
   if(!HM||route().v!=="home") return;
   const {R,D,all,cups,N}=HM, sp=hRecSplit(all), pc=isPCHome(), nt=hNotes(N);
   document.body.classList.toggle("hm",pc);
-  const hero=hHero(R,D), mk=hMk(R), lg=hLeague(R), fav=hFav(all.concat(cups||[])), rec=hRec(sp.shown), up=hUp(all,sp.shown,sp.wait), tiers=hTiers(sp.shown), wait=hWait(all,sp.wait), y=hYest(all);
+  const hero=hHero(R,D), mk=hMk(R), lg=hLeague(R), fav=hFav(all.concat(cups||[])), rec=hRec(sp.shown), up=hUp(all,sp.shown,sp.wait), tiers="",/* 12-19 오늘의 조합 없앰(사용자 요청) */ wait=hWait(all,sp.wait), y=hYest(all);
   const sc=document.querySelector(".hm-scroll.up"), st=sc?sc.scrollTop:0, sl=sc?sc.scrollLeft:0;
   app.innerHTML=pc?`<div class="hm-pc"><div>${hero}${mk}${lg}</div><div>${rec}${up}</div><div>${fav}${wait}${y}</div><div class="hm-c4"><div class="c4t">${tiers}</div>${nt}</div></div>`
     :`<div class="hm-phone">${hero}${mk}${fav}${rec}${up}${nt}${tiers}${wait}${y}${lg}</div>`;
