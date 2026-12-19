@@ -499,7 +499,7 @@ def val_ok(p, comp):
 # 12-19 2차: 이름 맞추기 추가 규칙 + 예상 라인업 교차 확인을 넣은 뒤, 그 전에 고정된 예정 경기 전부를 한 번 더 다시 봄 (사용자 지시)
 REPICK2_CUT = "12-19 04:30"     # 이 시각 전에 고정된 첫 픽만
 REPICK2_WHY = "12-19 예상 라인업 교차 확인·선수 이름 맞추기 고친 뒤 다시 분석"
-REPICK3_CUT = "12-20 01:30"     # 12-20 사용자 지시: 결장 계산(핵심 선수만, 대신 뛰는 선수와 비교)을 바꾼 뒤 예정 경기 첫 픽 한 번 다시 고름
+REPICK3_CUT = "12-20 01:50"     # 12-20 사용자 지시: 결장 계산(핵심 선수만, 대신 뛰는 선수와 비교)을 바꾼 뒤 예정 경기 첫 픽 한 번 다시 고름
 REPICK3_WHY = "12-20 결장 계산을 바꾼 뒤 다시 분석 (핵심 선수만 반영, 대신 뛰는 선수와 비교)"
 try:
     _XS2 = json.load(open(os.path.join(CACHE, "xsrc.json")))
@@ -584,7 +584,7 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
             # 2차: 다른 출처 자료가 들어왔거나 킥오프 3시간 안이면 한 번
             rep2 = bool(pk and pk.get("first") and not pk.get("repicked2") and (pk["first"].get("at") or "") < REPICK2_CUT
                         and (eid in _XS2 or (kick - now).total_seconds() <= 30 * 3600))
-            rep3 = bool(pk and pk.get("first") and not pk.get("repicked3") and (pk["first"].get("at") or "") < REPICK3_CUT)
+            rep3 = bool(pk and pk.get("first") and not pk.get("repicked4") and (pk["first"].get("at") or "") < REPICK3_CUT)   # 12-20 01시 핵심 선수 기준 다듬은 뒤 한 번 더
             if not started and (redo or rep or rep2 or rep3 or not (pk and pk.get("locked"))):
                 try:
                     an = MD.analyze(m, book, R, absent_src, now)
@@ -661,8 +661,10 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                         picks[eid]["repicked"] = True
                     if rep2 or (pk and pk.get("repicked2")):
                         picks[eid]["repicked2"] = True
-                    if rep3 or (pk and pk.get("repicked3")):
+                    if pk and pk.get("repicked3"):
                         picks[eid]["repicked3"] = True
+                    if rep3 or (pk and pk.get("repicked4")):
+                        picks[eid]["repicked4"] = True
                     an["pick_state"] = {"locked": bool(lock), "lineup": bool(lu), "at": cur["at"], "al_prev": al_prev, "al_chg": al_chg}
                     an["first"] = first
                     if first_old:

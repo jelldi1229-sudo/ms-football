@@ -581,7 +581,7 @@ class Factor:
         return {"g": self.grp, "t": self.text, "s": round(self.side, 3), "o": round(self.tot, 3), "d": round(self.draw, 3)}
 
 
-LU_MODE = os.environ.get("LU_V2", "2")   # 12-20 사용자 허락: 2(핵심 선수만, 대신 뛰는 선수와 비교)가 기본
+LU_MODE = os.environ.get("LU_V2", "4")   # 12-20 사용자 허락: 핵심 선수만, 대신 뛰는 선수와 비교 (4 = 공격포인트 2개+ 공격 핵심 + 붙박이 수비수)
 LU_V2 = LU_MODE in ("1", "2", "3", "4")   # 2: 핵심 선수만 공격 손실에 넣음 / 3: 지금 방식 그대로, 단 핵심(득점 비중 큰 선수·주전 골키퍼)만   # 12-20 시험: 결장 영향을 '90분당 공격 기여(표본 적으면 포지션 평균 쪽으로) − 대체 선수 기여'로 (0=지금)
 C90_PRIOR = {"FWD": 0.30, "MID": 0.12, "DEF": 0.04, "GK": 0.0}
 
