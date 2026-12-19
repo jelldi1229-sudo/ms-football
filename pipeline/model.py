@@ -581,7 +581,8 @@ class Factor:
         return {"g": self.grp, "t": self.text, "s": round(self.side, 3), "o": round(self.tot, 3), "d": round(self.draw, 3)}
 
 
-LU_V2 = os.environ.get("LU_V2", "0") == "1"   # 12-20 시험: 결장 영향을 '90분당 공격 기여(표본 적으면 포지션 평균 쪽으로) − 대체 선수 기여'로 (0=지금)
+LU_MODE = os.environ.get("LU_V2", "0")
+LU_V2 = LU_MODE in ("1", "2", "3")   # 2: 핵심 선수만 공격 손실에 넣음 / 3: 지금 방식 그대로, 단 핵심(득점 비중 큰 선수·주전 골키퍼)만   # 12-20 시험: 결장 영향을 '90분당 공격 기여(표본 적으면 포지션 평균 쪽으로) − 대체 선수 기여'로 (0=지금)
 C90_PRIOR = {"FWD": 0.30, "MID": 0.12, "DEF": 0.04, "GK": 0.0}
 
 
@@ -608,6 +609,13 @@ def lu_v2(missing, xi, reg, wq, gpg):
             de *= 0.5
         dfl += de
         rows.append((q, r, d, de))
+    if LU_MODE == "2":   # 핵심 선수만 (기여 차이 6%+ 또는 주전 골키퍼)
+        core = [x for x in rows if x[2] >= 0.06 or (x[0].get("pos") == "GK" and x[3] >= 0.04)]
+        att = sum(x[2] for x in core); dfl = sum(x[3] for x in core)
+    if LU_MODE == "3":   # 지금 계산식 그대로, 단 핵심만: 득점 비중 15%+ 이거나 주전 골키퍼
+        core = [x for x in rows if x[0].get("gshare", 0) >= 0.15 or (x[0].get("pos") == "GK" and x[0].get("share_r", 0) >= 0.6)]
+        att = sum(imp_att(x[0]) * wq(x[0]) for x in core); dfl = sum(imp_def(x[0]) * wq(x[0]) for x in core)
+        rows = [(x[0], x[1], imp_att(x[0]) * wq(x[0]) if x in core else 0.0, x[3]) for x in rows]
     return max(att, 0.0), dfl, rows
 
 
