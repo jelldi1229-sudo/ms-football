@@ -582,7 +582,7 @@ class Factor:
 
 
 LU_MODE = os.environ.get("LU_V2", "2")   # 12-20 사용자 허락: 2(핵심 선수만, 대신 뛰는 선수와 비교)가 기본
-LU_V2 = LU_MODE in ("1", "2", "3")   # 2: 핵심 선수만 공격 손실에 넣음 / 3: 지금 방식 그대로, 단 핵심(득점 비중 큰 선수·주전 골키퍼)만   # 12-20 시험: 결장 영향을 '90분당 공격 기여(표본 적으면 포지션 평균 쪽으로) − 대체 선수 기여'로 (0=지금)
+LU_V2 = LU_MODE in ("1", "2", "3", "4")   # 2: 핵심 선수만 공격 손실에 넣음 / 3: 지금 방식 그대로, 단 핵심(득점 비중 큰 선수·주전 골키퍼)만   # 12-20 시험: 결장 영향을 '90분당 공격 기여(표본 적으면 포지션 평균 쪽으로) − 대체 선수 기여'로 (0=지금)
 C90_PRIOR = {"FWD": 0.30, "MID": 0.12, "DEF": 0.04, "GK": 0.0}
 
 
@@ -609,6 +609,18 @@ def lu_v2(missing, xi, reg, wq, gpg):
             de *= 0.5
         dfl += de
         rows.append((q, r, d, de))
+    if LU_MODE == "4":   # 2 + 실제 공격포인트 2개+ 있어야 공격 핵심, 붙박이 수비수(최근 80%+ 선발)를 자주 안 뛰던 선수가 메우면 수비 핵심
+        core = []
+        for x in rows:
+            q, r = x[0], x[1]
+            if q.get("pos") == "GK" and x[3] >= 0.04:
+                core.append(x)
+            elif x[2] >= 0.06 and (q.get("g", 0) + q.get("a", 0)) >= 2:
+                core.append(x)
+            elif q.get("pos") == "DEF" and q.get("share_r", 0) >= 0.8 and (r is None or max(r.get("share", 0), r.get("share_r", 0)) < 0.4):
+                core.append((q, r, 0.0, 0.05 * q.get("share_r", 0) * wq(q)))
+        rows = [next((c for c in core if c[0] is x[0]), (x[0], x[1], 0.0, 0.0)) for x in rows]
+        att = sum(x[2] for x in core); dfl = sum(x[3] for x in core)
     if LU_MODE == "2":   # 핵심 선수만 (기여 차이 6%+ 또는 주전 골키퍼)
         core = [x for x in rows if x[2] >= 0.06 or (x[0].get("pos") == "GK" and x[3] >= 0.04)]
         att = sum(x[2] for x in core); dfl = sum(x[3] for x in core)
@@ -800,12 +812,17 @@ def analyze(m, book, R, absent_src, now, play=None):
         sgn = 1 if side == "h" else -1
         key_missing = sorted(missing, key=lambda q: imp_att(q) + imp_def(q), reverse=True)
         if LU_V2 and missing:
-            core = [r_ for r_ in lrows if r_[2] >= 0.06 or (r_[0].get("pos") == "GK" and r_[3] >= 0.04)]
+            core = [r_ for r_ in lrows if r_[2] > 0 or r_[3] > 0] if LU_MODE == "4" else [r_ for r_ in lrows if r_[2] >= 0.06 or (r_[0].get("pos") == "GK" and r_[3] >= 0.04)]
             rest = [r_ for r_ in lrows if r_ not in core]
             why = "확정 라인업에서 빠짐" if confirmed else "결장/제외 예상"
             def one(r_):
                 q, r, d, de = r_
-                t = f"{q['name']}(시즌 {q.get('g', 0)}골 {q.get('a', 0)}도움, 90분당 {c90(q):.2f})"
+                if q.get("pos") == "GK":
+                    t = f"{q['name']}(주전 골키퍼)"
+                elif d < 0.02 and de > 0:
+                    t = f"{q['name']}(붙박이 수비수, 최근 선발 {round(q.get('share_r', 0) * 100)}%)"
+                else:
+                    t = f"{q['name']}(시즌 {q.get('g', 0)}골 {q.get('a', 0)}도움, 90분당 {c90(q):.2f})"
                 return t + (f" ↔ 대신 {r['name']}({c90(r):.2f})" if r is not None else "")
             if core:
                 txt = f"{nm} 핵심 {len(core)}명 {why}: " + ", ".join(one(r_) for r_ in core[:3])
