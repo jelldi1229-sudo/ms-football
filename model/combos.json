@@ -1,5 +1,5 @@
 {
- "at": "2026-12-19 13:07",
+ "at": "2026-12-19 13:12",
  "upcoming": [
   {
    "kind": "two",
@@ -195,7 +195,7 @@
      "line": null,
      "od": 1.43,
      "fin": 0.689,
-     "lineup": false,
+     "lineup": true,
      "day": "2026-12-20"
     },
     {
@@ -239,7 +239,7 @@
      "line": null,
      "od": 1.43,
      "fin": 0.689,
-     "lineup": false,
+     "lineup": true,
      "day": "2026-12-20"
     },
     {
@@ -300,7 +300,7 @@
      "line": null,
      "od": 1.43,
      "fin": 0.689,
-     "lineup": false,
+     "lineup": true,
      "day": "2026-12-20"
     },
     {
