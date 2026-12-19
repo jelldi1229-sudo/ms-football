@@ -206,6 +206,7 @@ export default {
   async scheduled(ev, env, ctx) {
     ctx.waitUntil(tick(env));
     ctx.waitUntil(luTick(env).catch(e => console.log("라인업 확인 실패", e && e.message)));
+    ctx.waitUntil(favLu(env).catch(e => console.log("즐겨찾기 라인업 알림 실패", e && e.message)));
   },
 };
 
@@ -393,4 +394,52 @@ async function luTick(env) {
   L.last = now;
   L.log = [{ at: new Date(now).toISOString(), why, code: res.status }, ...(L.log || [])].slice(0, 20);
   await env.KV.put("lu", JSON.stringify(L));
+}
+
+// ── 즐겨찾기 경기 라인업 확정 알림 (12-19 사용자 요청): 킥오프 90분 전 ~ 킥오프 사이, 1분마다
+//  ① 사이트 갱신이 이미 라인업으로 고정했거나(luwatch lu) ② ESPN 선발 22명 ③ FotMob 라인업 종류가 '확정'이면
+//  그 경기를 즐겨찾기한 폰에 "라인업 확정 ✅" 한 번만 보냄. 보낸 경기만 저장소에 기록(쓰기 횟수 아끼기).
+async function favLu(env) {
+  const subs = await getSubs(env), now = Date.now(), games = {};
+  for (const s of Object.values(subs)) for (const [eid, g] of Object.entries(s.games || {})) games[eid] = g;
+  const cand = Object.entries(games).filter(([e, g]) => { const k = Date.parse(g.kick); return k && now > k - 90 * 60e3 && now < k; });
+  if (!cand.length) return;
+  const L = (await env.KV.get("flu", "json")) || {};
+  const todo = cand.filter(([e]) => !L[e]).slice(0, 6);
+  if (!todo.length) return;
+  const W = {};
+  try { const r = await fetch(SITE + "data/luwatch.json", { cf: { cacheTtl: 60, cacheEverything: true } }); if (r.ok) for (const g of ((await r.json()).g || [])) W[g.e] = g; } catch (e) {}
+  const hit = [];
+  await Promise.all(todo.map(async ([e, g]) => {
+    const w = W[e], m = (Date.parse(g.kick) - now) / 60e3;
+    let src = w && w.lu ? "사이트" : null;
+    if (!src) {
+      try {
+        const t = await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${g.comp}/summary?event=${e}&_=${Math.floor(now / 60e3)}`, { cf: { cacheTtl: 0 } })).text();
+        if (t.split('"starter":true').length - 1 >= 22) src = "ESPN";
+      } catch (x) {}
+    }
+    if (!src && w && w.u && m <= 75) {
+      try { const lt = await fmType(w.u); if (lt && FM_OK.has(String(lt).toLowerCase())) src = "FotMob"; } catch (x) {}
+    }
+    if (src) hit.push({ e, g, m, src });
+  }));
+  if (!hit.length) return;
+  const v = await vapid(env), plog = [];
+  for (const { e, g, m } of hit) {
+    const msg = { eid: e, title: "라인업 확정 ✅", body: `${g.h} vs ${g.a} · 킥오프 ${Math.max(0, Math.round(m))}분 전`, tag: `${e}-lu`, url: `${SITE}#/g/${e}` };
+    for (const s of Object.values(subs)) {
+      if (!s.games || !s.games[e]) continue;
+      let code = await sendPush(s.sub, msg, v, SITE).catch(() => 0);
+      if (code === 0 || code === 429 || code >= 500) { await sleep(2000); code = await sendPush(s.sub, msg, v, SITE).catch(() => 0); }
+      plog.push({ t: new Date().toISOString(), title: msg.title, body: msg.body, code, host: new URL(s.sub.endpoint).hostname });
+    }
+    L[e] = now;
+  }
+  for (const e of Object.keys(L)) if (now - L[e] > 12 * 3600e3) delete L[e];
+  await env.KV.put("flu", JSON.stringify(L));
+  if (plog.length) {
+    const old = (await env.KV.get("plog", { type: "json" })) || [];
+    await env.KV.put("plog", JSON.stringify([...plog, ...old].slice(0, 30)));
+  }
 }
