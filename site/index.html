@@ -1014,7 +1014,7 @@ const GOBJ={}; let SLIP=LS.get("msf_slip",[]), BETS=LS.get("msf_bets",[]), slipO
 const kday=s=>{const d=kst(s);return d.toISOString().slice(0,10)};
 const bday=s=>new Date(Date.parse(s)+9*3600e3-10*3600e3+864e5).toISOString().slice(0,10); // 회차: 한국 시간 오전 10시 기준, 새벽이 끝나는 날짜로 부름 (17일 낮 ~ 18일 새벽 = 18일 회차, 12-17 사용자 규칙)
 const rlab=d=>{const [y,m,dd]=d.split("-").map(Number);const t=new Date(Date.UTC(y,m-1,dd)),p=new Date(t.getTime()-864e5);return {t:`${m}월 ${dd}일 회차`,r:`${p.getUTCMonth()+1}/${p.getUTCDate()} 낮 ~ ${m}/${dd} 새벽`}};
-const canAdd=g=>g.pick&&g.state==="pre"&&Date.parse(g.kick)>Date.now()&&!(LIVE[g.eid]&&LIVE[g.eid].state!=="pre");
+const canAdd=g=>{if(!g.pick)return false;const L=LIVE[g.eid],st=L&&L.state||g.state;if(st==="post")return false;return st==="in"||Date.now()<Date.parse(g.kick)+3*3600e3}; // 12-19 사용자: 경기 시작 뒤에도 끝나기 전까지 담기 (끝난 경기·킥오프 3시간 넘은 경기는 안 됨)
 // ── 적정 배당 (12-18): 최종 확률(모델 점수표 + 배당에 맞춘 점수표 반반)로 계산한 '본전 배당'.
 //    받은 배당이 이보다 높으면 우리 확률로는 이득. 칸을 누르고 베트맨 배당을 넣으면 기대 수익을 계산.
 const fOdd=(w,l)=>w>0?Math.min(99,1+l/w):99;
@@ -1070,7 +1070,7 @@ function paintSlip(){
   const n=SLIP.length, od=slipOd(SLIP);
   let h=`<div class="sbar" onclick="slipOpen=!slipOpen;paintSlip()"><span>선택 경기 <b>${n}</b>개${n?` · 합계 배당 <b>${od?od.toFixed(2):"–"}</b>`:""}</span><span class="sarr">${slipOpen?"▼":"▲"}</span></div>`;
   if(slipOpen){
-    if(!n) h+=`<div class="spanel"><div class="small" style="padding:6px 2px">경기 카드의 <b>＋ 담기</b>를 눌러 픽을 담아 보세요. 시작 전 경기만 담을 수 있어요.</div></div>`;
+    if(!n) h+=`<div class="spanel"><div class="small" style="padding:6px 2px">경기 카드의 <b>＋ 담기</b>를 눌러 픽을 담아 보세요. 경기가 끝나기 전까지 담을 수 있어요.</div></div>`;
     else{
       const days=new Set(SLIP.map(L=>bday(L.kick)));
       h+=`<div class="spanel">${SLIP.slice().sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick)).map(L=>{const d=kst(L.kick);return `<div class="sleg"><div><div class="small">${d.getUTCMonth()+1}/${d.getUTCDate()} ${hm(L.kick)} · ${esc(L.compKo)} · ${esc(sn(L.h))} - ${esc(sn(L.a))}</div><div><b>${esc(L.mkt)} ${esc(sLab(L.label))}</b> <small style="color:var(--mute)">${pct(L.fin)}</small>${L.w==="n"?` <span class="stag">지금 판단</span>`:""}${L.rec?` <span class="stag r">추천</span>`:""}</div></div><b class="sod">${L.od?L.od.toFixed(2):"–"}</b><button class="sx" onclick="rmLeg('${L.eid}',event)" aria-label="빼기">✕</button></div>`}).join("")}
