@@ -499,6 +499,8 @@ def val_ok(p, comp):
 # 12-19 2차: 이름 맞추기 추가 규칙 + 예상 라인업 교차 확인을 넣은 뒤, 그 전에 고정된 예정 경기 전부를 한 번 더 다시 봄 (사용자 지시)
 REPICK2_CUT = "12-19 04:30"     # 이 시각 전에 고정된 첫 픽만
 REPICK2_WHY = "12-19 예상 라인업 교차 확인·선수 이름 맞추기 고친 뒤 다시 분석"
+REPICK3_CUT = "12-20 01:30"     # 12-20 사용자 지시: 결장 계산(핵심 선수만, 대신 뛰는 선수와 비교)을 바꾼 뒤 예정 경기 첫 픽 한 번 다시 고름
+REPICK3_WHY = "12-20 결장 계산을 바꾼 뒤 다시 분석 (핵심 선수만 반영, 대신 뛰는 선수와 비교)"
 try:
     _XS2 = json.load(open(os.path.join(CACHE, "xsrc.json")))
 except Exception:
@@ -582,7 +584,8 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
             # 2차: 다른 출처 자료가 들어왔거나 킥오프 3시간 안이면 한 번
             rep2 = bool(pk and pk.get("first") and not pk.get("repicked2") and (pk["first"].get("at") or "") < REPICK2_CUT
                         and (eid in _XS2 or (kick - now).total_seconds() <= 30 * 3600))
-            if not started and (redo or rep or rep2 or not (pk and pk.get("locked"))):
+            rep3 = bool(pk and pk.get("first") and not pk.get("repicked3") and (pk["first"].get("at") or "") < REPICK3_CUT)
+            if not started and (redo or rep or rep2 or rep3 or not (pk and pk.get("locked"))):
                 try:
                     an = MD.analyze(m, book, R, absent_src, now)
                     n_an += 1
@@ -627,6 +630,15 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                             print("   첫 픽 다시 고름(2차)", m["h"]["name"], "-", m["a"]["name"], first.get("label"), "→", cur.get("label"))
                             first = dict(cur, re=REPICK2_WHY)
                         old = dict(old, sub=None)
+                    if rep3 and first and p.get("has_odds") and pick_key(first) != pick_key(cur):
+                        if first_old and pick_key(first_old) == pick_key(cur):
+                            first, first_old = dict(first_old), None
+                            print("   첫 픽 원래대로(3차)", m["h"]["name"], "-", m["a"]["name"], first.get("label"))
+                        else:
+                            first_old = first_old or dict(first)
+                            print("   첫 픽 다시 고름(3차)", m["h"]["name"], "-", m["a"]["name"], first.get("label"), "→", cur.get("label"))
+                            first = dict(cur, re=REPICK3_WHY)
+                        old = dict(old, sub=None)
                     if not first and p.get("has_odds") and (kick - now).total_seconds() <= 48 * 3600:
                         first = dict(cur)
                     # 첫 픽이 지금 픽과 같으면 그 픽을 받쳐준 갈래를 최신으로 맞춰 둠 (추천 탭용, 표시 전용)
@@ -649,6 +661,8 @@ def run(ms, R, absent_src, book, days=(-1, 0, 1, 2)):
                         picks[eid]["repicked"] = True
                     if rep2 or (pk and pk.get("repicked2")):
                         picks[eid]["repicked2"] = True
+                    if rep3 or (pk and pk.get("repicked3")):
+                        picks[eid]["repicked3"] = True
                     an["pick_state"] = {"locked": bool(lock), "lineup": bool(lu), "at": cur["at"], "al_prev": al_prev, "al_chg": al_chg}
                     an["first"] = first
                     if first_old:
