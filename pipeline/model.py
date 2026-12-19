@@ -581,6 +581,36 @@ class Factor:
         return {"g": self.grp, "t": self.text, "s": round(self.side, 3), "o": round(self.tot, 3), "d": round(self.draw, 3)}
 
 
+LU_V2 = os.environ.get("LU_V2", "0") == "1"   # 12-20 시험: 결장 영향을 '90분당 공격 기여(표본 적으면 포지션 평균 쪽으로) − 대체 선수 기여'로 (0=지금)
+C90_PRIOR = {"FWD": 0.30, "MID": 0.12, "DEF": 0.04, "GK": 0.0}
+
+
+def c90(q, K=6.0):
+    """90분당 (골 + 0.6×도움). 뛴 시간이 적으면 포지션 평균 쪽으로 당김."""
+    n90 = (q.get("mins") or 0) / 90.0
+    return (q.get("g", 0) + 0.6 * q.get("a", 0) + K * C90_PRIOR.get(q.get("pos"), 0.12)) / (n90 + K)
+
+
+def lu_v2(missing, xi, reg, wq, gpg):
+    """빠진 주전마다 같은 포지션으로 들어온 선수와 짝지어 기여 차이로 공격 손실, 수비는 대체 선수가 자주 뛰던 선수면 절반."""
+    reg_ids = {q["id"] for q in reg}
+    inc = sorted([q for q in xi if q["id"] not in reg_ids], key=c90, reverse=True)
+    att = dfl = 0.0; rows = []
+    for q in sorted(missing, key=c90, reverse=True):
+        r = next((x for x in inc if x.get("pos") == q.get("pos")), None) or (inc[0] if inc else None)
+        if r is not None:
+            inc.remove(r)
+        rc = c90(r) if r is not None else C90_PRIOR.get(q.get("pos"), 0.12) * 0.8
+        d = (c90(q) - rc) * 0.9 / max(gpg, 0.6) * wq(q)
+        att += d
+        de = 0.05 * q.get("share_r", 0) * POSW_DEF[q["pos"]] * wq(q)
+        if r is not None and (r.get("share", 0) >= 0.4 or r.get("share_r", 0) >= 0.4):
+            de *= 0.5
+        dfl += de
+        rows.append((q, r, d, de))
+    return max(att, 0.0), dfl, rows
+
+
 REPL_K = float(os.environ.get("REPL_K", "0"))   # 12-19 시험: 빠진 주전 자리에 들어온 선수(같은 포지션)의 몫을 이만큼 빼 줌 (0=지금처럼 안 뺌)
 GOAL_K = float(os.environ.get("GOAL_K", "1.03"))   # 12-16 사용자 허락: 기대 골 3% 올림 (시험 추천 기준 +0.6→+2.5%, 앞뒤 기간 다 나음)
 GOAL_MKT = float(os.environ.get("GOAL_MKT", "0"))
@@ -747,8 +777,11 @@ def analyze(m, book, R, absent_src, now, play=None):
                 mm = [q for q in missing if q.get("pos") == ps]; ii = [q for q in inc if q.get("pos") == ps]
                 att_loss += max(0.0, sum(imp_att(q) * wq(q) for q in mm) - REPL_K * sum(imp_att(q) for q in ii))
                 def_loss += max(0.0, sum(imp_def(q) * wq(q) for q in mm) - REPL_K * sum(imp_def(q) for q in ii))
+        lrows = None
+        if LU_V2:
+            att_loss, def_loss, lrows = lu_v2(missing, xi, reg, wq, tg / max(len(lineups), 1))
         # 결장자 중 주전이 아닌데 득점 비중이 큰 선수(교체 자원 득점원)
-        for x in abs_list:
+        for x in ([] if LU_V2 else abs_list):
             q = x.get("q")
             if q and q["id"] not in {r["id"] for r in reg} and q["gshare"] >= 0.12:
                 att_loss += 0.25 * q["gshare"] * 0.5
@@ -758,7 +791,26 @@ def analyze(m, book, R, absent_src, now, play=None):
         nm = hn if side == "h" else an
         sgn = 1 if side == "h" else -1
         key_missing = sorted(missing, key=lambda q: imp_att(q) + imp_def(q), reverse=True)
-        if key_missing and (att_loss + def_loss) >= 0.03:
+        if LU_V2 and missing:
+            core = [r_ for r_ in lrows if r_[2] >= 0.06 or (r_[0].get("pos") == "GK" and r_[3] >= 0.04)]
+            rest = [r_ for r_ in lrows if r_ not in core]
+            why = "확정 라인업에서 빠짐" if confirmed else "결장/제외 예상"
+            def one(r_):
+                q, r, d, de = r_
+                t = f"{q['name']}(시즌 {q.get('g', 0)}골 {q.get('a', 0)}도움, 90분당 {c90(q):.2f})"
+                return t + (f" ↔ 대신 {r['name']}({c90(r):.2f})" if r is not None else "")
+            if core:
+                txt = f"{nm} 핵심 {len(core)}명 {why}: " + ", ".join(one(r_) for r_ in core[:3])
+                if rest:
+                    txt += f" · 나머지 {len(rest)}명({', '.join(r_[0]['name'] for r_ in rest[:3])})은 대신 뛰는 선수와 큰 차이 없음"
+            else:
+                txt = f"{nm} 주전 {len(missing)}명 {why}({', '.join(r_[0]['name'] for r_ in lrows[:4])}) — 대신 뛰는 선수와 기여 차이가 작음"
+            txt += f" → 공격 {att_loss*100:.0f}%↓, 수비 {def_loss*100:.0f}% 약화"
+            if (att_loss + def_loss) >= 0.03 or core:
+                F.append(Factor("라인업", txt, side=-sgn * (att_loss + def_loss), tot=-att_loss * 0.6 + def_loss * 0.6, w=1.2))
+            else:
+                F.append(Factor("라인업", txt, side=-sgn * (att_loss + def_loss), w=0.4))
+        elif key_missing and (att_loss + def_loss) >= 0.03:
             names = ", ".join(f"{q['name']}" + (f"({q['g']}골)" if q.get("g") else "") for q in key_missing[:4])
             why = "확정 라인업에서 빠짐" if confirmed else "결장/제외 예상"
             F.append(Factor("라인업", f"{nm} 주전 {len(missing)}명 {why}: {names} → 공격 {att_loss*100:.0f}%↓, 수비 {def_loss*100:.0f}% 약화",
