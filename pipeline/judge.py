@@ -383,6 +383,31 @@ def judge(d, mh=None):
     return out
 
 
+def c8_info(pk, d, J):
+    """12-20 사용자 허락: 라인업 확정 뒤에만 보여 주는 첫 픽 표시 (실제 경기 기록 기준, c8cond 조건)
+    o1 골 근거 있음(언오버 근거 합 +1 이상) / o2 분석 기대 골이 배당보다 0.25골+ (오버 첫 픽) · w6 근거가 크게 몰린 승(합 0.15+)"""
+    import c8cond as C
+    f = pk.get("first") or {}
+    if not f.get("mkt"):
+        return None
+    an = d.get("an") or {}
+    O = J.get("ou") or {}
+    F = [{"s": x.get("s", 0), "g": x.get("g", ""), "o": x.get("o", 0), "t": x.get("t", "")} for x in an.get("factors") or []]
+    p = {"mkt": f["mkt"], "sel": f["sel"], "line": f.get("line"), "od": f.get("od"), "aligned": f.get("aligned"), "edge": f.get("edge")}
+    k, c = C.conds(p, F, O.get("items") or [], an.get("lam"), O.get("mT"))
+    r = {"lu": bool(pk.get("lineup")), "k": k}
+    if k == "오버":
+        r["o1"] = bool(c.get("1 골 근거 있음(+1 이상)"))
+        if "2 분석 기대 골이 배당보다 0.25+" in c:
+            r["o2"] = bool(c["2 분석 기대 골이 배당보다 0.25+"])
+    if k == "승":
+        r["w6"] = bool(c.get("6 근거가 크게 몰린 승(합 0.15+)"))
+    if k == "플핸":   # 12-20 세 조건(실제 라인업 전·후, 지난 경기 시험) 모두 같은 방향 → 라인업과 상관없이 표시
+        r["p4a"] = bool(c.get("4a 상대가 연승·무패 중"))
+        r["p4c"] = bool(c.get("4c 상대 흐름 주축 빠짐"))
+    return r
+
+
 def run(ms, now):
     try:
         hist = json.load(open(HIST))
@@ -393,6 +418,10 @@ def run(ms, now):
     except Exception:
         mhd = {}
     out = {}
+    try:
+        PK = json.load(open(os.path.join(os.path.dirname(HIST), "picks.json")))
+    except Exception:
+        PK = {}
     up = [m for m in ms if not m.get("done") and now - dt.timedelta(hours=3) < parse_utc(m["date"]) < now + dt.timedelta(days=3)]
     for m in up:
         try:
@@ -406,6 +435,10 @@ def run(ms, now):
         if not J:
             continue
         e = str(m["id"])
+        try:
+            J["c8"] = c8_info(PK.get(e) or {}, d, J)
+        except Exception as ex:
+            print("c8 실패", e, repr(ex)[:80])
         pre = parse_utc(m["date"]) > now
         Hh = hist.setdefault(e, {})
         if pre and J.get("ch"):

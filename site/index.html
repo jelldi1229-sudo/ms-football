@@ -852,10 +852,31 @@ const isUW=p=>{const f=(p&&(p.first||p))||{};return f.mkt==="언오버"&&f.sel==
 const isO35=p=>{const f=p&&(p.first||p);return !!f&&f.mkt==="언오버"&&f.sel==="over"&&(f.line||parseFloat(String(f.label||"").replace(/[^0-9.]/g,""))||0)>=3.5};
 const o35Tag=p=>isO35(p)?`<span class="uwb">오버 3.5 주의 · 시험 24경기 중 7경기 적중</span>`:"";
 // 12-19 그림 4/5 세부 (al4test, 지금 모델 시험 1,633경기): 상성이 같은 쪽이 아닌 4/5는 약하고, 홈·원정만 빠진 4/5·모델이 배당보다 4~8%p 높게 본 4/5는 잘 맞음. 픽은 그대로
+// 12-20 사용자 허락: 라인업 확정 뒤에만 보여 주는 첫 픽 표시 (실제 경기 기록 기준, 서버 judge.json의 c8)
+const c8Of=g=>{const X=JD&&JD.g&&JD.g[String(g.eid)];return (X&&X.c8)||null};
+// 12-20 세 조건(실제 라인업 전·실제 라인업 뒤·지난 경기 1,713개)이 모두 같은 방향인 표시 — 라인업과 상관없이
+const isLgG=g=>!!g&&!g.cup&&COMPS.some(c=>c[0]===g.comp);   // 시험은 리그 경기로만 함 (컵은 방향이 달랐음)
+const okTag=(g,F)=>{const p=g&&g.pick,f=F||(p&&(p.first||p));if(!f||!isLgG(g))return "";const c=c8Of(g);let h="";
+  if(c&&c.k==="플핸"){if(c.p4c)h+='<span class="gdb">상대 흐름 주축 빠짐 · 플핸 잘 맞음</span>';if(c.p4a)h+='<span class="gdb">상대 연승·무패 중 · 플핸 잘 맞음</span>'}
+  if(f.edge!=null&&f.imp!=null){if(f.edge>=0.04&&f.edge<0.08)h+='<span class="gdb">모델이 배당보다 4~8%p 높게 봄</span>';else if(f.edge>=0&&f.edge<0.04)h+='<span class="uwb">배당과 거의 같게 봄 · 근거 약함</span>'}
+  return h};
+const okBox=(g,F)=>{const p=g&&g.pick,f=F||(p&&(p.first||p));if(!f||!okTag(g,f))return "";const c=c8Of(g)||{};const L=[];
+  if(c.p4c)L.push("상대 팀 최근 흐름을 만든 주축 선수가 이번엔 빠진 경기의 플핸: 실제 경기 15경기 80%(+26%), 지난 경기 시험 215경기 67%(+9.3%, 앞 +11 / 뒤 +8)");
+  if(c.p4a)L.push("상대가 연승·무패 중인 경기의 플핸: 실제 경기 10경기 90%(+47%), 지난 경기 시험 193경기 66%(+7.6%, 앞 +1 / 뒤 +13)");
+  if(f.edge>=0.04&&f.edge<0.08)L.push("모델이 배당보다 4~8%p 높게 본 첫 픽: 실제 경기 33경기 73%(+17%), 지난 경기 시험 254경기 67%(+6.9%, 앞 +7 / 뒤 +6)");
+  else if(f.edge>=0&&f.edge<0.04)L.push("모델이 배당과 거의 같게 본(0~4%p) 첫 픽: 실제 경기 31경기 48%(−19%), 지난 경기 시험 435경기 −4.1%");
+  return `<div style="margin:4px 0">${okTag(g,f)}<div style="font-size:11px;opacity:.85;margin-top:3px">${L.map(esc).join("<br>")}<br>라인업 발표 전 실제 경기, 라인업 반영 뒤 실제 경기, 지난 경기 시험 세 가지가 모두 같은 방향이었어요. 픽은 그대로예요.</div></div>`};
+const c8Tag=g=>{const c=c8Of(g);if(!c||!c.lu||!isLgG(g))return "";let h="";
+  if(c.k==="오버"){if(c.o1!=null)h+=c.o1?'<span class="gdb">라인업 뒤 골 근거 있음 · 실제 75%</span>':'<span class="uwb">라인업 뒤 골 근거 없음 · 실제 36%</span>';
+    if(c.o2!=null)h+=c.o2?'<span class="gdb">기대 골이 배당보다 많음 · 실제 80%</span>':'<span class="uwb">기대 골이 배당만큼 · 실제 33%</span>'}
+  if(c.k==="승"&&c.w6)h+='<span class="uwb">근거가 너무 몰린 승 · 라인업 뒤 실제 38%</span>';return h};
+const c8Box=g=>{const c=c8Of(g);if(!c||!c.lu||!c8Tag(g))return "";
+  const t=c.k==="오버"?"첫 픽 오버를 라인업 확정 뒤 분석으로 다시 본 것이에요. 실제 경기(12/12~12/20): 언오버 근거(홈 득점·최근 10경기 골 등)가 오버 쪽이면 16경기 75%, 아니면 11경기 36%. 분석 기대 골이 배당보다 0.25골 이상 많으면 15경기 80%, 아니면 12경기 33%.":"첫 픽 승을 라인업 확정 뒤 분석으로 다시 보니 근거가 한쪽으로 크게 몰려 있어요. 실제 경기(12/12~12/20)에서 이런 승은 8경기 중 3경기만 맞았고(38%) 틀린 5경기 중 4경기가 무승부였어요.";
+  return `<div style="margin:4px 0">${c8Tag(g)} <span style="font-size:11px;opacity:.85">${t} 지난 경기 1,713개 시험에선 차이가 뚜렷하지 않아서 실제 경기 기록으로만 보여 드려요. 픽은 그대로예요.</span></div>`};
 const al4Tag=p=>{const f=p&&(p.first||p);if(!f||f.aligned!==4||!f.pro)return "";
   if(!f.pro.includes("상성"))return `<span class="uwb">상성 반대 주의 · 4/5 시험 96경기 51%</span>`;
   if(!f.pro.includes("홈·원정"))return `<span class="gdb">잘 맞는 4/5 · 시험 126경기 73%</span>`;
-  if(f.edge!=null&&f.edge>=0.04&&f.edge<0.08)return `<span class="gdb">잘 맞는 4/5 · 시험 66경기 79%</span>`;return ""};
+  return ""};   // 12-20 모델−배당 4~8%p는 모든 픽에 붙는 okTag로 옮김
 const uwTag=p=>isUW(p)?`<span class="uwb">언더 주의 · 4골+ ${Math.round(p.g4*100)}%</span>`:"";
 function subTag(x){return x&&x.res!=null?(x.res>0?`<span class="res h">적중</span>`:x.res<0?`<span class="res m">미적중</span>`:`<span class="res p">적특</span>`):""}
 function subRow(p){const x=p&&p.sub;if(!x)return "";return `<div class="pkrow"><span class="sbk"><em>서브</em>${esc(x.mkt)} ${esc(sLab(x.label))} <b>${(+x.od).toFixed(2)}</b></span>${subTag(x)}</div>`}
@@ -864,7 +885,7 @@ function gameCard(g,my){
   return `<div class="gc${my?" mygc":""}" role="button" tabindex="0" onclick="location.hash='#/g/${g.eid}'"><button class="cbell${on?" on":""}" data-bell="${g.eid}" aria-label="골 알림·My게임" onclick="toggleGoal('${g.eid}',event)">${BELL}</button><div class="row">${statusCell(g)}
         <div class="tm l"><div class="tmn"><b>${esc(sn(g.h.ko))}</b>${rkTag(g,"h")}</div>${img(g.h)}</div>${scoreCell(g)}
         <div class="tm">${img(g.a)}<div class="tmn"><b>${esc(sn(g.a.ko))}</b>${rkTag(g,"a")}</div></div></div>
-        ${g.pick?`<div class="pkrow">${pickChip(g.pick,false,g)}${uwTag(g.pick)}${o35Tag(g.pick)}${al4Tag(g.pick)}${wxTag(g)}${motTag(g)}${g.cup&&g.state==="pre"&&!g.pick.lineup?'<span class="uwb">주전 쉬게 할 수도</span>':''}</div>${subRow(g.pick)}${nowRow(g.pick,g)}${addRow(g)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
+        ${g.pick?`<div class="pkrow">${pickChip(g.pick,false,g)}${uwTag(g.pick)}${o35Tag(g.pick)}${al4Tag(g.pick)}${okTag(g)}${c8Tag(g)}${wxTag(g)}${motTag(g)}${g.cup&&g.state==="pre"&&!g.pick.lineup?'<span class="uwb">주전 쉬게 할 수도</span>':''}</div>${subRow(g.pick)}${nowRow(g.pick,g)}${addRow(g)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
 }
 // 12-20 사용자: 진행 중 → 예정 → 끝난 경기 순서, 각각 시작 시간 순 (리그 묶음 안, 묶음끼리도 같은 순서)
 const isLiveG=g=>{const L=LIVE[g.eid];return L?L.state==="in":g.state==="in"};
@@ -881,7 +902,7 @@ function cupSum(){const C=(RJ&&RJ.cup)||{};const a=C.all||{n:0};const T=(C.test&
   <div class="cupst"><div><small>이번 시즌 (12/15부터)</small><b>${a.n?pctR(a.rate):"0경기"}</b>${a.n?`<small>${a.n}경기 ${a.hit}적중</small>`:""}</div><div><small>지난 경기 시험</small><b>${pctR(T[1])}</b><small>${T[0]}경기</small></div></div>
   <div class="cupw">하부리그 팀은 자료가 적고, 주전을 쉬게 하는 경우가 많아 리그보다 덜 맞아요.</div></div>`}
 async function renderList(){
-  try{await STD_P}catch(e){} try{await WX_P}catch(e){} try{await MOT_P}catch(e){}
+  try{await STD_P}catch(e){} try{await WX_P}catch(e){} try{await MOT_P}catch(e){} try{await JD_P}catch(e){}
   if(!BT){try{BT=(await J("data/record.json")).backtest||{}}catch(e){BT={}}}
   if(!RJ){try{RJ=await J("data/record.json")}catch(e){RJ={}}}
   const D=await loadDay(cur);
@@ -1759,6 +1780,7 @@ async function renderGame(eid){
    ${(()=>{const X=JD&&JD.g&&JD.g[String(G.eid)],c=X&&X.ch;if(!c)return "";const r=jdRel(F,c,X)||{};return `<div style="font-size:11.5px;margin:2px 0 4px;color:#DCE5FA">분석 흐름 픽: <b style="color:#F5C518">${esc(c.label)}</b>${c.od?" "+(+c.od).toFixed(2):""} · ${esc(r.k==="same"?"메인과 같음":r.k==="near"?"같은 팀 쪽, 형태만 다름":r.k==="opp"?"메인과 반대":"다른 종류(둘 다 맞을 수도)")}</div>`})()}
    ${F.re&&an.first_old?`<div style="font-size:11px;margin:2px 0 4px;color:#F5C518">다시 고른 첫 픽 — ${esc(/^12-20/.test(F.re)?"12/20 결장 계산을 바꾼 뒤(핵심 선수만 반영, 대신 뛰는 선수와 비교) 다시 골랐어요.":"12/19 선수 이름 맞추기 오류로 예상 선발을 결장으로 잘못 봐서, 고치고 예상 라인업을 여러 곳과 맞춰 본 뒤 다시 골랐어요.")} 원래 픽: ${esc(an.first_old.mkt)} · ${esc(an.first_old.label)}${an.first_old.od?" ("+(+an.first_old.od).toFixed(2)+")":""}</div>`:""}
    ${al4Tag(F)?`<div style="margin:4px 0">${al4Tag(F)} <span style="font-size:11px;opacity:.85">${F.pro.includes("상성")?"그림 4/5 중 이런 경우는 지난 경기 시험에서 다른 4/5보다 잘 맞았어요.":"그림 4/5인데 상성(맞대결)만 같은 쪽이 아니에요. 지난 경기 시험에서 이런 4/5는 96경기 중 51%만 맞았어요(수익 −16%). 픽은 그대로예요."}</span></div>`:""}
+   ${okBox(G,F)}${c8Box(G)}
    ${isO35(F)?`<div style="margin:4px 0"><span class="uwb">오버 3.5 주의</span> <span style="font-size:11px;opacity:.85">지금 모델로 지난 경기를 다시 봤을 때 오버 3.5 픽은 24경기 중 7경기만 맞았어요 (29%).</span></div>`:""}
    ${F.luck&&F.luck.y&&F.res!=null&&F.res<0?`<div class="lkwhy"><b>억까</b> — 아래 '결과 복기'에 이유가 있어요</div>`:""}
    <div class="meta"><span>최종 확률 <b>${pct(F.fin!=null?F.fin:F.p)}</b></span><span>모델 ${pct(F.p)}</span>${F.imp!=null?`<span>배당 ${pct(F.imp)}</span><span>모델−배당 ${sgn(Math.round(F.edge*1000)/10)}%p</span>`:`<span>배당 없음(모델만)</span>`}${F.gap!=null?`<span>모델 기대값의 라인 대비 ${sgn(F.gap)}골</span>`:""}</div>
