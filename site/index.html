@@ -1739,7 +1739,7 @@ function wdlBar(an,small){const x=(an.markets||{}).x12||{},p=x.p||[];if(p.length
   const q=x.imp&&x.imp.length===3?p.map((v,i)=>(v+x.imp[i])/2):p,t=q[0]+q[1]+q[2],v=q.map(z=>Math.round(z/t*100));
   const lab=[sn(G.h.ko)+" 승","무",sn(G.a.ko)+" 승"];
   return `<div class="pwdl${small?" sm":""}"><div class="wt">${small?"경기 전 승·무·패 확률":"승·무·패 확률"}</div><div class="wb">${v.map((z,i)=>`<i class="c${i}" style="width:${z}%"></i>`).join("")}</div><div class="wl">${v.map((z,i)=>`<span class="c${i}"><b>${z}%</b>${esc(lab[i])}</span>`).join("")}</div></div>`}
-async function renderGame(eid){
+async function renderGame(eid){if(window._h2hE!==eid){H2HV="all";window._h2hE=eid}
   try{await PKO_P}catch(e){} try{await STD_P}catch(e){} try{await WX_P}catch(e){} try{await MOT_P}catch(e){} try{await MH_P}catch(e){} try{await JD_P}catch(e){}
   G=await J("data/g/"+eid+".json"); const an=G.an, p=an.pick, mk=an.markets; if(isApp())pushPrep();
   const L=LIVE[eid]; const stt=an.pick_state||{};
@@ -1936,6 +1936,14 @@ async function htFill(first){if(!G||!G.an||!G.an.lam)return;const box=document.g
    ${tl(`같은 전반 점수 · ${esc(G.compKo)}`,tC)}${tl("같은 전반 점수 · 18개 대회 전체",tA)}
    <div class="small" style="margin-top:6px;color:var(--mute)">경기 전 기대 득점(${lam.h} : ${lam.a})의 후반 몫으로 남은 골을 계산했어요. 지난 경기 1,607개 시험에서 같은 전반 점수 평균표보다 승무패를 더 잘 맞혔어요. 2.5골은 계산과 평균표의 중간값이에요. 첫 픽·추천에는 안 들어가요.</div></div>`}
 function updateGameScore(){if(!G)return;htFill(false);lsFill(false);const L=LIVE[G.eid];if(L&&L.state!=="pre"){const e=document.getElementById("gscore");if(e)e.innerHTML=`<div class="big n" style="${L.state==="in"?"color:var(--red)":""}">${L.score.h} : ${L.score.a}</div><div class="small">${esc(stKo(liveDetail(L)))}</div>`}}
+// 12-21 사용자: 맞대결 기록을 홈·원정 나눠 보기 (전체 / 이 경기 홈팀이 홈일 때 / 원정팀이 홈일 때)
+let H2HV="all",H2HL=[];
+function h2hBody(){const L=H2HL.filter(m=>H2HV==="all"||(H2HV==="h"?m.hh:!m.hh));if(!L.length)return `<div class="small" style="margin:6px 0">이 조건의 맞대결 기록이 없어요.</div>`;
+  let w=0,d=0,l=0,gf=0,ga=0,o=0,b=0;L.forEach(m=>{const [x,y]=m.s.split("-").map(Number);const f=m.hh?x:y,a=m.hh?y:x;gf+=f;ga+=a;if(f>a)w++;else if(f<a)l++;else d++;if(x+y>=3)o++;if(x>0&&y>0)b++});
+  const n=L.length,where=H2HV==="all"?"전체":H2HV==="h"?`${esc(sn(G.h.ko))} 홈에서`:`${esc(sn(G.a.ko))} 홈에서`;
+  return `<div class="small" style="margin:6px 0"><b>${where} ${n}경기</b> · ${esc(sn(G.h.ko))} 기준 ${w}승 ${d}무 ${l}패 · 득 ${gf} 실 ${ga} · 경기당 ${((gf+ga)/n).toFixed(1)}골 · 2.5골 이상 ${o}회 · 양팀 득점 ${b}회</div>
+   <table><tr><th>날짜</th><th>대회</th><th class="l">경기</th><th></th></tr>${L.map(m=>{const hw=+m.s.split("-")[0],aw=+m.s.split("-")[1];const me=m.hh?hw-aw:aw-hw;return `<tr><td>${m.d}</td><td>${esc(m.c)}</td><td class="l">${esc(m.hn)} ${m.s} ${esc(m.an)}</td><td>${wdlChip(me>0?"W":me<0?"L":"D")}</td></tr>`}).join("")}</table><div class="note">결과 표시는 ${esc(G.h.ko)} 기준</div>`}
+function h2hF(v){H2HV=v;const b=document.getElementById("h2hbox");if(b)b.innerHTML=h2hBody();document.querySelectorAll("#h2hsw a").forEach(a=>a.classList.toggle("on",a.dataset.v===v))}
 function secH2H(an){
   const x=an.h2h; let h=`<div class="card pad"><h2>상성</h2>`;
   if(x.n){h+=`<dl class="kv"><dt>최근 10년</dt><dd><b>${esc(G.h.ko)}</b> 기준 ${recStr(x.rec)} · ${x.n}경기 · 경기당 ${((x.rec.gf+x.rec.ga)/x.n).toFixed(1)}골 · 2.5골 이상 ${x.rec.o25}회 · 양팀 득점 ${x.rec.btts}회</dd>
@@ -1947,7 +1955,7 @@ function secH2H(an){
    <tr><td class="l">${esc(G.h.ko)}</td><td>${st.h.kind}</td><td>${st.h.pos}%</td><td>${st.h.sh}</td><td>${st.h.sa}</td><td>${st.vs_a?`${st.vs_a.kind} 상대 ${recStr(st.vs_a)}`:"–"}</td></tr>
    <tr><td class="l">${esc(G.a.ko)}</td><td>${st.a.kind}</td><td>${st.a.pos}%</td><td>${st.a.sh}</td><td>${st.a.sa}</td><td>${st.vs_h?`${st.vs_h.kind} 상대 ${recStr(st.vs_h)}`:"–"}</td></tr></table>
    ${st.recent?`<div class="small" style="margin-top:4px">최근 맞대결 ${st.recent.n}경기 평균: ${esc(G.h.ko)} 점유율 ${st.recent.pos_h}%, 슈팅 ${st.recent.sh_h} 대 ${st.recent.sh_a}</div>`:""}`}
-  if(x.list&&x.list.length){h+=`<h3>맞대결 기록</h3><table><tr><th>날짜</th><th>대회</th><th class="l">경기</th><th></th></tr>${x.list.map(m=>{const hw=+m.s.split("-")[0],aw=+m.s.split("-")[1];const me=m.hh?hw-aw:aw-hw;return `<tr><td>${m.d}</td><td>${esc(m.c)}</td><td class="l">${esc(m.hn)} ${m.s} ${esc(m.an)}</td><td>${wdlChip(me>0?"W":me<0?"L":"D")}</td></tr>`}).join("")}</table><div class="note">결과 표시는 ${esc(G.h.ko)} 기준</div>`}
+  if(x.list&&x.list.length){H2HL=x.list;h+=`<h3>맞대결 기록</h3><div class="subtabs kindsw" id="h2hsw">${[["all","전체"],["h",esc(sn(G.h.ko))+" 홈"],["a",esc(sn(G.a.ko))+" 홈"]].map(t=>`<a role="button" data-v="${t[0]}" class="${H2HV===t[0]?"on":""}" onclick="h2hF('${t[0]}')">${t[1]}</a>`).join("")}</div><div id="h2hbox">${h2hBody()}</div>`}
   return h+`</div>`;
 }
 function secFlow(an){
