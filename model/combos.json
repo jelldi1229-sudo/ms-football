@@ -1,5 +1,5 @@
 {
- "at": "2026-12-20 22:06",
+ "at": "2026-12-20 22:12",
  "upcoming": [
   {
    "kind": "two",
@@ -80,7 +80,7 @@
      "line": -0.5,
      "od": 1.77,
      "fin": 0.545,
-     "lineup": false,
+     "lineup": true,
      "day": "2026-12-21"
     }
    ],
@@ -151,7 +151,7 @@
      "line": -0.5,
      "od": 1.77,
      "fin": 0.545,
-     "lineup": false,
+     "lineup": true,
      "day": "2026-12-21"
     },
     {
@@ -317,7 +317,7 @@
      "line": -0.5,
      "od": 1.77,
      "fin": 0.545,
-     "lineup": false,
+     "lineup": true,
      "day": "2026-12-21"
     },
     {
@@ -439,7 +439,7 @@
      "line": -0.5,
      "od": 1.77,
      "fin": 0.545,
-     "lineup": false,
+     "lineup": true,
      "day": "2026-12-21"
     },
     {
@@ -2712,7 +2712,8 @@
      "fin": 0.694,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "3-0"
+     "score": "3-0",
+     "res": 1
     },
     {
      "bk": false,
@@ -2778,7 +2779,8 @@
      "fin": 0.694,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "3-0"
+     "score": "3-0",
+     "res": 1
     },
     {
      "bk": false,
@@ -2842,7 +2844,8 @@
      "fin": 0.694,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "3-0"
+     "score": "3-0",
+     "res": 1
     },
     {
      "bk": false,
@@ -3031,7 +3034,7 @@
      "fin": 0.535,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "0-1"
     },
     {
      "bk": false,
@@ -3077,7 +3080,7 @@
      "fin": 0.535,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "0-1"
     },
     {
      "bk": false,
