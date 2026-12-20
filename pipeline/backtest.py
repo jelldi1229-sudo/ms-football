@@ -23,8 +23,9 @@ def _jd(an):
     try:
         import judge as JD
         J = JD.judge({"h": {"ko": "홈"}, "a": {"ko": "원정"}, "an": an}) or {}
-        return {"f": [[round(f.get("s") or 0, 4), f.get("g")] for f in an.get("factors") or []],
-                "ou": [[i["d"], 1 if i.get("ref") else 0] for i in (J.get("ou") or {}).get("items") or []]}
+        O = J.get("ou") or {}
+        return {"f": [[round(f.get("s") or 0, 4), f.get("g"), round(f.get("o") or 0, 4), (f.get("t") or "")[:120]] for f in an.get("factors") or []],
+                "ou": [[i["d"], 1 if i.get("ref") else 0, (i.get("t") or "")[:60]] for i in O.get("items") or []], "mT": O.get("mT")}
     except Exception as e:
         print("jd 실패", e)
         return None

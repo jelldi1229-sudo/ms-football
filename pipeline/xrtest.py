@@ -19,8 +19,8 @@ def run(r, force_e=False):
     M = MD.score_matrix(lh, la)
     mk = MD.markets(M, lh, la, o)
     an = {"lam": lam, "markets": mk, "fair": MD.fair_table(M, mk),
-          "factors": [{"s": s, "g": g, "t": g} for s, g in r["jd"]["f"]]}
-    _ITEMS[:] = [{"t": "", "d": d, "ref": rf} for d, rf in r["jd"]["ou"]]
+          "factors": [{"s": x[0], "g": x[1], "t": x[1]} for x in r["jd"]["f"]]}
+    _ITEMS[:] = [{"t": "", "d": x[0], "ref": x[1]} for x in r["jd"]["ou"]]
     if force_e:
         JD.SIDE_T = 9
     try:
@@ -60,7 +60,7 @@ for r in rows:
     if not J or "s1" not in J:
         continue
     s1 = J["s1"]
-    fs = [s for s, _ in r["jd"]["f"]]
+    fs = [x[0] for x in r["jd"]["f"]]
     wh = sum(s for s in fs if s >= 0.008); wa = sum(-s for s in fs if s <= -0.008)
     base.append({"r": r, "J": J, "side": s1["side"], "diff": abs(s1["p"][0] - s1["p"][2]), "nh": s1["nh"], "na": s1["na"], "wh": wh, "wa": wa,
                  "b": res_of(J, r)})
