@@ -874,7 +874,7 @@ const c8Box=g=>{const c=c8Of(g);if(!c||!c.lu||!c8Tag(g))return "";
   const t=c.k==="오버"?"첫 픽 오버를 라인업 확정 뒤 분석으로 다시 본 것이에요. 실제 경기(12/12~12/20): 언오버 근거(홈 득점·최근 10경기 골 등)가 오버 쪽이면 16경기 75%, 아니면 11경기 36%. 분석 기대 골이 배당보다 0.25골 이상 많으면 15경기 80%, 아니면 12경기 33%.":"첫 픽 승을 라인업 확정 뒤 분석으로 다시 보니 근거가 한쪽으로 크게 몰려 있어요. 실제 경기(12/12~12/20)에서 이런 승은 8경기 중 3경기만 맞았고(38%) 틀린 5경기 중 4경기가 무승부였어요.";
   return `<div style="margin:4px 0">${c8Tag(g)} <span style="font-size:11px;opacity:.85">${t} 지난 경기 1,713개 시험에선 차이가 뚜렷하지 않아서 실제 경기 기록으로만 보여 드려요. 픽은 그대로예요.</span></div>`};
 const al4Tag=p=>{const f=p&&(p.first||p);if(!f||f.aligned!==4||!f.pro)return "";
-  if(!f.pro.includes("상성"))return `<span class="uwb">상성 반대 주의 · 4/5 시험 96경기 51%</span>`;
+  if(!f.pro.includes("상성"))return "";   // 12-20 사용자: '상성 반대 주의' 칩 없앰 (실제 경기 상성 빠진 4/5 9경기 67%)
   if(!f.pro.includes("홈·원정"))return `<span class="gdb">잘 맞는 4/5 · 시험 126경기 73%</span>`;
   return ""};   // 12-20 모델−배당 4~8%p는 모든 픽에 붙는 okTag로 옮김
 const uwTag=p=>isUW(p)?`<span class="uwb">언더 주의 · 4골+ ${Math.round(p.g4*100)}%</span>`:"";
@@ -1779,7 +1779,7 @@ async function renderGame(eid){
    <div class="lab">${esc(F.mkt)} · ${esc(F.label)}</div>
    ${(()=>{const X=JD&&JD.g&&JD.g[String(G.eid)],c=X&&X.ch;if(!c)return "";const r=jdRel(F,c,X)||{};return `<div style="font-size:11.5px;margin:2px 0 4px;color:#DCE5FA">분석 흐름 픽: <b style="color:#F5C518">${esc(c.label)}</b>${c.od?" "+(+c.od).toFixed(2):""} · ${esc(r.k==="same"?"메인과 같음":r.k==="near"?"같은 팀 쪽, 형태만 다름":r.k==="opp"?"메인과 반대":"다른 종류(둘 다 맞을 수도)")}</div>`})()}
    ${F.re&&an.first_old?`<div style="font-size:11px;margin:2px 0 4px;color:#F5C518">다시 고른 첫 픽 — ${esc(/^12-20/.test(F.re)?"12/20 결장 계산을 바꾼 뒤(핵심 선수만 반영, 대신 뛰는 선수와 비교) 다시 골랐어요.":"12/19 선수 이름 맞추기 오류로 예상 선발을 결장으로 잘못 봐서, 고치고 예상 라인업을 여러 곳과 맞춰 본 뒤 다시 골랐어요.")} 원래 픽: ${esc(an.first_old.mkt)} · ${esc(an.first_old.label)}${an.first_old.od?" ("+(+an.first_old.od).toFixed(2)+")":""}</div>`:""}
-   ${al4Tag(F)?`<div style="margin:4px 0">${al4Tag(F)} <span style="font-size:11px;opacity:.85">${F.pro.includes("상성")?"그림 4/5 중 이런 경우는 지난 경기 시험에서 다른 4/5보다 잘 맞았어요.":"그림 4/5인데 상성(맞대결)만 같은 쪽이 아니에요. 지난 경기 시험에서 이런 4/5는 96경기 중 51%만 맞았어요(수익 −16%). 픽은 그대로예요."}</span></div>`:""}
+   ${al4Tag(F)?`<div style="margin:4px 0">${al4Tag(F)} <span style="font-size:11px;opacity:.85">그림 4/5 중 이런 경우는 지난 경기 시험에서 다른 4/5보다 잘 맞았어요.</span></div>`:""}
    ${okBox(G,F)}${c8Box(G)}
    ${isO35(F)?`<div style="margin:4px 0"><span class="uwb">오버 3.5 주의</span> <span style="font-size:11px;opacity:.85">지금 모델로 지난 경기를 다시 봤을 때 오버 3.5 픽은 24경기 중 7경기만 맞았어요 (29%).</span></div>`:""}
    ${F.luck&&F.luck.y&&F.res!=null&&F.res<0?`<div class="lkwhy"><b>억까</b> — 아래 '결과 복기'에 이유가 있어요</div>`:""}
