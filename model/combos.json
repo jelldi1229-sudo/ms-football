@@ -1,5 +1,5 @@
 {
- "at": "2026-12-21 02:49",
+ "at": "2026-12-21 02:59",
  "upcoming": [],
  "locked": [
   {
@@ -2065,7 +2065,7 @@
      "fin": 0.531,
      "lineup": false,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "1-0"
     }
    ],
    "od": 2.975,
@@ -2263,7 +2263,8 @@
      "fin": 0.649,
      "lineup": false,
      "day": "2026-12-21",
-     "score": "3-0"
+     "score": "3-0",
+     "res": 1
     }
    ],
    "od": 3.338,
@@ -2407,7 +2408,7 @@
      "fin": 0.531,
      "lineup": false,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "1-0"
     }
    ],
    "sub": {
@@ -2673,7 +2674,8 @@
      "fin": 0.649,
      "lineup": false,
      "day": "2026-12-21",
-     "score": "3-0"
+     "score": "3-0",
+     "res": 1
     },
     {
      "bk": false,
@@ -2822,7 +2824,7 @@
      "fin": 0.531,
      "lineup": false,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "1-0"
     }
    ],
    "od": 3.256,
@@ -2851,7 +2853,8 @@
      "fin": 0.649,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "3-0"
+     "score": "3-0",
+     "res": 1
     },
     {
      "bk": false,
@@ -2869,7 +2872,7 @@
      "fin": 0.658,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "3-0"
+     "score": "5-0"
     }
    ],
    "sub": {
@@ -2917,7 +2920,8 @@
      "fin": 0.649,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "3-0"
+     "score": "3-0",
+     "res": 1
     },
     {
      "bk": false,
@@ -2935,7 +2939,7 @@
      "fin": 0.531,
      "lineup": false,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "1-0"
     }
    ],
    "sub": {
@@ -2983,7 +2987,8 @@
      "fin": 0.649,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "3-0"
+     "score": "3-0",
+     "res": 1
     },
     {
      "bk": false,
@@ -3047,7 +3052,8 @@
      "fin": 0.649,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "3-0"
+     "score": "3-0",
+     "res": 1
     },
     {
      "bk": false,
@@ -3065,7 +3071,7 @@
      "fin": 0.531,
      "lineup": false,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "1-0"
     },
     {
      "bk": false,
@@ -3111,7 +3117,7 @@
      "fin": 0.658,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "3-0"
+     "score": "5-0"
     },
     {
      "bk": false,
@@ -3177,7 +3183,7 @@
      "fin": 0.658,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "3-0"
+     "score": "5-0"
     },
     {
      "bk": false,
@@ -3195,7 +3201,7 @@
      "fin": 0.531,
      "lineup": false,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "1-0"
     }
    ],
    "sub": {
@@ -3243,7 +3249,7 @@
      "fin": 0.658,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "3-0"
+     "score": "5-0"
     },
     {
      "bk": false,
@@ -3307,7 +3313,7 @@
      "fin": 0.658,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "3-0"
+     "score": "5-0"
     },
     {
      "bk": false,
@@ -3325,7 +3331,7 @@
      "fin": 0.531,
      "lineup": false,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "1-0"
     },
     {
      "bk": false,
@@ -3389,7 +3395,7 @@
      "fin": 0.531,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "1-0"
     }
    ],
    "od": 3.027,
@@ -3483,7 +3489,7 @@
      "fin": 0.531,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "1-0"
     },
     {
      "bk": false,
@@ -3566,7 +3572,7 @@
      "fin": 0.531,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "1-0"
     },
     {
      "bk": false,
@@ -3630,7 +3636,7 @@
      "fin": 0.531,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "1-0"
     },
     {
      "bk": false,
