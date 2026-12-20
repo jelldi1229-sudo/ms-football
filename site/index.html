@@ -866,9 +866,12 @@ function gameCard(g,my){
         <div class="tm">${img(g.a)}<div class="tmn"><b>${esc(sn(g.a.ko))}</b>${rkTag(g,"a")}</div></div></div>
         ${g.pick?`<div class="pkrow">${pickChip(g.pick,false,g)}${uwTag(g.pick)}${o35Tag(g.pick)}${al4Tag(g.pick)}${wxTag(g)}${motTag(g)}${g.cup&&g.state==="pre"&&!g.pick.lineup?'<span class="uwb">주전 쉬게 할 수도</span>':''}</div>${subRow(g.pick)}${nowRow(g.pick,g)}${addRow(g)}`:(g.has?"":`<div class="pkrow small">분석 준비 중</div>`)}</div>`;
 }
-// 리그 묶음 안에서 진행 중인 경기를 맨 위로(여러 개면 시작 시간 순), 나머지는 원래 순서
+// 12-20 사용자: 진행 중 → 예정 → 끝난 경기 순서, 각각 시작 시간 순 (리그 묶음 안, 묶음끼리도 같은 순서)
 const isLiveG=g=>{const L=LIVE[g.eid];return L?L.state==="in":g.state==="in"};
-function liveFirst(gs){const t=g=>Date.parse(g.kick);return [...gs.filter(isLiveG).sort((a,b)=>t(a)-t(b)),...gs.filter(g=>!isLiveG(g))]}
+const stOrd=g=>{if(isLiveG(g))return 0;const L=LIVE[g.eid],st=(L&&L.state)||g.state;return st==="post"?2:1};
+const ordKey=g=>[stOrd(g),Date.parse(g.kick)];
+function liveFirst(gs){return gs.slice().sort((a,b)=>{const x=ordKey(a),y=ordKey(b);return x[0]-y[0]||x[1]-y[1]})}
+function grpKey(gs){return gs.map(ordKey).reduce((m,k)=>(k[0]<m[0]||(k[0]===m[0]&&k[1]<m[1]))?k:m,[9,0])}
 let kindF=(()=>{try{return localStorage.getItem("msf_kind")||"lg"}catch(e){return "lg"}})(), RJ=null;
 const RND={"round-of-128":"128강","round-of-64":"64강","round-of-32":"32강","round-of-16":"16강","quarterfinals":"8강","semifinals":"4강","final":"결승","first-round":"1라운드","second-round":"2라운드","third-round":"3라운드","fourth-round":"4라운드","fifth-round":"5라운드","league-phase":"리그 단계","knockout-round-playoffs":"플레이오프","playoff-round":"플레이오프"};
 function setKind(k){kindF=k;compF="all";try{localStorage.setItem("msf_kind",k)}catch(e){};renderList()}
@@ -896,8 +899,9 @@ async function renderList(){
   if(!sel.length) h+=`<div class="card empty">${isCup?"이 날은 컵대회 경기가 없어요.":"이 날은 경기가 없어요."}</div>`;
   const mine=liveFirst(sel.filter(g=>FOL[g.eid]).sort((a,b)=>a.kick<b.kick?-1:1));
   if(mine.length){h+=`<div><div class="lgh my">${BELL}My게임 <span class="cnt">${mine.length}경기</span></div>`;mine.forEach(g=>h+=gameCard(g,true));h+=`</div>`}
-  CL.forEach(([c,ko])=>{
-    const gs=liveFirst(sel.filter(g=>g.comp===c&&!FOL[g.eid])); if(!gs.length)return;
+  const GR=CL.map(([c,ko])=>[c,ko,liveFirst(sel.filter(g=>g.comp===c&&!FOL[g.eid]))]).filter(x=>x[2].length)
+    .sort((a,b)=>{const x=grpKey(a[2]),y=grpKey(b[2]);return x[0]-y[0]||x[1]-y[1]});
+  GR.forEach(([c,ko,gs])=>{
     const bc=!isCup&&BT&&BT.comp&&BT.comp[ko]; const weak=bc&&bc.n>=30&&bc.rate<0.52;
     const rk=gs[0].rnd||"", rm=rk.match(/^(\d+)(st|nd|rd|th)-round$/), rl=RND[rk]||(rm?rm[1]+"라운드":""); const rn=isCup&&rl?` · ${rl}`:"";
     h+=`<div><div class="lgh">${ko}${rn} <span class="cnt">${gs.length}경기</span>${gs[0].ns?`<span class="rk warn">참고용 · 추천·성적 제외</span>`:""}${weak?`<span class="rk warn">검증 적중률 ${(bc.rate*100).toFixed(0)}% (${bc.n}경기) · 참고용</span>`:""}</div>`;
