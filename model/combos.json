@@ -1,5 +1,5 @@
 {
- "at": "2026-12-20 23:42",
+ "at": "2026-12-20 23:59",
  "upcoming": [
   {
    "kind": "two",
@@ -2752,7 +2752,7 @@
      "fin": 0.658,
      "lineup": false,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "1-1"
     }
    ],
    "od": 3.306,
@@ -2800,7 +2800,7 @@
      "fin": 0.658,
      "lineup": false,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "1-1"
     },
     {
      "bk": false,
@@ -2865,7 +2865,7 @@
      "fin": 0.658,
      "lineup": false,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "1-1"
     },
     {
      "bk": false,
@@ -2975,7 +2975,8 @@
      "fin": 0.535,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "3-1"
+     "score": "3-2",
+     "res": 1
     },
     {
      "bk": false,
@@ -3021,7 +3022,8 @@
      "fin": 0.535,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "3-1"
+     "score": "3-2",
+     "res": 1
     },
     {
      "bk": false,
@@ -3084,7 +3086,7 @@
      "fin": 0.658,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "1-1"
     },
     {
      "bk": false,
@@ -3130,7 +3132,7 @@
      "fin": 0.658,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "1-1"
     },
     {
      "bk": false,
@@ -3177,7 +3179,7 @@
      "fin": 0.536,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "1-0"
+     "score": "1-2"
     },
     {
      "bk": false,
@@ -3223,7 +3225,7 @@
      "fin": 0.658,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "1-1"
     },
     {
      "bk": false,
@@ -3286,7 +3288,7 @@
      "fin": 0.658,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "1-1"
     },
     {
      "bk": false,
@@ -3350,7 +3352,7 @@
      "fin": 0.536,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "1-0"
+     "score": "1-2"
     },
     {
      "bk": false,
@@ -3760,7 +3762,7 @@
      "fin": 0.5,
      "lineup": true,
      "day": "2026-12-21",
-     "score": "0-0"
+     "score": "2-0"
     },
     {
      "bk": false,
