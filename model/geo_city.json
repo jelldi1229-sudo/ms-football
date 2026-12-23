@@ -714,5 +714,49 @@
  "Sheffield|England": [
   53.383,
   -1.466
+ ],
+ "Ipswich|England": [
+  52.059,
+  1.155
+ ],
+ "Blackburn|England": [
+  53.75,
+  -2.483
+ ],
+ "Cardiff|Wales": [
+  51.48,
+  -3.18
+ ],
+ "Lincoln|England": [
+  53.227,
+  -0.538
+ ],
+ "Portsmouth|England": [
+  50.799,
+  -1.091
+ ],
+ "Preston|England": [
+  53.763,
+  -2.705
+ ],
+ "Stoke-on-Trent|England": [
+  53.004,
+  -2.185
+ ],
+ "Wolverhampton|England": [
+  52.585,
+  -2.123
+ ],
+ "Falkirk|Scotland": [
+  56.002,
+  -3.785
+ ],
+ "Perth|Scotland": [
+  56.395,
+  -3.431
+ ],
+ "Kortrijk|Belgium": [
+  50.828,
+  3.265
  ]
 }
