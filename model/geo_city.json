@@ -790,5 +790,29 @@
  "Brussels|Belgium": [
   50.85,
   4.349
+ ],
+ "Coventry|England": [
+  52.407,
+  -1.512
+ ],
+ "Arezzo|Italy": [
+  43.463,
+  11.881
+ ],
+ "Cremona|Italy": [
+  45.133,
+  10.021
+ ],
+ "Mantova|Italy": [
+  44.732,
+  8.623
+ ],
+ "Bolzano|Italy": [
+  46.491,
+  11.34
+ ],
+ "Chiavari|Italy": [
+  44.318,
+  9.322
  ]
 }
