@@ -1,5 +1,5 @@
 {
- "at": "2027-01-02 19:34",
+ "at": "2027-01-02 19:40",
  "teams": {
   "264": {
    "ko": "던디 유나이티드",
@@ -11728,7 +11728,7 @@
   },
   "379": {
    "ko": "번리",
-   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/379.png",
+   "logo": "https://a.espncdn.com/guid/0e306f49-0f1d-27a2-4259-0643dce9c676/logos/default.png",
    "comp": "eng.2",
    "compKo": "챔피언십",
    "items": [
@@ -28635,7 +28635,7 @@
   },
   "13033": {
    "ko": "알 파테흐",
-   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/13033.png",
+   "logo": "",
    "comp": "ksa.1",
    "compKo": "사우디 리그",
    "items": [
