@@ -1,5 +1,5 @@
 {
- "at": "2027-01-02 22:11",
+ "at": "2027-01-02 22:43",
  "items": [
   {
    "eid": "401878286",
@@ -3791,7 +3791,7 @@
    "a": "카디프",
    "team": "사우샘프턴",
    "tid": "376",
-   "logo": "",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/376.png",
    "s": 0.252,
    "kind": "다득점",
    "k": 14,
@@ -4988,7 +4988,7 @@
    "a": "카디프",
    "team": "사우샘프턴",
    "tid": "376",
-   "logo": "",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/376.png",
    "s": 0.21,
    "kind": "승",
    "k": 15,
@@ -5558,7 +5558,7 @@
    "a": "카디프",
    "team": "사우샘프턴",
    "tid": "376",
-   "logo": "",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/376.png",
    "s": 0.185,
    "kind": "무패",
    "k": 22,
