@@ -1,5 +1,5 @@
 {
- "at": "2027-01-02 23:09",
+ "at": "2027-01-02 23:18",
  "upcoming": [
   {
    "kind": "two",
@@ -19,7 +19,7 @@
      "line": -0.5,
      "od": 1.48,
      "fin": 0.639,
-     "lineup": false,
+     "lineup": true,
      "day": "2027-01-03"
     },
     {
@@ -99,7 +99,7 @@
      "line": -0.5,
      "od": 1.48,
      "fin": 0.639,
-     "lineup": false,
+     "lineup": true,
      "day": "2027-01-03"
     }
    ],
@@ -145,7 +145,7 @@
      "line": -0.5,
      "od": 1.48,
      "fin": 0.639,
-     "lineup": false,
+     "lineup": true,
      "day": "2027-01-03"
     },
     {
