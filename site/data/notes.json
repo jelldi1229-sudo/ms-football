@@ -1,5 +1,5 @@
 {
- "at": "2027-01-02 11:03",
+ "at": "2027-01-02 11:10",
  "items": [
   {
    "eid": "401878286",
@@ -4133,7 +4133,7 @@
    "a": "애버딘",
    "team": "애버딘",
    "tid": "263",
-   "logo": "",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/263.png",
    "s": 0.24,
    "kind": "다실점",
    "k": 11,
@@ -5311,7 +5311,7 @@
    "a": "애버딘",
    "team": "애버딘",
    "tid": "263",
-   "logo": "",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/263.png",
    "s": 0.2,
    "kind": "무승",
    "k": 8,
