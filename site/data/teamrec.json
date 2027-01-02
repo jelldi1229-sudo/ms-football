@@ -1,5 +1,5 @@
 {
- "at": "2027-01-02 23:05",
+ "at": "2027-01-02 23:08",
  "teams": {
   "264": {
    "ko": "던디 유나이티드",
@@ -4372,7 +4372,7 @@
   },
   "86": {
    "ko": "레알 마드리드",
-   "logo": "",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/86.png",
    "comp": "esp.1",
    "compKo": "라리가",
    "items": [
@@ -13601,7 +13601,7 @@
   },
   "369": {
    "ko": "미들즈브러",
-   "logo": "",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/369.png",
    "comp": "eng.2",
    "compKo": "챔피언십",
    "items": [
@@ -31399,7 +31399,7 @@
   },
   "21446": {
    "ko": "알 파이살리",
-   "logo": "",
+   "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/21446.png",
    "comp": "ksa.1",
    "compKo": "사우디 리그",
    "items": [
